@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.main import app, connection
-from etl import cement, siat, snapshots
+from etl import cement, greenness, siat, snapshots
 from etl.run import build, national
 from etl.seed import REGION, load_factors
 
@@ -156,6 +156,29 @@ def test_kiln_is_zero_before_it_opened_and_the_grinding_plant_has_no_kiln_co2(ru
     assert kilns[cement.AMMC, 2015, "cement_process"] > 0  # its kiln ran from 2014 to mid-2024
 
 
+def test_greenness_is_stored_from_2019_and_changes_no_total(run, monkeypatch):
+    conn, run_id = run
+    for year, count, low, high in conn.execute("SELECT year, count(ndvi_p90), min(ndvi_p90), max(ndvi_p90) FROM land_cover_metrics "
+                                               "WHERE inventory_run_id = %s GROUP BY year", [run_id]).fetchall():
+        assert count == (14 if year >= 2019 else 0)
+        assert count == 0 or 0.1 < low < high < 1
+
+    def passports(run_id):
+        with conn.cursor(row_factory=psycopg.rows.dict_row) as cur:
+            return cur.execute("SELECT * FROM passport_values WHERE inventory_run_id = %s ORDER BY spatial_unit_id, year", [run_id]).fetchall()
+
+    zeros = {key: (0.0, ha) for key, (_, ha) in greenness.load().items()}
+    monkeypatch.setattr(greenness, "load", lambda: zeros)
+    with conn.transaction(force_rollback=True):
+        real, zeroed = passports(run_id), passports(build(conn, "greenness-zeroed"))
+    assert len(real) == len(zeroed) == 14 * 11
+    for a, b in zip(real, zeroed, strict=True):
+        for column in a.keys() - {"inventory_run_id"}:
+            # Summing in another order moves the last digits of a float
+            same = pytest.approx(b[column], abs=1e-6) if isinstance(b[column], float) else b[column]
+            assert a[column] == same, column
+
+
 @pytest.fixture(scope="module")
 def client(run):
     conn, _ = run
@@ -177,6 +200,32 @@ def test_api_passport_adds_up_and_names_what_is_missing(client):
         [road] = [c["tco2e"] for c in p["components"] if c["subsector"] == "road"]
         assert p["possible_overlaps"][0]["up_to_tco2e"] == pytest.approx(0.5258 * road)
         assert "cement_jizzakh_cement_mcj" in {e["subsector"] for e in p["exclusions"]}
+
+
+def test_api_shows_a_calculation_that_gives_the_figure(client):
+    """What the page prints must multiply out: region x share x factor x warming."""
+    region = {(c["scope"], c["subsector"]): c for c in client.get(f"/api/v1/passports/{REGION}").json()["components"]}
+    multiplied = 0
+    for code in (REGION, HUAXIN_DISTRICT, AMMC_DISTRICT):
+        for c in client.get(f"/api/v1/passports/{code}").json()["components"]:
+            assert c["files"] or c["tco2e"] == 0, c["subsector"]
+            assert sum(k["tco2e"] for k in c["calculations"]) == pytest.approx(c["tco2e"])
+            for k in c["calculations"]:
+                if k["factor"]:
+                    multiplied += 1
+                    assert k["activity_value"] * k["factor"]["value"] * k["gwp100"] == pytest.approx(k["tco2e"], rel=0.002)
+                if k["region_activity"] is not None and k["shared_by"]:
+                    whole = sum(r["activity_value"] for r in region[c["scope"], c["subsector"]]["calculations"] if r["gas"] == k["gas"])
+                    assert k["region_activity"] == pytest.approx(whole)
+    assert multiplied > 50
+
+
+def test_parts_of_the_rings_add_up_and_greenness_stays_out(client):
+    for unit in client.get("/api/v1/passports").json()["units"]:
+        for y in unit["years"]:
+            for scope, figure in (("scope_1", "gross_scope1_tco2e"), ("scope_2", "gross_scope2_tco2e"), ("lulucf", "lulucf_net_flux_tco2e")):
+                assert sum(p["tco2e"] for p in y["parts"] if p["scope"] == scope) == pytest.approx(y[figure]["value"], abs=1e-6)
+            assert (y["ndvi_p90"] is None) == (y["year"] < 2019)
 
 
 def test_api_time_series_and_errors(client):

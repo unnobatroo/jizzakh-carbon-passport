@@ -39,11 +39,16 @@ uv run discovery/sanity_check.py --odiac          # Zafarobod against Zomin, liv
 
 `etl.run --refresh` downloads every source again first. Set `DATABASE_URL` to use another server.
 
-Google Earth Engine is optional, and only the check below uses it. Sign in once, put `GEE_PROJECT_ID=your-project-id` in `.env`, then:
+The satellite tiles under the map are stored in `web/public/tiles/`. `uv run --with pillow python -m etl.satellite_tiles` rebuilds them from open Sentinel-2 scenes in about five minutes.
+
+The interface is in Russian. Its words live in `web/src/words.ts` and `web/src/parts.ts`, and its source list in `web/src/sources.ts`.
+
+Google Earth Engine is optional. The peak greenness it gives is stored in `data/snapshots/ndvi_p90.csv`, so runs never call it. To rebuild that table, sign in once, put `GEE_PROJECT_ID=your-project-id` in `.env`, then:
 
 ```sh
 uv run --group gee earthengine authenticate --auth_mode=localhost
-uv run --env-file .env --group gee python -m discovery.gee_check    # about nine minutes
+uv run --env-file .env --group gee python -m etl.greenness          # ndvi_p90 for every district, 2019 to 2025
+uv run --env-file .env --group gee python -m discovery.gee_check    # Dynamic World check over Zomin, about nine minutes
 ```
 
 `GET /api/v1/passports/1708225?year=2025&run=latest` gives a passport and `/api/v1/passports/1708225/timeseries` all its years. `1708` is the region. `/api/v1/passports` holds every area and year, `/api/v1/point-sources` the plants and `/api/v1/layers/geojson` the outlines.

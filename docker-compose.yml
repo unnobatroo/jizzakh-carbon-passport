@@ -17,7 +17,7 @@ services:
     build: .
     environment: &env
       DATABASE_URL: postgresql://jcp:jcp@db/jcp
-    command: sh -c "alembic -c db/alembic.ini upgrade head && python -m etl.run --tag baseline-2 --if-missing"
+    command: sh -c "alembic -c db/alembic.ini upgrade head && python -m etl.run --tag baseline-4 --if-missing"
     depends_on:
       db: {condition: service_healthy}
   app:

@@ -4,5 +4,5 @@ import { defineConfig } from "vite";
 export default defineConfig({
   plugins: [react()],
   server: { proxy: { "/api": "http://localhost:8000" } },
-  build: { chunkSizeWarningLimit: 2000 }, // MapLibre and ECharts are both needed on the first screen
+  build: { chunkSizeWarningLimit: 1500 }, // MapLibre is needed on the first screen
 });
