@@ -38,8 +38,8 @@ export const PARTS: Record<string, Part> = {
   afolu: { name: "Farming", icon: Sprout, colour: "var(--grass-9)" },
   stationary_energy: { name: "Gas use", icon: Flame, colour: "var(--amber-9)" },
   transportation: { name: "Transport", icon: Car, colour: "var(--blue-9)" },
-  waste: { name: "Waste", icon: Trash2, colour: "var(--crimson-9)" },
-  grid_electricity: { name: "Everyone else", icon: Zap, colour: "var(--violet-9)" },
+  waste: { name: "Waste", icon: Trash2, colour: "var(--pink-8)" },
+  grid_electricity: { name: "Other electricity", icon: Zap, colour: "var(--violet-9)" },
   orchards: { name: "Orchards", icon: Trees, colour: "var(--jade-9)" },
   forest: { name: "Juniper forest", icon: TreePine, colour: "var(--jade-11)" },
 };

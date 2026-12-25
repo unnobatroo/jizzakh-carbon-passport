@@ -10,7 +10,7 @@ web
 
 ## Stack
 
-React, TypeScript and Vite with MapLibre GL JS and Apache ECharts, over a FastAPI service and PostGIS. Set by the specification.
+React, TypeScript and Vite with MapLibre GL JS (through react-maplibre), Base UI popovers, d3-shape rings and Apache ECharts, over a FastAPI service and PostGIS. Set by the specification.
 
 ## Users
 
@@ -37,7 +37,8 @@ It reconstructs district history from open data, books cement plants as separate
 
 ## Brand Commitments
 
-- Schibsted Grotesk, self-hosted. Lucide interface icons, Maki map symbols, OpenFreeMap background.
+- White cards on a real Sentinel-2 picture of the land (`etl/satellite_picture.py`). Nothing bare on the picture.
+- Schibsted Grotesk, self-hosted. Lucide icons. Radix colours: each colour means one source of emissions, everything else is ink.
 - Real places appear only as real photographs. Generated art is limited to small accents, made by the owner from a brief.
 
 ## Evidence on Hand
@@ -50,6 +51,7 @@ Inventory runs in the database, source copies in `data/snapshots/`, reports in `
 2. Show the range next to the figure.
 3. Name what is missing in the same place as what is counted.
 4. Separate what was measured from what was assumed.
+5. Few words, said once. Explanations wait behind an "i"; calculations and sources open from the figure they explain.
 
 ## Accessibility & Inclusion
 

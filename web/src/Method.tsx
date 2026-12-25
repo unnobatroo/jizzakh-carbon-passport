@@ -1,10 +1,9 @@
 import { BookOpen, ChevronDown, ExternalLink, X } from "lucide-react";
 import { useRef } from "react";
-import type { Component, Run } from "./api";
-import { number, sentence } from "./format";
+import { type Component, REGION, type Run } from "./api";
+import { sentence } from "./format";
 import { PARTS, partOf } from "./layers";
 import { publisher, type Publisher } from "./sources";
-import { REGION } from "./api";
 import { usePassport } from "./usePassport";
 
 type Use = Publisher & { link: string; licence: string | null; copied: string; tonnes: number; parts: Set<string> };
@@ -37,15 +36,14 @@ export function Method({ run, year }: { run: Run; year: number }) {
           <header><h2 id="method">Sources and method</h2><button type="button" className="round" aria-label="Close" onClick={() => dialog.current!.close()}><X size={18} aria-hidden /></button></header>
           <p>What the region's {year} figures rest on, by share of their size.</p>
           <ul className="publishers">
-            {uses.map(({ short, name, icon: Icon, link, licence, copied, tonnes, parts }) => (
+            {uses.map(({ short, name, icon: Icon, link, tonnes, parts }) => (
               <li key={short}>
                 <Icon size={20} aria-hidden />
                 <div>
                   <a href={link} target="_blank" rel="noreferrer">{name} <ExternalLink size={13} aria-label="opens in a new tab" /></a>
                   <small>{[...parts].filter(Boolean).join(", ")}</small>
-                  <small>Copied {date(copied)}. {licence}</small>
                 </div>
-                <b>{number((100 * tonnes) / all)}%</b>
+                <b>{tonnes / all < 0.01 ? "under 1" : Math.round((100 * tonnes) / all)}%</b>
                 <meter value={tonnes} max={all} aria-hidden="true" />
               </li>
             ))}
@@ -56,6 +54,10 @@ export function Method({ run, year }: { run: Run; year: number }) {
               const [, title, text] = note.match(/^([^:]{1,40}): ([^]*)$/) ?? ["", "Note", note];
               return <details key={note} name="method"><summary><span>{title}</span><ChevronDown size={16} aria-hidden className="chevron" /></summary><p>{sentence(text!)}</p></details>;
             })}
+            <details name="method">
+              <summary><span>Copies and licences</span><ChevronDown size={16} aria-hidden className="chevron" /></summary>
+              {uses.map(({ short, licence, copied }) => <p key={short}><b>{short}</b>, copied {date(copied)}. {licence}.</p>)}
+            </details>
           </div>
           <p className="fine">Run {run.version_tag}, {date(run.created_at)}, warming potentials {run.gwp_ar_version}. Boundaries: OCHA, CC BY-IGO. Picture: contains modified Copernicus Sentinel data 2025.</p>
         </div>

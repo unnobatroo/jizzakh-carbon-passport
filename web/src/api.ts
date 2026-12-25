@@ -14,6 +14,7 @@ export type Year = {
   tco2e_per_capita: number | null;
   tco2e_per_km2: number | null;
   vegetation_cover_pct: number | null;
+  ndvi_p90: number | null;
   biomass_stock_tc: number | null;
   tier_breakdown_pct: Partial<Record<"1" | "2" | "3", number>>;
 };

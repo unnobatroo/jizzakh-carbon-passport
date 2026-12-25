@@ -39,7 +39,9 @@ export function Breakdown({ area, now, layer }: { area: Area; now: AreaYear; lay
       {passport && <Gaps passport={passport} />}
       <details className="aside">
         <summary><Leaf size={18} aria-hidden /><span>Greenness</span><small>in no total</small><ChevronDown size={16} aria-hidden className="chevron" /></summary>
+        <p>Only an indicator. Most green here is irrigated annual crops, which release after harvest what they took up.</p>
         <dl className="facts">
+          <div><dt>Peak greenness (NDVI)</dt><dd>{now.ndvi_p90 === null ? "no images before 2019" : now.ndvi_p90.toFixed(2)}</dd></div>
           <div><dt>Green cover, crops included</dt><dd>{now.vegetation_cover_pct === null ? `no map for ${now.year}` : `${number(now.vegetation_cover_pct)}%`}</dd></div>
           <div><dt>Carbon standing in forest</dt><dd>{now.biomass_stock_tc === null ? `no map for ${now.year}` : `${number(now.biomass_stock_tc / 1000)} kt C`}</dd></div>
         </dl>

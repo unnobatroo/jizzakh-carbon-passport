@@ -52,6 +52,7 @@ class Figures(BaseModel):
     tco2e_per_capita: float | None
     tco2e_per_km2: float | None
     vegetation_cover_pct: float | None
+    ndvi_p90: float | None  # peak greenness: an indicator, never an uptake
     biomass_stock_tc: float | None
     tier_breakdown_pct: dict[Literal["1", "2", "3"], float]
 
@@ -247,7 +248,8 @@ def _load(conn: psycopg.Connection, code: str, tag: str, year: int | None = None
         raise HTTPException(404, f"no area with code {code}")
     run = _run(conn, tag)
     table = "carbon_passports" if run["is_published"] else "passport_values"
-    rows = conn.execute(f"SELECT * FROM {table} WHERE inventory_run_id = %s AND spatial_unit_id = %s "
+    rows = conn.execute(f"SELECT p.*, l.ndvi_p90 FROM {table} p LEFT JOIN land_cover_metrics l USING (inventory_run_id, spatial_unit_id, year) "
+                        "WHERE inventory_run_id = %s AND spatial_unit_id = %s "
                         "AND (%s::int IS NULL OR year = %s) ORDER BY year", [run["id"], unit["id"], year, year]).fetchall()
     if not rows:
         raise HTTPException(404, f"run '{run['version_tag']}' has nothing for {code}" + (f" in {year}" if year else ""))
@@ -325,7 +327,8 @@ def overview(conn: Conn, run: RunTag = "latest") -> Overview:
     for part in conn.execute(PARTS, {"ar": found["gwp_ar_version"], "run": found["id"]}).fetchall():
         parts.setdefault((part["unit_id"], part["year"]), []).append(part)
     years: dict[int, list[dict]] = {}
-    for row in conn.execute(f"SELECT * FROM {table} WHERE inventory_run_id = %s ORDER BY year", [found["id"]]).fetchall():
+    for row in conn.execute(f"SELECT p.*, l.ndvi_p90 FROM {table} p LEFT JOIN land_cover_metrics l USING (inventory_run_id, spatial_unit_id, year) "
+                            "WHERE inventory_run_id = %s ORDER BY year", [found["id"]]).fetchall():
         years.setdefault(row["spatial_unit_id"], []).append(_figures(row) | {"parts": parts.get((row["spatial_unit_id"], row["year"]), [])})
     units = conn.execute("SELECT * FROM spatial_units WHERE id = ANY(%s) ORDER BY unit_type DESC, name_en", [list(years)]).fetchall()
     return Overview(run=found, units=[MapUnit(unit=u, run=found, years=years[u["id"]], notes=notes.get(u["id"], [])) for u in units])

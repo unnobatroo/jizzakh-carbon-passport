@@ -52,9 +52,6 @@ function Atlas({ run, areas, districts, plants }: Inventory) {
 
   return (
     <main className="atlas">
-      <div className="map">
-        <DistrictMap {...{ districts, areas, plants, layer }} year={view.year} selected={view.code} onSelect={(code) => change({ code: code === view.code ? REGION : code })} />
-      </div>
       <header className="card title">
         <h1>Jizzakh carbon passport</h1>
         <div>
@@ -62,10 +59,14 @@ function Atlas({ run, areas, districts, plants }: Inventory) {
           <Info about="the rings">
             <strong>How to read a ring</strong>
             <p>Bigger ring, bigger figure. Its colours show what it is made of. The pale rim reaches to the high end of the likely range.</p>
+            {!run.is_published && <p>Draft: nobody has approved these figures for publication yet.</p>}
           </Info>
           <Method run={run} year={view.year} />
         </div>
       </header>
+      <div className="map">
+        <DistrictMap {...{ districts, areas, plants, layer }} year={view.year} selected={view.code} onSelect={(code) => change({ code: code === view.code ? REGION : code })} />
+      </div>
       <Passport {...{ areas, area, layer }} year={view.year} onArea={(code) => change({ code })} onLayer={(id) => change({ layer: id })} />
       <Timeline {...{ area, layer, plants }} year={view.year} onYear={(year) => change({ year })} />
     </main>

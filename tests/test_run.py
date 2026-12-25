@@ -202,6 +202,32 @@ def test_api_passport_adds_up_and_names_what_is_missing(client):
         assert "cement_jizzakh_cement_mcj" in {e["subsector"] for e in p["exclusions"]}
 
 
+def test_api_shows_a_calculation_that_gives_the_figure(client):
+    """What the page prints must multiply out: region x share x factor x warming."""
+    region = {(c["scope"], c["subsector"]): c for c in client.get(f"/api/v1/passports/{REGION}").json()["components"]}
+    multiplied = 0
+    for code in (REGION, HUAXIN_DISTRICT, AMMC_DISTRICT):
+        for c in client.get(f"/api/v1/passports/{code}").json()["components"]:
+            assert c["files"] or c["tco2e"] == 0, c["subsector"]
+            assert sum(k["tco2e"] for k in c["calculations"]) == pytest.approx(c["tco2e"])
+            for k in c["calculations"]:
+                if k["factor"]:
+                    multiplied += 1
+                    assert k["activity_value"] * k["factor"]["value"] * k["gwp100"] == pytest.approx(k["tco2e"], rel=0.002)
+                if k["region_activity"] is not None and k["shared_by"]:
+                    whole = sum(r["activity_value"] for r in region[c["scope"], c["subsector"]]["calculations"] if r["gas"] == k["gas"])
+                    assert k["region_activity"] == pytest.approx(whole)
+    assert multiplied > 50
+
+
+def test_parts_of_the_rings_add_up_and_greenness_stays_out(client):
+    for unit in client.get("/api/v1/passports").json()["units"]:
+        for y in unit["years"]:
+            for scope, figure in (("scope_1", "gross_scope1_tco2e"), ("scope_2", "gross_scope2_tco2e"), ("lulucf", "lulucf_net_flux_tco2e")):
+                assert sum(p["tco2e"] for p in y["parts"] if p["scope"] == scope) == pytest.approx(y[figure]["value"], abs=1e-6)
+            assert (y["ndvi_p90"] is None) == (y["year"] < 2019)
+
+
 def test_api_time_series_and_errors(client):
     s = client.get(f"/api/v1/passports/{REGION}/timeseries").json()
     assert [y["year"] for y in s["years"]] == list(range(2015, 2026))
