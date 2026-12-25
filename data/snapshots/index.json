@@ -1,4 +1,10 @@
 {
+ "cement_kiln_history.csv": {
+  "url": "https://planetarycomputer.microsoft.com/api/stac/v1",
+  "licence": "Compiled 2026-12-25 from Landsat 8/9 Collection 2 (USGS), Sentinel-2 L2A (Copernicus) and Climate TRACE v5.14.0 (CC BY 4.0)",
+  "retrieved_at": "2026-12-25T13:39:33+00:00",
+  "sha256": "bf0c4ae40e776696eb1c8637e42d8a9909f360470b0bd0c4173566dd6ce900b9"
+ },
  "cement_survey_2025.csv": {
   "url": "https://www.undp.org/sites/g/files/zskgke326/files/2026-09/ghg_baseline_cement_eng.pdf",
   "licence": "CERR and UNDP Uzbekistan, 2026; figures transcribed from Tables 3.1 and 4.2 and section 4.4",

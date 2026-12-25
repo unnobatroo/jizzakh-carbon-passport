@@ -33,7 +33,8 @@ CATTLE_BREAK = 2025  # the regional herd falls 17% in one year; cause unconfirme
 
 METHODOLOGY = """Unpublished baseline, AR5 warming potentials, HDX boundaries as of 2026 for every year.
 Regional gas, LPG, electricity, herds and crop areas: SIAT. Road transport, landfills, wastewater and fertiliser:
-national inventory 1990-2022, scaled to Jizzakh, with 2022 rates held for 2023-2025. Cement: plant survey for 2025.
+national inventory 1990-2022, scaled to Jizzakh, with 2022 rates held for 2023-2025. Cement: plant survey for
+2025, earlier years from satellite evidence.
 District values are shares of regional totals. Ranges marked 'judgement' in source_ref are the compiler's own."""
 
 # Error from sharing a regional total between districts, in percent. No source states these: they are judgement.
@@ -162,7 +163,8 @@ def build(conn: psycopg.Connection, tag: str) -> int:
     def by_meat(year): return {c: t["meat_2026"].districts[c][2026] for c in codes}
 
     # ---------------------------------------------------------------- energy
-    kilns = cement.load(YEARS, f("natural_gas_heat_content"), f("natural_gas", "CO2"))
+    grid = f("grid_electricity", "CO2")
+    kilns = cement.load(YEARS, f("natural_gas_heat_content"), f("natural_gas", "CO2"), grid)
     # Kiln gas is booked at the kiln, so it leaves the total that is shared between homes.
     gas = {y: t["gas"].region[y] - sum(k.gas_mcm for k in kilns if k.year == y) for y in YEARS}
     heat = times(gas, f("natural_gas_heat_content"))
@@ -178,7 +180,6 @@ def build(conn: psycopg.Connection, tag: str) -> int:
                    subsector="lpg", emission_factor_id=fid("lpg", species), gpc_sector="stationary_energy",
                    snapshot_id=snap["lpg"], source_ref="SIAT 3729, liquefied gas supplied to consumers")
 
-    grid = f("grid_electricity", "CO2")
     kiln_gwh = {y: sum(k.co2_t for k in kilns if k.year == y and k.scope == "scope_2") / grid / 1000 for y in YEARS}
     power = {y: Estimate(v, 5, 5) for y, v in t["electricity"].region.items()}
     # SIAT starts in 2016. One year back by population, with 15% yearly error taken by judgement.
@@ -266,11 +267,11 @@ def build(conn: psycopg.Connection, tag: str) -> int:
                             data_tier=1, source_ref=cement.SOURCE)
 
     for k in kilns:
-        low, high = k.range_pct or (None, None)
+        low, high = k.range_pct
         out.add(plant=k.plant, year=k.year, scope=k.scope, gpc_sector=k.sector, subsector=k.subsector, gas="CO2", mass_t=k.co2_t,
-                missing_reason=None if k.range_pct else k.note, uncertainty_low_pct=low, uncertainty_high_pct=high,
+                uncertainty_low_pct=low, uncertainty_high_pct=high,
                 data_tier=2 if k.method == "measured" else 1, series_method=k.method, is_series_break=k.is_break,
-                snapshot_id=ids[cement.SURVEY], source_ref=k.note)
+                snapshot_id=ids[cement.SURVEY if k.year == cement.SURVEY_YEAR else cement.HISTORY], source_ref=k.note)
     out.write(conn, run_id)
     _indicators(conn, run_id, t, people, snap, woods, stock, ids)
     return run_id

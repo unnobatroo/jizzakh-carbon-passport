@@ -1,0 +1,16 @@
+plant,year,share_of_year,fuel,cement_kt,evidence
+Huaxin Cement Jizzakh,2020,0.4167,gas,,Opened about 1 August 2020 (UzReport); kiln heat in Landsat from the second half of 2020; no coal pile in Sentinel-2
+Huaxin Cement Jizzakh,2021,1,gas,,Dark pile starts to form July to September 2021
+Huaxin Cement Jizzakh,2022,1,coal,,Coal pile in most Sentinel-2 months from February 2022
+Huaxin Cement Jizzakh,2023,1,coal,,Coal pile in Sentinel-2
+Huaxin Cement Jizzakh,2024,1,coal,,Coal pile in Sentinel-2
+Jizzakh Cement Plant (AMMC-built),2015,1,gas,861,Mean of 2021-2023; no output figure found
+Jizzakh Cement Plant (AMMC-built),2016,1,gas,861,Mean of 2021-2023; no output figure found
+Jizzakh Cement Plant (AMMC-built),2017,1,gas,861,Mean of 2021-2023; no output figure found
+Jizzakh Cement Plant (AMMC-built),2018,1,gas,861,Mean of 2021-2023; kiln heat in Landsat
+Jizzakh Cement Plant (AMMC-built),2019,1,gas,861,Mean of 2021-2023; kiln heat in Landsat
+Jizzakh Cement Plant (AMMC-built),2020,1,gas,861,Mean of 2021-2023; kiln heat in Landsat
+Jizzakh Cement Plant (AMMC-built),2021,1,gas,1000,Climate TRACE activity (1126) held at capacity; kiln heat in Landsat
+Jizzakh Cement Plant (AMMC-built),2022,1,gas,804,Climate TRACE activity; kiln heat in Landsat
+Jizzakh Cement Plant (AMMC-built),2023,1,gas,779,Climate TRACE activity; kiln heat in Landsat
+Jizzakh Cement Plant (AMMC-built),2024,1,gas,456,Climate TRACE activity; kiln heat in Landsat ends about June 2024

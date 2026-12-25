@@ -74,13 +74,13 @@ def test_every_unit_has_every_year_and_the_region_is_the_sum(run):
 
 
 def test_regional_gas_is_counted_once(run):
-    """Shared gas plus kiln gas equals what SIAT reports, and in 2025 the kiln takes none."""
+    """Shared gas plus kiln gas equals what SIAT reports, and a kiln on coal takes none."""
     conn, run_id = run
     totals = dict(conn.execute("SELECT year, sum(mass_t) FROM activity_observations WHERE inventory_run_id = %s AND gas = 'CO2' AND "
-                               "(subsector = 'natural_gas' OR subsector = 'cement_fuel' AND year < 2025) GROUP BY year", [run_id]).fetchall())
+                               "(subsector = 'natural_gas' OR subsector = 'cement_fuel' AND source_ref LIKE %s) GROUP BY year", [run_id, "%Kiln on gas%"]).fetchall())
     gas = siat.load("gas").region
-    for year in (2019, 2022, 2025):
-        assert totals[year] / gas[year] == pytest.approx(totals[2019] / gas[2019])
+    for year in (2019, 2021, 2022, 2025):
+        assert totals[year] / gas[year] == pytest.approx(totals[2025] / gas[2025])
 
 
 def test_kiln_is_zero_before_it_opened_and_the_grinding_plant_has_no_kiln_co2(run):
@@ -92,7 +92,7 @@ def test_kiln_is_zero_before_it_opened_and_the_grinding_plant_has_no_kiln_co2(ru
     assert kilns[cement.HUAXIN, 2020, "cement_process"] > 0
     assert kilns[cement.HUAXIN, 2025, "cement_process"] == 792_900
     assert kilns[cement.AMMC, 2025, "cement_process"] == kilns[cement.AMMC, 2025, "cement_fuel"] == 0
-    assert kilns[cement.AMMC, 2024, "cement_process"] is None  # unknown, not zero
+    assert kilns[cement.AMMC, 2015, "cement_process"] > 0  # its kiln ran from 2014 to mid-2024
 
 
 @pytest.fixture(scope="module")

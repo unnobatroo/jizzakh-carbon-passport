@@ -55,10 +55,25 @@ A [plant survey](https://www.undp.org/sites/g/files/zskgke326/files/2026-09/ghg_
 | Dal Teknik Zomin | 15.0 kt | 11.8 kt | Kiln, petroleum coke | Dashtobod, Zomin district; no coordinates |
 
 - **Correction:** an earlier version of this report gave the 496.9 kt to the AMMC-built plant. The survey says that plant only ground cement in 2025.
-- **One name or two plants?** The AMMC plant's legal name and "Jizzakh Cement MCJ" are nearly the same, and no second company was found in the registry. The Center should confirm both.
+- **One name or two plants?** Every "MCJ" value equals a survey default (clinker ratio 0.82, 80 kWh/t, 0.5273 t CO2/t clinker), so the plant sent in no data. The survey's own text names only Huaxin and the Jizzakh Cement Plant in the region. A trade directory, a business directory and the industry association's member list show no such company. It may be a duplicate entry.
 - **Fuel:** the survey names coal as the main fuel of 22 plants, with Kizilkumcement the only gas-fired one. Heat use confirms it here: Huaxin's fuel CO2 is 103 t per TJ, against 56 for gas and about 96 for coal. So 2025 kiln fuel does not overlap with SIAT gas.
-- **Before 2025:** Huaxin's [impact assessment](https://ewsdata.rightsindevelopment.org/files/documents/80/IFC-42380.pdf) names natural gas as the only first-stage fuel. The year it changed is unknown.
-- **Not given:** coordinates, districts, start years and per-plant fuel tonnages. The survey's Huaxin total (1,455.8 kt) is also 57 kt less than its own parts (1,512.9 kt).
+- **Not given:** coordinates, districts, start years, per-plant fuel tonnages or earlier years.
+- **Sums that do not add up:** Huaxin's stated total (1,455.8 kt) is 57 kt below its own parts (1,512.9 kt). The regional table gives Jizzakh 2,229.7 kt, but its four plants total 1,999.7 kt.
+- **Grid factor:** the survey uses the same 0.569 t/MWh as we do and credits it to the IEA's 2024 edition.
+
+#### What satellites show about the kilns
+
+The Center does not have these dates, so they were read from open imagery on 25 December 2026. The findings are stored in `data/snapshots/cement_kiln_history.csv`.
+
+| Question | Evidence | Answer | Confidence |
+|---|---|---|---|
+| When did the AMMC kiln stop? | 478 Landsat 8/9 thermal scenes, 2014–2026. The kiln spot is warmer than its surroundings until May or June 2024 and cooler in nearly every scene after that, through 2025. Climate TRACE shows 34% use in 2024 and 4% in 2025 | About June 2024 | High |
+| Did it restart? | Warm again in March to May 2026; a dark pile appears at the plant in autumn 2026 | Perhaps, in 2026 | Low |
+| When did Huaxin open? | [UzReport](https://uzreport.news/society/jizzaxda-yana-bir-sement-zavodi-ish-boshladi), 1 August 2020; kiln heat from the second half of 2020 | August 2020 | High |
+| When did Huaxin switch to coal? | Sentinel-2: a black pile starts to form at the plant in July to September 2021 and is there in most months from February 2022. Regional gas supply fell 116 million m³ in 2022, about what the kiln would have burned | Winter 2021–22 | Medium. The pile shows coal on site, not what was burned |
+| Is there another large kiln? | Winter thermal scan of built-up land in the region. It finds Huaxin; none of the other 23 strongest spots looks like a cement plant | None found | Medium. A small or rarely used kiln could be missed |
+
+The AMMC plant shows no lasting coal pile while its kiln ran, so its fuel is taken to be gas.
 
 ### eko-nazorat.uz
 

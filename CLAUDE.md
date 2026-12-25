@@ -10,7 +10,7 @@
 > 6. `sink_offset_pct` is now `removals_share_of_gross_pct`.
 > 7. Resolution 234 sets up environmental review. It has no recurring facility GHG form, so build no parser for one. Facility data stays generic until the Center names the bylaw or template under Law O'RQ-1073.
 > 8. `uncertainty_pct` is split into `uncertainty_low_pct` and `uncertainty_high_pct`, plus `allocation_uncertainty_pct` for the error of sharing a regional total.
-> 9. The AMMC-built plant only ground clinker in 2025, so it has no kiln CO2 that year. The 496.9 kt once attributed to it belongs to "Jizzakh Cement MCJ", whose site is unknown.
+> 9. The AMMC-built plant only ground clinker in 2025, so it has no kiln CO2 that year. Its kiln ran until about June 2024. The 496.9 kt once attributed to it belongs to "Jizzakh Cement MCJ", an entry with no address that may be a duplicate; it stays out of the totals. The Center cannot settle these points, so satellite evidence does: see the audit.
 
 ## 1. Mission & Product Scope
 Build an open-source, auditable subnational greenhouse gas (GHG) inventory framework, spatial database, ETL pipeline, API, and multi-layer map UI for **Jizzakh Region, Uzbekistan** (13 Admin-2 units: Jizzakh city + 12 districts: Arnasoy, Bakhmal, Dustlik, Forish, Gallaorol, Mirzachul, Pakhtakor, Sharof Rashidov, Yangiobod, Zafarobod, Zarbdor, Zomin), with sub-district resolution via an Uber H3 hexagonal grid.
