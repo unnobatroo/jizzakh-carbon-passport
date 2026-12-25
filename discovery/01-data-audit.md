@@ -21,7 +21,7 @@ Tested on 25 December 2026 against Jizzakh Region. "Works" means the source retu
 | Dynamic World | **Needs a Google Earth Engine account** | not tested | not tested | Test once an account exists |
 | Global Forest Watch net flux | **Pixel data needs an API key** | not tested | 25-year total | Optional |
 | Open Data Portal API | **Needs an access token** | not tested | not tested | Low priority |
-| Resolution 234 official text | **Blocked (403)** | not applicable | not applicable | Read through a consultancy summary only |
+| Resolution 234 official text | Blocked (403) on gov.uz | not applicable | not applicable | Read in full from a copy Jalol supplied |
 
 ## Uzbek sources
 
@@ -44,7 +44,20 @@ Reading it safely:
 
 ### Cement baseline by CERR for UNDP (2026)
 
-A [plant survey](https://www.undp.org/sites/g/files/zskgke326/files/2026-09/ghg_baseline_cement_eng.pdf) that was not in the starting leads. It gives 2025 output, process CO2, fuel CO2 and electricity CO2 per plant, including four in Jizzakh: Huaxin, Jizzakh Cement (the AMMC-built kiln), Jizzakh CP (grinding only) and Dal Teknik Zomin.
+A [plant survey](https://www.undp.org/sites/g/files/zskgke326/files/2026-09/ghg_baseline_cement_eng.pdf) that was not in the starting leads. It gives 2025 output, process CO2, fuel CO2 and electricity CO2 per plant, including four in Jizzakh. Re-checked on 25 December 2026:
+
+| Name in the survey | 2025 cement | Process + fuel CO2 | Status | Who and where |
+|---|---|---|---|---|
+| Huaxin Jizzakh | 1,940.8 kt | 1,422.6 kt | Kiln | Huaxin Cement Jizzakh LLC, Zafarobod (40.3059, 67.6900) |
+| Jizzakh Cement MCJ | 648.0 kt | 496.9 kt | Kiln | **Unknown.** The survey gives only the region. "MCJ" looks like MChJ, "LLC" |
+| Jizzakh CP | 192.4 kt | 0 | Grinding only in 2025 | Jizzakh Cement Plant LLC, taxpayer number 309789522, owned by AMMC. Office in Zafarobod, position in Forish (40.3506, 67.5946) |
+| Dal Teknik Zomin | 15.0 kt | 11.8 kt | Kiln, petroleum coke | Dashtobod, Zomin district; no coordinates |
+
+- **Correction:** an earlier version of this report gave the 496.9 kt to the AMMC-built plant. The survey says that plant only ground cement in 2025.
+- **One name or two plants?** The AMMC plant's legal name and "Jizzakh Cement MCJ" are nearly the same, and no second company was found in the registry. The Center should confirm both.
+- **Fuel:** the survey names coal as the main fuel of 22 plants, with Kizilkumcement the only gas-fired one. Heat use confirms it here: Huaxin's fuel CO2 is 103 t per TJ, against 56 for gas and about 96 for coal. So 2025 kiln fuel does not overlap with SIAT gas.
+- **Before 2025:** Huaxin's [impact assessment](https://ewsdata.rightsindevelopment.org/files/documents/80/IFC-42380.pdf) names natural gas as the only first-stage fuel. The year it changed is unknown.
+- **Not given:** coordinates, districts, start years and per-plant fuel tonnages. The survey's Huaxin total (1,455.8 kt) is also 57 kt less than its own parts (1,512.9 kt).
 
 ### eko-nazorat.uz
 
@@ -72,7 +85,29 @@ The newest, [1990–2022 in Russian](https://unfccc.int/sites/default/files/reso
 
 ### Resolution 234
 
-[HPBS's summary](https://hpbs.uz/en/articles/greenhouse-gas-reporting-uzbekistan-resolution-234/) says it took effect on 14 August 2026, puts cement plants in Category I, and requires a quarterly submission by the 25th of the following month. It describes that submission as evidence of compliance with the environmental review conclusion. Whether a facility must file a full emissions inventory each quarter is **not established**, and the official text needs a legal read before we rely on it.
+Read in full (Cabinet of Ministers, 11 May 2026, in force three months after publication). It governs environmental review, not greenhouse gas reporting.
+
+- **No recurring greenhouse gas form.** The quarterly submission by the 25th (Annex 2, clause 35) covers only how a facility meets the conditions of its review conclusion.
+- **Where greenhouse gases do appear:** experts check their amount and carbon-neutrality targets in the review materials (Annex 2, clauses 16b and 28), and the assessment must include reduction or carbon-footprint calculations and a plan (Annex 3, clause 19).
+- **What we use:** the application form (Annex 2, Appendix 2) identifies a facility by taxpayer number (STIR), activity code (IFUT), district and mahalla, category and coordinates. `point_sources` holds the same fields. Site and greened areas fit in `external_ids`.
+
+An earlier version of this report repeated a consultancy's reading that suggested quarterly emissions filings. The text does not support it.
+
+Annex 1 works as a checklist of facilities to look for:
+
+| Category | Class (item number) |
+|---|---|
+| I | Vehicle manufacturing (3), landfills serving over 200,000 people (35), cement (41), farms with over 2,000 cattle or 6,000 sheep and goats (56) |
+| II | Asphalt concrete (93), mechanised cement packing (95), fired brick kilns (100) |
+| III | Heated greenhouses (141), fuel and gas stations (146), refrigerant and gas refilling (157), lime and gypsum (167) |
+
+### Floraca (land cadastre by district)
+
+[Forest](https://hub.floraca.uz/en/areas/forest/) and [agriculture](https://hub.floraca.uz/en/areas/agriculture/) pages, CC BY 4.0, list state cadastre areas per district.
+
+- **State forest fund:** about 1,555 km² in the region, mostly Forish (715), Zomin (625) and Gallaorol (164).
+- **Satellite trees:** about 160 km², mostly Zomin (111) and Bakhmal (42). Bakhmal has only 1 km² of forest fund.
+- **What it means:** the forest fund is a legal land category, mostly without dense trees. It cannot stand in for tree cover, and applying forest growth to all of it would overstate removals about tenfold. It is useful as the list of places to ask the Forestry Agency about, above all for saxaul and planted areas.
 
 ## Global sources
 

@@ -6,7 +6,7 @@ Live data argues for six changes. Everything else in the specification stands.
 
 1. **Do not book tree loss from annual satellite maps.** The specification's transition rule, applied to the Esri maps, would record 4,126 ha of tree loss in Zomin in one year. Hansen finds 71 ha in 25 years. At the IPCC's 63 tC/ha for woody crops, that error alone would invent about 0.95 Mt CO2, more than Climate TRACE gives for both kilns together in 2024 (0.91 Mt).
 2. **Count point sources once.** The specification defines district Scope 1 as everything inside the polygon, then asks the region to equal districts plus point sources. That counts the kilns twice. Use: district Scope 1 = area sources + its point sources, and region = sum of districts.
-3. **Assign plants by registered district, not by map position.** Boundary sets disagree about Huaxin.
+3. **Assign plants by where the stack stands.** Boundary sets disagree about Huaxin, so its site address decides until cadastre polygons arrive. The registered office is stored apart and moves nothing. (Revised 25 December 2026.)
 4. **Move the kilns.** AMMC Jizzakh Cement plots in Forish, not Zafarobod, on every map tested. The Center should confirm.
 5. **Backcast livestock from the region.** No district herd numbers are published, so district shares are an allocation and must be labelled as one.
 6. **Rename `sink_offset_pct` to `removals_share_of_gross_pct`.** Calling it an offset contradicts the rule against offsets.
@@ -17,16 +17,16 @@ Regional totals come from official statistics. Satellites and models only spread
 
 | Sector | Region total | Split to districts | History | Tier now |
 |---|---|---|---|---|
-| Cement process and fuel | Plant survey, 2025 | Registered district | Capacity × utilisation. Zero before the start year (2014 AMMC, 2020 Huaxin). Climate TRACE gives the 2021–2024 shape only | 2 |
-| Gas in buildings and small industry | SIAT gas, from 2010 | Dwellings × share with gas, population | Measured regional series | 2 region, 1 district |
-| Electricity (Scope 2) | SIAT, from 2016 | Population and housing area, kilns separate | 2015 by population trend | 2 region, 1 district |
-| Road transport | Climate TRACE, 2021 on | Population | Private car count, from 2000 | 1 |
-| Livestock | SIAT herds, from 2011 | Fodder area and rural population | Measured. 2025 flagged as a break | 2 region, 1 district |
-| Crops and fertiliser | SIAT areas; fertiliser rate needed | District crop area, 2015–2021 | 2022 on: hold district shares, use the region's total | 1 |
-| Waste | SIAT waste collected | Population | First-order decay needs older data. Collected tonnage jumps about eightfold in 2018, so population drives it | 1 |
+| Cement process and fuel | Plant survey, 2025 | District of the stack | Huaxin: 2025 output × national cement output, capped at capacity, zero before 2020. Other kilns: listed as missing | 2 in 2025, 1 before |
+| Gas in buildings and small industry | SIAT gas, from 2010 | Population × share of dwellings with gas | Measured regional series | 2 region, 1 district |
+| Electricity (Scope 2) | SIAT, from 2016 | Population, cement plants separate | 2015 by population trend | 2 region, 1 district |
+| Road transport | National inventory × Jizzakh's share of private cars | Population | 2022 rate per car held to 2025 | 1 |
+| Livestock | SIAT herds, from 2011 | District milk output (cows) and meat output (other animals), 2026 | Measured. 2025 flagged as a break | 2 region, 1 district |
+| Crops and fertiliser | National fertiliser nitrogen × share of irrigated area | District crop area, 2015–2021 | 2022 on: hold district shares, use the region's total | 1 |
+| Waste | National inventory, landfill and wastewater, per resident | Population | 2022 rate held to 2025. SIAT's collected tonnage jumps about eightfold in 2018, so it is not used | 1 |
 | Land use | Next section | District | 2015–2025 | 1 |
 
-**Joining old and new series.** For `t < t0`, multiply the proxy by `R = measured / proxy` in the overlap. IPCC guidance prefers several overlap years, because one year can mislead. So a one-year ratio is allowed, but it is marked and carries a wider band. The uncertainty of `R` is added in quadrature to the proxy's own.
+**Joining old and new series.** For `t < t0`, multiply the proxy by `R = measured / proxy` in the overlap. IPCC guidance prefers several overlap years, because one year can mislead. So a one-year ratio is allowed, but it is marked and carries a wider band. The two proxy years come from one series, so a bias they share cancels and is not counted twice. The band holds the measurement's own error and the proxy's year-to-year noise.
 
 Three limits on that rule:
 
@@ -34,7 +34,7 @@ Three limits on that rule:
 - It never crosses a boundary change. Zomin and Zarbdor are rebuilt as one unit, then split by their 2018 shares.
 - It uses one dated copy of each source. SIAT rewrote 16 years of population in one day.
 
-**Kiln emissions** keep process and fuel CO2 apart, so gas data can later replace the fuel half without touching the other. Kiln gas is subtracted from regional gas only once we know who supplies it.
+**Kiln emissions** keep process and fuel CO2 apart, so gas data can later replace the fuel half without touching the other. Huaxin's 2025 fuel is solid, so it takes nothing from regional gas. For 2020–2024 its design fuel, gas, is assumed, booked at the kiln and taken out of the regional total, with a range that reaches coal.
 
 ## Land use in a dry region
 
@@ -74,7 +74,7 @@ The seven tables in the specification stay. Changes:
 | `source_snapshots` (new) | URL, date fetched, checksum, licence, stored file | Sources rewrite history |
 | `spatial_unit_versions` (new) | Geometry with `valid_from`, `valid_to`, boundary set | Zomin and Zarbdor changed; HDX will be replaced |
 | `spatial_fragments` (new) | Hexagon × district, geometry, area | Exact totals at borders |
-| `point_sources` | `reporting_district_id`, `assignment_basis` | Registered address beats position |
+| `point_sources` | `reporting_district_id`, `assignment_basis` | Cadastre polygon first, then this physical district. `legal_district_id` is never used for emissions |
 | `activity_observations` | `mass_t` per gas; `snapshot_id`; `allocation_method`; `is_series_break` | Convert to CO2e late; show what is allocated |
 | `activity_observations` | Rule: a row belongs to an area or to a point source, never both | Stops double counting in the database itself |
 | `emission_factors` | Warming potentials stored as rows by IPCC report; mass factors carry none | One switch between AR5 and AR6 |
@@ -123,9 +123,9 @@ Times are my own working time and rough. This discovery pass took about 20 minut
 
 ## What to ask the Center for
 
-1. Registered district of both kilns, and who supplies their gas.
+1. Which company and site is "Jizzakh Cement MCJ" (496.9 kt CO2 in 2025)? When did the AMMC kiln stop, and when did Huaxin switch from gas to coal?
 2. Cadastre polygons for the 13 districts, Jizzakh city first.
 3. The annual grid emission factor.
 4. Standing carbon per hectare of juniper. The inventory gives two figures that disagree: 100 t of dry matter (p. 187) and 29 m³ of wood (p. 182).
 5. District livestock numbers from the January 2026 agricultural census.
-6. Whether Resolution 234 requires facility emissions figures, and in what format.
+6. Which bylaw or template under Law O'RQ-1073 governs recurring facility emissions reports. Resolution 234 does not.

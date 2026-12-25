@@ -1,0 +1,152 @@
+{
+ "cement_survey_2025.csv": {
+  "url": "https://www.undp.org/sites/g/files/zskgke326/files/2026-09/ghg_baseline_cement_eng.pdf",
+  "licence": "CERR and UNDP Uzbekistan, 2026; figures transcribed from Tables 3.1 and 4.2 and section 4.4",
+  "retrieved_at": "2026-12-25T13:20:52+00:00",
+  "sha256": "e0f6e64ddc1bc7623e01cec383b0cb4c88d84556116274774a4c4e7249684eb4"
+ },
+ "forest_hansen.csv": {
+  "url": "https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13/Hansen_GFC-2025-v1.13_{treecover2000,lossyear}_{40N,50N}_060E.tif and https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_{}_Map.tif",
+  "licence": "CC BY 4.0 (Hansen/UMD/Google/USGS/NASA; ESA WorldCover)",
+  "retrieved_at": "2026-12-25T13:10:56+00:00",
+  "sha256": "f46dd4f092bf5f0ca3e125f5e7cfd9cbfc6bfab7ee68ae3dad7b1aaed25d2324"
+ },
+ "hdx_boundaries.zip": {
+  "url": "https://data.humdata.org/dataset/66f56d39-3f19-4798-a0df-a0ed9a4836ea/resource/8fc993bd-bf93-41cc-a9bf-032cd0c2aa83/download/uzb_admin_boundaries.geojson.zip",
+  "licence": "CC BY-IGO (OCHA, FAO)",
+  "retrieved_at": "2026-12-25T13:10:27+00:00",
+  "sha256": "c5918fb3119f681831b998c5646bfb0e5683875e4283fc0548fae007708ec912"
+ },
+ "land_cover.csv": {
+  "url": "https://io-10m-annual-lulc.s3.amazonaws.com/{42S,42T}_{2017..2025}.tif",
+  "licence": "CC BY 4.0 (Esri, Impact Observatory)",
+  "retrieved_at": "2026-12-25T13:10:46+00:00",
+  "sha256": "eb9a6292714fb567b088e8f00c1d1681aecab768c7f8ab97907096b871cb3749"
+ },
+ "national_inventory.csv": {
+  "url": "https://unfccc.int/sites/default/files/resource/NIR_BTR_kadastrGHG_Uzbekistan_0.pdf",
+  "licence": "UNFCCC submission; Tables 3.23 p. 62, 7.4 p. 206, 7.16 p. 217, 5.24 p. 167, transcribed. Landfill 2018 is illegible (2 75,947) and taken as total minus industrial",
+  "retrieved_at": "2026-12-25T13:11:43+00:00",
+  "sha256": "3f65de05638523aee78bbfd7e13b52079b3504c8ae3b2bd693486381c484abd4"
+ },
+ "siat_1243.csv": {
+  "url": "https://api.siat.stat.uz/media/uploads/sdmx/sdmx_data_1243.csv",
+  "licence": "SIAT, National Statistics Committee of Uzbekistan, open statistics",
+  "retrieved_at": "2026-12-25T13:10:13+00:00",
+  "sha256": "62f9e8f1853a8f9997ed3110c738493dcc62fcbeb040948e080b2cddc3f54280"
+ },
+ "siat_2033.csv": {
+  "url": "https://api.siat.stat.uz/media/uploads/sdmx/sdmx_data_2033.csv",
+  "licence": "SIAT, National Statistics Committee of Uzbekistan, open statistics",
+  "retrieved_at": "2026-12-25T13:10:16+00:00",
+  "sha256": "28577666befbe124471c37106628bdb61ad4e1be09fef3978cb80e4e67439f45"
+ },
+ "siat_2034.csv": {
+  "url": "https://api.siat.stat.uz/media/uploads/sdmx/sdmx_data_2034.csv",
+  "licence": "SIAT, National Statistics Committee of Uzbekistan, open statistics",
+  "retrieved_at": "2026-12-25T13:10:17+00:00",
+  "sha256": "2505965f760fdc5ec4330c62dc1ce5299bd5df780756d31896b7db068199ccff"
+ },
+ "siat_2035.csv": {
+  "url": "https://api.siat.stat.uz/media/uploads/sdmx/sdmx_data_2035.csv",
+  "licence": "SIAT, National Statistics Committee of Uzbekistan, open statistics",
+  "retrieved_at": "2026-12-25T13:10:18+00:00",
+  "sha256": "47b2d070a2c1f6d68a1978a380b0c6ca5ea700cf350b647f5c440e9b9fbc1ba3"
+ },
+ "siat_2036.csv": {
+  "url": "https://api.siat.stat.uz/media/uploads/sdmx/sdmx_data_2036.csv",
+  "licence": "SIAT, National Statistics Committee of Uzbekistan, open statistics",
+  "retrieved_at": "2026-12-25T13:10:18+00:00",
+  "sha256": "3972634eec05d83dad51a66111bb3477c8e9d38e47b49eff6ce8efae72dcc6a0"
+ },
+ "siat_2038.csv": {
+  "url": "https://api.siat.stat.uz/media/uploads/sdmx/sdmx_data_2038.csv",
+  "licence": "SIAT, National Statistics Committee of Uzbekistan, open statistics",
+  "retrieved_at": "2026-12-25T13:10:22+00:00",
+  "sha256": "bced0cc4033f3d16248a9e6d488fdf1f477e9f5fb09742559b6bc790ea8e3925"
+ },
+ "siat_2039.csv": {
+  "url": "https://api.siat.stat.uz/media/uploads/sdmx/sdmx_data_2039.csv",
+  "licence": "SIAT, National Statistics Committee of Uzbekistan, open statistics",
+  "retrieved_at": "2026-12-25T13:10:23+00:00",
+  "sha256": "b1eb75a9ebba12a9f58068ea17cc89cb6044219f1d343efab983d6a2b307f245"
+ },
+ "siat_2041.csv": {
+  "url": "https://api.siat.stat.uz/media/uploads/sdmx/sdmx_data_2041.csv",
+  "licence": "SIAT, National Statistics Committee of Uzbekistan, open statistics",
+  "retrieved_at": "2026-12-25T13:10:24+00:00",
+  "sha256": "d317045bfe9597268009df0fb63f9baab71ab9003c05552cc71f3e8c906a2a30"
+ },
+ "siat_2043.csv": {
+  "url": "https://api.siat.stat.uz/media/uploads/sdmx/sdmx_data_2043.csv",
+  "licence": "SIAT, National Statistics Committee of Uzbekistan, open statistics",
+  "retrieved_at": "2026-12-25T13:10:26+00:00",
+  "sha256": "8a975df47d7dfa02178cb4943c147eccc3c8b43855ab11aa3750cfde1cce3adf"
+ },
+ "siat_246.csv": {
+  "url": "https://api.siat.stat.uz/media/uploads/sdmx/sdmx_data_246.csv",
+  "licence": "SIAT, National Statistics Committee of Uzbekistan, open statistics",
+  "retrieved_at": "2026-12-25T13:10:10+00:00",
+  "sha256": "8de1fe14f63fa17992deacefe050204c665cbc41ed036e8ee9055bb7974b351f"
+ },
+ "siat_2684.csv": {
+  "url": "https://api.siat.stat.uz/media/uploads/sdmx/sdmx_data_2684.csv",
+  "licence": "SIAT, National Statistics Committee of Uzbekistan, open statistics",
+  "retrieved_at": "2026-12-25T13:10:15+00:00",
+  "sha256": "b422706c25d94dfd41f60d04281e302b8d7fe3e882a5ffc849106a89bc28b963"
+ },
+ "siat_2760.csv": {
+  "url": "https://api.siat.stat.uz/media/uploads/sdmx/sdmx_data_2760.csv",
+  "licence": "SIAT, National Statistics Committee of Uzbekistan, open statistics",
+  "retrieved_at": "2026-12-25T13:10:21+00:00",
+  "sha256": "d459e0ee78606008c3694cff2e00b6f6b23827c1d6105a29e49a9a96e4f8cd69"
+ },
+ "siat_2834.csv": {
+  "url": "https://api.siat.stat.uz/media/uploads/sdmx/sdmx_data_2834.csv",
+  "licence": "SIAT, National Statistics Committee of Uzbekistan, open statistics",
+  "retrieved_at": "2026-12-25T13:10:11+00:00",
+  "sha256": "d1cc9caf577418be9a8222b77b2f849dc1de506be2385e47127c05d5e41ade70"
+ },
+ "siat_351.csv": {
+  "url": "https://api.siat.stat.uz/media/uploads/sdmx/sdmx_data_351.csv",
+  "licence": "SIAT, National Statistics Committee of Uzbekistan, open statistics",
+  "retrieved_at": "2026-12-25T13:10:25+00:00",
+  "sha256": "9470851b0151467eee7d9d9a18f5c2b9eccb6157b0eb615636d9b68fe9af95ce"
+ },
+ "siat_3549.csv": {
+  "url": "https://api.siat.stat.uz/media/uploads/sdmx/sdmx_data_3549.csv",
+  "licence": "SIAT, National Statistics Committee of Uzbekistan, open statistics",
+  "retrieved_at": "2026-12-25T13:10:16+00:00",
+  "sha256": "46af4b147ae1e001bfc87e8954f94774f09be3c63dee1d72d3d37ffab9c8a0cf"
+ },
+ "siat_3728.csv": {
+  "url": "https://api.siat.stat.uz/media/uploads/sdmx/sdmx_data_3728.csv",
+  "licence": "SIAT, National Statistics Committee of Uzbekistan, open statistics",
+  "retrieved_at": "2026-12-25T13:10:12+00:00",
+  "sha256": "837060a5deef999feb8184496f87ef3aa746af2fb8822d538947753e1037430e"
+ },
+ "siat_3729.csv": {
+  "url": "https://api.siat.stat.uz/media/uploads/sdmx/sdmx_data_3729.csv",
+  "licence": "SIAT, National Statistics Committee of Uzbekistan, open statistics",
+  "retrieved_at": "2026-12-25T13:10:14+00:00",
+  "sha256": "e8cf06d018463b07c89f0eeeb7847af88ec2877a848738c84b0ff423384403d6"
+ },
+ "siat_3902.csv": {
+  "url": "https://api.siat.stat.uz/media/uploads/sdmx/sdmx_data_3902.csv",
+  "licence": "SIAT, National Statistics Committee of Uzbekistan, open statistics",
+  "retrieved_at": "2026-12-25T13:20:53+00:00",
+  "sha256": "dbc8b1302918d50ef5c80ea6421aea209ba0b7bec6a36b04d87dbe4ed3a371ba"
+ },
+ "siat_4781.csv": {
+  "url": "https://api.siat.stat.uz/media/uploads/sdmx/sdmx_data_4781.csv",
+  "licence": "SIAT, National Statistics Committee of Uzbekistan, open statistics",
+  "retrieved_at": "2026-12-25T13:10:19+00:00",
+  "sha256": "ac7172b94556dd8682e2c1f36b8d4e7cf37fd420c322dd2434159e98210660ab"
+ },
+ "siat_4783.csv": {
+  "url": "https://api.siat.stat.uz/media/uploads/sdmx/sdmx_data_4783.csv",
+  "licence": "SIAT, National Statistics Committee of Uzbekistan, open statistics",
+  "retrieved_at": "2026-12-25T13:10:20+00:00",
+  "sha256": "8ef09218d113772f01fd42c44171cdb864970d75402dd659b2c5304ebdc22ff0"
+ }
+}

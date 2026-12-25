@@ -1,6 +1,7 @@
 """Inventory maths: splicing, backcasting, plants, allocation and land use.
 
-Pure functions, no database. Uncertainty is always the half-width of the 95% range, in percent.
+Pure functions, no database. Uncertainty is two half-widths of the 95% range, in percent: how far the true value
+may lie below and above. They differ for skewed factors such as soil N2O (0.01, range 0.003 to 0.03).
 Years a method cannot support raise an error; nothing is filled in silently.
 """
 
@@ -21,8 +22,14 @@ LOSS_EVIDENCE = frozenset({"hansen", "field", "cadastre", "image_interpretation"
 @dataclass(frozen=True)
 class Estimate:
     value: float
-    uncertainty_pct: float
+    low_pct: float
+    high_pct: float
     method: str = "measured"  # a series_method of activity_observations
+
+
+def combine_pct(*ranges: tuple[float, float]) -> tuple[float, float]:
+    """Independent (low, high) ranges of a product, in quadrature. A positive quantity cannot fall by more than 100%."""
+    return min(hypot(*(low for low, _ in ranges)), 100.0), hypot(*(high for _, high in ranges))
 
 
 def _check_no_break(first: int, last: int, breaks: Collection[int]) -> None:
@@ -32,66 +39,61 @@ def _check_no_break(first: int, last: int, breaks: Collection[int]) -> None:
 
 
 def overlap_splice(
-    proxy: Mapping[int, Estimate], measured: Mapping[int, Estimate], breaks: Collection[int] = ()
+    proxy: Mapping[int, float], measured: Mapping[int, Estimate], proxy_noise_pct: float, breaks: Collection[int] = ()
 ) -> dict[int, Estimate]:
     """Scale the proxy onto the measured level (IPCC 2006 Vol. 1 Ch. 5, overlap method).
 
     R is the mean of measured / proxy over all shared years. With one shared year the joined series meets the
     measurement exactly. With several, any remaining step is part of R's uncertainty. Not for point sources,
     which follow capacity: use point_source_series.
+
+    `proxy_noise_pct` is only the part of the proxy's error that differs from year to year. An error shared by all
+    its years, such as a wrong factor, cancels in proxy(t) / proxy(t0), so it must not be counted here.
     """
     overlap = sorted(proxy.keys() & measured.keys())
     if not overlap:
         raise ValueError("no overlap year: use surrogate_backcast")
-    if any(proxy[y].value <= 0 or measured[y].value <= 0 for y in overlap):
+    if any(proxy[y] <= 0 or measured[y].value <= 0 for y in overlap):
         raise ValueError("overlap years need positive values in both series")
     _check_no_break(min(proxy), max(overlap), breaks)
 
-    ratios = [measured[y].value / proxy[y].value for y in overlap]
+    ratios = [measured[y].value / proxy[y] for y in overlap]
     ratio, n = fmean(ratios), len(ratios)
-    # Errors in the measurements are shared by every year. Proxy noise and scatter average out over the overlap,
-    # so a single shared year gives the widest band.
-    measured_u = fmean(measured[y].uncertainty_pct for y in overlap)
-    proxy_u = fmean(proxy[y].uncertainty_pct for y in overlap) / sqrt(n)
-    scatter_u = 100 * 1.96 * stdev(ratios) / ratio / sqrt(n) if n > 1 else 0.0
-    ratio_u = hypot(measured_u, proxy_u, scatter_u)
+    # Measurement errors are taken as shared by all years. Noise enters once for the year itself and, averaged over
+    # the overlap, once for R.
+    noise = proxy_noise_pct * sqrt(1 + 1 / n)
+    scatter = 100 * 1.96 * stdev(ratios) / ratio / sqrt(n) if n > 1 else 0.0
+    level = fmean(measured[y].low_pct for y in overlap), fmean(measured[y].high_pct for y in overlap)
+    low, high = combine_pct(level, (noise, noise), (scatter, scatter))
 
-    history = {
-        y: Estimate(e.value * ratio, hypot(ratio_u, e.uncertainty_pct), "spliced_overlap")
-        for y, e in proxy.items()
-        if y < min(measured)
-    }
+    history = {y: Estimate(v * ratio, low, high, "spliced_overlap") for y, v in proxy.items() if y < min(measured)}
     return dict(sorted((history | dict(measured)).items()))
 
 
 def surrogate_backcast(
-    anchor_year: int, anchor: Estimate, driver: Mapping[int, Estimate], breaks: Collection[int] = ()
+    anchor_year: int, anchor: Estimate, driver: Mapping[int, float], driver_noise_pct: float, breaks: Collection[int] = ()
 ) -> dict[int, Estimate]:
-    """Carry one measured year along a physical driver such as population or herd size (surrogate method)."""
-    if anchor_year not in driver or driver[anchor_year].value <= 0:
+    """Carry one measured year along a physical driver such as population or herd size (surrogate method).
+
+    As in overlap_splice, only the driver's year-to-year error counts, once for each of the two years compared.
+    """
+    if driver.get(anchor_year, 0) <= 0:
         raise ValueError(f"the driver needs a positive value in {anchor_year}")
-    if any(e.value < 0 for e in driver.values()):
+    if min(driver.values()) < 0:
         raise ValueError("driver values cannot be negative")
     _check_no_break(min(driver), max(driver), breaks)
-    base = driver[anchor_year]
-    series = {
-        y: Estimate(
-            anchor.value * e.value / base.value,
-            hypot(anchor.uncertainty_pct, e.uncertainty_pct, base.uncertainty_pct),
-            "spliced_surrogate",
-        )
-        for y, e in driver.items()
-    }
+    noise = driver_noise_pct * sqrt(2)
+    low, high = combine_pct((anchor.low_pct, anchor.high_pct), (noise, noise))
+    series = {y: Estimate(anchor.value * v / driver[anchor_year], low, high, "spliced_surrogate") for y, v in driver.items()}
     return series | {anchor_year: anchor}
 
 
-def allocate(total: Estimate, weights: Mapping[str, float], weight_uncertainty_pct: float) -> dict[str, Estimate]:
-    """Share a regional total across districts. The shares add up to the total exactly."""
+def allocate(total: float, weights: Mapping[str, float]) -> dict[str, float]:
+    """Share a regional total across districts. The shares add up to the total."""
     weight_sum = sum(weights.values())
     if weight_sum <= 0 or min(weights.values()) < 0:
         raise ValueError("weights must be zero or more, and not all zero")
-    u = hypot(total.uncertainty_pct, weight_uncertainty_pct)
-    return {code: Estimate(total.value * w / weight_sum, u, total.method) for code, w in weights.items()}
+    return {code: total * w / weight_sum for code, w in weights.items()}
 
 
 def point_source_series(
@@ -111,12 +113,13 @@ def point_source_series(
     series = {}
     for year in years:
         if year < commissioning_year or (decommissioning_year is not None and year > decommissioning_year):
-            series[year] = Estimate(0.0, 0.0)
+            series[year] = Estimate(0.0, 0.0, 0.0)
             continue
         if not (levels := [y for y in capacity if y <= year]):
             raise ValueError(f"no capacity recorded for {year}")
         output = capacity[max(levels)] * utilisation[year]
-        series[year] = Estimate(output * tonnes_per_unit.value, tonnes_per_unit.uncertainty_pct, "spliced_surrogate")
+        series[year] = Estimate(output * tonnes_per_unit.value, tonnes_per_unit.low_pct, tonnes_per_unit.high_pct,
+                                "spliced_surrogate")
     return series
 
 
