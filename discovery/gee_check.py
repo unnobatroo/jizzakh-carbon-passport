@@ -12,7 +12,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from etl import boundaries, land_cover
+from etl import boundaries, greenness, land_cover
 
 ZOMIN = "1708218"
 YEARS = range(2016, 2026)  # 2015 has 9 Dynamic World scenes over Zomin, all from the second half of the year
@@ -62,11 +62,7 @@ def main() -> None:
         return areas(out)
 
     def ndvi(year: int, collection: str) -> dict[str, float]:
-        def clear(image):
-            return image.updateMask(image.select("cs_cdf").gte(0.6)).normalizedDifference(["B8", "B4"])
-
-        clouds = ee.ImageCollection("GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED")
-        clear_scenes = scenes(collection, year).linkCollection(clouds, ["cs_cdf"]).map(clear)
+        clear_scenes = greenness.clear_ndvi(ee, zomin, year, collection)
         p90 = clear_scenes.reduce(ee.Reducer.percentile([90]))
         bands = ee.Image.cat([p90.rename("district"), p90.updateMask(forest).rename("forest"),
                               clear_scenes.count().rename("clear_views")])

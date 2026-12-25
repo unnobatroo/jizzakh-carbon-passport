@@ -35,6 +35,12 @@
   "retrieved_at": "2026-12-25T13:11:43+00:00",
   "sha256": "3f65de05638523aee78bbfd7e13b52079b3504c8ae3b2bd693486381c484abd4"
  },
+ "ndvi_p90.csv": {
+  "url": "https://developers.google.com/earth-engine/datasets/catalog/COPERNICUS_S2_SR_HARMONIZED",
+  "licence": "Copernicus Sentinel data terms; Cloud Score+ CC BY 4.0 (Google)",
+  "retrieved_at": "2026-12-25T18:33:38+00:00",
+  "sha256": "d460ddec98a06a165b7005eec3c5d3313ef502458b63e55cc322da184e20defc"
+ },
  "siat_1243.csv": {
   "url": "https://api.siat.stat.uz/media/uploads/sdmx/sdmx_data_1243.csv",
   "licence": "SIAT, National Statistics Committee of Uzbekistan, open statistics",

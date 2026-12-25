@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.main import app, connection
-from etl import cement, siat, snapshots
+from etl import cement, greenness, siat, snapshots
 from etl.run import build, national
 from etl.seed import REGION, load_factors
 
@@ -154,6 +154,29 @@ def test_kiln_is_zero_before_it_opened_and_the_grinding_plant_has_no_kiln_co2(ru
     assert kilns[cement.HUAXIN, 2025, "cement_process"] == 792_900
     assert kilns[cement.AMMC, 2025, "cement_process"] == kilns[cement.AMMC, 2025, "cement_fuel"] == 0
     assert kilns[cement.AMMC, 2015, "cement_process"] > 0  # its kiln ran from 2014 to mid-2024
+
+
+def test_greenness_is_stored_from_2019_and_changes_no_total(run, monkeypatch):
+    conn, run_id = run
+    for year, count, low, high in conn.execute("SELECT year, count(ndvi_p90), min(ndvi_p90), max(ndvi_p90) FROM land_cover_metrics "
+                                               "WHERE inventory_run_id = %s GROUP BY year", [run_id]).fetchall():
+        assert count == (14 if year >= 2019 else 0)
+        assert count == 0 or 0.1 < low < high < 1
+
+    def passports(run_id):
+        with conn.cursor(row_factory=psycopg.rows.dict_row) as cur:
+            return cur.execute("SELECT * FROM passport_values WHERE inventory_run_id = %s ORDER BY spatial_unit_id, year", [run_id]).fetchall()
+
+    zeros = {key: (0.0, ha) for key, (_, ha) in greenness.load().items()}
+    monkeypatch.setattr(greenness, "load", lambda: zeros)
+    with conn.transaction(force_rollback=True):
+        real, zeroed = passports(run_id), passports(build(conn, "greenness-zeroed"))
+    assert len(real) == len(zeroed) == 14 * 11
+    for a, b in zip(real, zeroed, strict=True):
+        for column in a.keys() - {"inventory_run_id"}:
+            # Summing in another order moves the last digits of a float
+            same = pytest.approx(b[column], abs=1e-6) if isinstance(b[column], float) else b[column]
+            assert a[column] == same, column
 
 
 @pytest.fixture(scope="module")
