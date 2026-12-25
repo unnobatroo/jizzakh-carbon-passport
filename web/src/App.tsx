@@ -46,7 +46,11 @@ function Tool({ overview, districts, plants }: Loaded) {
   const layer = LAYERS.find((l) => l.id === view.layer)!;
   const limits = useMemo(() => classLimits(layer, units), [layer, units]);
   const names = useMemo(() => new Map(units.map((u) => [u.unit.code, u.unit.name_en])), [units]);
-  const onSelect = (code: string) => setView((v) => ({ ...v, code }));
+  const onSelect = (code: string) => {
+    setView((v) => ({ ...v, code }));
+    // On a phone the passport is below the map and the list.
+    if (matchMedia("(max-width: 900px)").matches) document.querySelector(".passport")!.scrollIntoView({ behavior: "smooth" });
+  };
 
   return (
     <div className="tool">
@@ -81,8 +85,8 @@ function Tool({ overview, districts, plants }: Loaded) {
           <Ranking areas={units} layer={layer} limits={limits} year={view.year} selected={view.code} onSelect={onSelect} />
         </aside>
         <div className="stage">
-          <MapView {...{ districts, plants, layer, limits, showPlants, onSelect }} areas={units} year={view.year} selected={view.code} />
-          <Legend layer={layer} limits={limits} />
+          <MapView {...{ districts, plants, layer, limits, showPlants, names, onSelect }} areas={units} year={view.year} selected={view.code} />
+          <Legend layer={layer} limits={limits} areas={units} />
         </div>
         <PassportPanel area={units.find((u) => u.unit.code === view.code)!} {...{ layer, plants, names, onSelect }} year={view.year} />
       </main>
@@ -91,7 +95,8 @@ function Tool({ overview, districts, plants }: Loaded) {
   );
 }
 
-function Legend({ layer, limits }: { layer: Layer; limits: number[] }) {
+function Legend({ layer, limits, areas }: { layer: Layer; limits: number[]; areas: Area[] }) {
+  const values = areas.filter((a) => a.unit.code !== REGION).flatMap((a) => a.years.map((y) => layer.figure(y).value ?? 0));
   return (
     <div className="legend">
       <p>{layer.name}, {layer.unit}{layer.id !== "person" && " a year"}</p>
@@ -99,6 +104,7 @@ function Legend({ layer, limits }: { layer: Layer; limits: number[] }) {
         {layer.colours.map((c, i) => <li key={c}><i style={{ background: c }} />{i < limits.length && <span>{number(limits[i]!).replace(/\.0$/, "")}</span>}</li>)}
       </ol>
       {isDiverging(layer) && <p className="ends"><span>Takes up</span><span>Emits</span></p>}
+      <p className="muted">All years: {number(Math.min(...values))} to {number(Math.max(...values))}</p>
     </div>
   );
 }
@@ -136,7 +142,10 @@ function About({ ref, run }: { ref: React.RefObject<HTMLDialogElement | null>; r
         <p>Most district figures are shares of a regional total, split by population, herds or sown area. Only the cement plants are booked where they stand. Use the ranges, not just the middle value.</p>
         <p>Scope 2 is the electricity a district uses, wherever it was generated. It is never added to Scope 1 or to the net balance. Greenness is not counted as uptake: annual crops release what they take up.</p>
         <h3>Notes of this run</h3>
-        <p>{run.methodology_notes}</p>
+        {run.methodology_notes.split("\n\n").map((note) => {
+          const [, title, text] = note.match(/^([^:]{1,40}): ([^]*)$/) ?? ["", "", note];
+          return <p key={note}>{title && <strong>{title}. </strong>}{text![0]!.toUpperCase() + text!.slice(1)}</p>;
+        })}
         <p className="muted small">Run {run.version_tag}, {new Date(run.created_at).toLocaleDateString("en-GB", { dateStyle: "long" })}, warming potentials {run.gwp_ar_version}. Boundaries: OCHA, CC BY-IGO. Background map: OpenFreeMap, OpenMapTiles, OpenStreetMap contributors (ODbL).</p>
       </div>
     </dialog>

@@ -31,15 +31,22 @@ YEARS = range(2015, 2026)
 NATIONAL_FILE = "national_inventory.csv"
 CATTLE_BREAK = 2025  # the regional herd falls 17% in one year; cause unconfirmed
 
-METHODOLOGY = """Unpublished baseline, AR5 warming potentials, HDX boundaries as of 2026 for every year.
-Regional gas, LPG, electricity, herds and crop areas: SIAT. Road transport, landfills, wastewater and fertiliser:
-national inventory 1990-2022, scaled to Jizzakh, with 2022 rates held for 2023-2025. Cement: plant survey for
-2025, earlier years from satellite evidence.
-District values are shares of regional totals. Ranges marked 'judgement' in source_ref are the compiler's own.
+METHODOLOGY = """Status: unpublished baseline, AR5 warming potentials, HDX boundaries as of 2026 for every year.
+
+Regional statistics: gas, LPG, electricity, herds and crop areas come from SIAT.
+
+Scaled from the country: road transport, landfills, wastewater and fertiliser come from the national inventory 1990-2022,
+scaled to Jizzakh, with 2022 rates held for 2023-2025.
+
+Cement: plant survey for 2025, earlier years from satellite evidence. Kiln gas is subtracted from SIAT's total in every year a
+kiln burned gas.
+
+District values: shares of regional totals. Ranges marked 'judgement' in the sources are the compiler's own.
+
 Possible double count: the national inventory puts 53% of 2022 road emissions down to compressed natural gas (its Table A.3.1 and
 key categories). If SIAT's gas table includes filling stations, that part is counted twice, up to 243 kt CO2 in 2022 and about 340 kt
 in 2025. SIAT's own note suggests that it does; the 2022 energy balance fits better if it does not. Nothing is subtracted, and the
-ranges do not cover it. Kiln gas is subtracted from SIAT's total in every year a kiln burned gas."""
+ranges do not cover it."""
 
 # Error from sharing a regional total between districts, in percent. No source states these: they are judgement.
 SHARE = {

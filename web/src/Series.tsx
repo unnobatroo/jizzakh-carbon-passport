@@ -56,7 +56,7 @@ export function Series({ area, layer, plants, year }: { area: Area; layer: Layer
           markArea: {
             silent: true,
             itemStyle: { color: "#52636b", opacity: 0.1 },
-            data: notes.flatMap((n, i) => (n.to === null ? [] : [[{ xAxis: n.from, name: String(i + 1), label: { color: INK, fontWeight: 600, fontSize: 12 } }, { xAxis: n.to }]])),
+            data: notes.flatMap((n, i) => (n.to === null ? [] : [[{ xAxis: n.from, name: String(i + 1), label: { position: "insideTopLeft", color: INK, fontWeight: 600, fontSize: 12 } }, { xAxis: n.to }]])),
           },
         },
       ],

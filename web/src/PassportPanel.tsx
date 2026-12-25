@@ -25,7 +25,7 @@ export function PassportPanel({ area, layer, year, plants, names, onSelect }: Pr
       </header>
 
       <table className="figures">
-        <caption>{year}, thousand tonnes CO₂e</caption>
+        <caption>{year}, thousand tonnes CO₂e. The grey line in each bar is zero.</caption>
         <thead><tr><th scope="col">Figure</th><th scope="col">Value</th><th scope="col">Likely range</th></tr></thead>
         <tbody>
           {figures.map((f) => (
@@ -37,6 +37,10 @@ export function PassportPanel({ area, layer, year, plants, names, onSelect }: Pr
           ))}
         </tbody>
       </table>
+      <p className="mix">
+        {([1, 2, 3] as const).filter((t) => y.tier_breakdown_pct[t]).map((t) => <span key={t}><Tier tier={t} /> {number(y.tier_breakdown_pct[t]!)}%</span>)}
+        <a href="#sources">What the figures rest on</a>
+      </p>
 
       <h3>{layer.name}, 2015 to 2025 <span className="muted">{layer.unit}</span></h3>
       <Series area={area} layer={layer} plants={plants} year={year} />
@@ -61,6 +65,7 @@ export function PassportPanel({ area, layer, year, plants, names, onSelect }: Pr
 
 function Interval({ figure, floor, ceiling }: { figure: Figure; floor: number; ceiling: number }) {
   if (figure.value === null || figure.low === null || figure.high === null) return null;
+  if (figure.high - figure.low < 0.05 * (ceiling - floor)) return null; // too narrow to draw: the numbers say it better
   const at = (v: number) => (100 * (v - floor)) / (ceiling - floor);
   return (
     <svg className="interval" aria-hidden="true" width="100%" height="10">
@@ -98,7 +103,7 @@ function Sources({ code, year, tiers, names }: { code: string; year: number; tie
 
   return (
     <div aria-busy={answer.path !== path}>
-      <h3>Where the figures come from</h3>
+      <h3 id="sources">Where the figures come from</h3>
       <div className="tiers">
         {([1, 2, 3] as const).map((t) => <p key={t}><Tier tier={t} /> <span>{TIERS[t]}</span> <b>{number(tiers[t] ?? 0)}%</b></p>)}
       </div>

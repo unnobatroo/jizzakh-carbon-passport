@@ -47,7 +47,7 @@ export type Plant = {
   lon: number;
   lat: number;
   commissioning_year: number | null;
-  years: { year: number; scope1_tco2e: number; scope2_tco2e: number; cement_t: number | null }[];
+  years: { year: number; scope1_tco2e: number; scope2_tco2e: number; cement_t: number | null; data_tier: 1 | 2 | 3 }[];
 };
 export type Districts = FeatureCollection<MultiPolygon, { code: string; name_en: string; lon: number; lat: number }>;
 
@@ -116,10 +116,16 @@ export function classLimits(layer: Layer, areas: Area[]): number[] {
     .sort((a, b) => a - b);
   const parts = isDiverging(layer) ? 4 : layer.colours.length;
   // Equal ratios, not equal counts: a few districts emit far more than the rest and should not share their colour.
-  const [low, high] = [size[Math.floor(size.length / 20)]! || size.find((v) => v > 0)!, size.at(-1)!];
+  const [low, high] = [size[Math.floor(size.length / 4)]! || size.find((v) => v > 0)!, size.at(-1)!];
   const limits = [];
   for (let i = 1; i < parts; i++) limits.push(Number((low * (high / low) ** (i / parts)).toPrecision(2)));
   return isDiverging(layer) ? [...limits.map((x) => -x).reverse(), 0, ...limits] : limits;
+}
+
+/** Whether white text reads better on a fill. */
+export function isDark(hex: string): boolean {
+  const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
+  return 0.299 * r! + 0.587 * g! + 0.114 * b! < 115;
 }
 
 export const colourOf = (value: number, limits: number[], colours: string[]) => colours[limits.filter((x) => value >= x).length]!;
@@ -186,7 +192,7 @@ export function describe(note: Note, plants: Plant[]): { from: number; to: numbe
     case "kiln_opened":
       return { from: at, to: null, when: `${note.year}`, text: `${note.plant} opens.` };
     case "kiln_stopped":
-      return { from: at, to: null, when: `${note.year}`, text: `The kiln at ${note.plant} ran for part of ${note.year - 1} and not at all in ${note.year}; the plant now only grinds cement. One plant changed, not a policy.` };
+      return { from: at - 1, to: note.year, when: `${note.year - 1}–${note.year}`, text: `The kiln at ${note.plant} ran for part of ${note.year - 1} and not at all in ${note.year}, when the plant only ground cement. One plant changed, not a policy.` };
     case "series_break":
       return note.subsectors.includes("cement_fuel")
         ? { from: at, to: null, when: `${note.year}`, text: `${note.plant} changes its kiln fuel, dated from satellite images.` }

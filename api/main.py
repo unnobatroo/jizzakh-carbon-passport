@@ -119,6 +119,7 @@ class PointSourceYear(BaseModel):
     scope1_tco2e: float
     scope2_tco2e: float
     cement_t: float | None
+    data_tier: Literal[1, 2, 3]
 
 
 class PointSource(BaseModel):
@@ -249,10 +250,10 @@ def point_sources(conn: Conn, run: RunTag = "latest") -> list[PointSource]:
     return conn.execute(
         "SELECT p.name, p.legal_name, d.code AS district_code, pd.basis AS district_basis, ST_X(p.geom) AS lon, ST_Y(p.geom) AS lat, "
         "p.commissioning_year, p.source_ref, jsonb_agg(jsonb_build_object('year', y.year, 'scope1_tco2e', s1, 'scope2_tco2e', s2, "
-        "'cement_t', cement) ORDER BY y.year) AS years "
+        "'cement_t', cement, 'data_tier', tier) ORDER BY y.year) AS years "
         "FROM point_sources p JOIN point_source_districts pd ON pd.point_source_id = p.id JOIN spatial_units d ON d.id = pd.district_id "
         "JOIN (SELECT point_source_id, year, coalesce(sum(mass_t * gwp100) FILTER (WHERE scope = 'scope_1'), 0) AS s1, "
-        "      coalesce(sum(mass_t * gwp100) FILTER (WHERE scope = 'scope_2'), 0) AS s2, max(activity_value) AS cement "
+        "      coalesce(sum(mass_t * gwp100) FILTER (WHERE scope = 'scope_2'), 0) AS s2, max(activity_value) AS cement, min(data_tier) AS tier "
         "      FROM activity_observations o JOIN gwp_values g ON g.gas = o.gas AND g.gwp_ar_version = %(ar)s "
         "      WHERE inventory_run_id = %(id)s GROUP BY 1, 2) y ON y.point_source_id = p.id "
         "GROUP BY p.id, d.code, pd.basis ORDER BY p.name", {"id": (found := _run(conn, run))["id"], "ar": found["gwp_ar_version"]}).fetchall()
