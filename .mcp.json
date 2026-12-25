@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "postgres": {
+      "command": "uvx",
+      "args": ["postgres-mcp==0.4.0", "--access-mode=restricted"],
+      "env": { "DATABASE_URI": "${DATABASE_URI}" }
+    },
+    "maplibre": {
+      "command": "npx",
+      "args": ["-y", "maplibre-mcp@0.9.2", "--toolsets", "style,gl-js,martin"]
+    },
+    "context7": {
+      "command": "npx",
+      "args": ["-y", "@upstash/context7-mcp@4.9.20"]
+    },
+    "playwright": {
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@0.0.88"]
+    }
+  }
+}
