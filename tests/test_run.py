@@ -174,6 +174,8 @@ def test_api_passport_adds_up_and_names_what_is_missing(client):
         assert parts["scope_2"] == pytest.approx(p["gross_scope2_tco2e"]["value"])
         assert p["net_territorial_tco2e"]["value"] == pytest.approx(parts["scope_1"] + parts["lulucf"])
         assert p["run"]["is_published"] is False
+        [road] = [c["tco2e"] for c in p["components"] if c["subsector"] == "road"]
+        assert p["possible_overlaps"][0]["up_to_tco2e"] == pytest.approx(0.5258 * road)
         assert "cement_jizzakh_cement_mcj" in {e["subsector"] for e in p["exclusions"]}
 
 

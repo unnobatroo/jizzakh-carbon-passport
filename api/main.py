@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from psycopg.rows import dict_row
 from pydantic import BaseModel
 
-from etl.seed import DEFAULT_DATABASE_URL
+from etl.seed import DEFAULT_DATABASE_URL, load_factors
 
 app = FastAPI(title="Jizzakh carbon passport", version="0.1.0")
 app.add_middleware(GZipMiddleware)
@@ -76,11 +76,19 @@ class Exclusion(BaseModel):
     gas: str | None = None
 
 
+class Overlap(BaseModel):
+    """Emissions that may be in two rows at once. Listed, never subtracted."""
+    subsector: str
+    up_to_tco2e: float
+    reason: str
+
+
 class Passport(Figures):
     unit: Unit
     run: Run
     components: list[Component]
     exclusions: list[Exclusion]
+    possible_overlaps: list[Overlap]
 
 
 class SeriesNote(BaseModel):
@@ -211,7 +219,12 @@ def passport(conn: Conn, code: Code, year: int = 2025, run: RunTag = "latest") -
         "JOIN spatial_units u ON u.id = coalesce(o.spatial_unit_id, p.district_id) AND u.unit_type <> 'region' "
         "WHERE o.inventory_run_id = %s AND o.year = %s AND %s IN (u.id, u.parent_id) AND o.missing_reason IS NULL "
         "GROUP BY 1, 2, 3 ORDER BY 1, 4 DESC", [found["gwp_ar_version"], found["id"], year, unit["id"]]).fetchall()
-    return Passport(**_figures(row), unit=unit, run=found, components=components, exclusions=row["exclusions_json"])
+    road = sum(c["tco2e"] for c in components if c["subsector"] == "road")
+    overlap = {"subsector": "road", "up_to_tco2e": road * load_factors(conn, year)["road_cng_share", None]["value"],
+               "reason": "Gas-fuelled cars are in the road figure. Their fuel may also be in the gas statistics, if those include "
+                         "filling stations. The sources conflict, so nothing is subtracted and the ranges do not cover it"}
+    return Passport(**_figures(row), unit=unit, run=found, components=components, exclusions=row["exclusions_json"],
+                    possible_overlaps=[overlap] if road else [])
 
 
 @app.get("/api/v1/passports/{code}/timeseries")
