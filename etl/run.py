@@ -46,7 +46,11 @@ District values: shares of regional totals. Ranges marked 'judgement' in the sou
 Possible double count: the national inventory puts 53% of 2022 road emissions down to compressed natural gas (its Table A.3.1 and
 key categories). If SIAT's gas table includes filling stations, that part is counted twice, up to 243 kt CO2 in 2022 and about 340 kt
 in 2025. SIAT's own note suggests that it does; the 2022 energy balance fits better if it does not. Nothing is subtracted, and the
-ranges do not cover it."""
+ranges do not cover it.
+
+Orchard growth: 2.1 tC per hectare a year up to 63, the IPCC 2006 values the national inventory uses, so the two stay comparable. The
+IPCC's 2019 values for apple-type orchards are about five times lower. With them the region's land-use removals in 2025 would be
+28 kt CO2, not 102. The ranges do not cover this either."""
 
 # Error from sharing a regional total between districts, in percent. No source states these: they are judgement.
 SHARE = {
