@@ -3,16 +3,20 @@
 import os
 from collections.abc import Iterator
 from datetime import datetime
-from typing import Annotated, Literal
+from pathlib import Path as FilePath
+from typing import Annotated, Any, Literal
 
 import psycopg
 from fastapi import Depends, FastAPI, HTTPException, Path, Query
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.staticfiles import StaticFiles
 from psycopg.rows import dict_row
 from pydantic import BaseModel
 
 from etl.seed import DEFAULT_DATABASE_URL
 
 app = FastAPI(title="Jizzakh carbon passport", version="0.1.0")
+app.add_middleware(GZipMiddleware)
 
 
 class Figure(BaseModel):
@@ -79,10 +83,46 @@ class Passport(Figures):
     exclusions: list[Exclusion]
 
 
+class SeriesNote(BaseModel):
+    """Why a line steps, when the reason is the data or a plant and not a policy."""
+    kind: Literal["series_break", "assumed_output", "kiln_opened", "kiln_stopped"]
+    year: int
+    year_to: int
+    scopes: list[str]
+    subsectors: list[str]
+    plant: str | None
+
+
 class TimeSeries(BaseModel):
     unit: Unit
     run: Run
     years: list[Figures]
+    notes: list[SeriesNote]
+
+
+class Overview(BaseModel):
+    """Every area and year of one run, for the map and the district list."""
+    run: Run
+    units: list[TimeSeries]
+
+
+class PointSourceYear(BaseModel):
+    year: int
+    scope1_tco2e: float
+    scope2_tco2e: float
+    cement_t: float | None
+
+
+class PointSource(BaseModel):
+    name: str
+    legal_name: str | None
+    district_code: str
+    district_basis: str
+    lon: float
+    lat: float
+    commissioning_year: int | None
+    source_ref: str
+    years: list[PointSourceYear]
 
 
 def connection() -> Iterator[psycopg.Connection]:
@@ -109,14 +149,48 @@ def _figures(row: dict) -> dict:
     }
 
 
-def _load(conn: psycopg.Connection, code: str, tag: str, year: int | None = None) -> tuple[dict, dict, list[dict]]:
-    unit = conn.execute("SELECT * FROM spatial_units WHERE code = %s", [code]).fetchone()
-    if not unit:
-        raise HTTPException(404, f"no area with code {code}")
+def _run(conn: psycopg.Connection, tag: str) -> dict:
     run = conn.execute("SELECT * FROM inventory_runs WHERE %(tag)s IN ('latest', version_tag) ORDER BY id DESC LIMIT 1",
                        {"tag": tag}).fetchone()
     if not run:
         raise HTTPException(404, f"no inventory run '{tag}'")
+    return run
+
+
+# shortcut: an assumed output is recognised by its evidence text; give observations a flag when a second plant needs one.
+NOTES = """
+WITH obs AS (
+    SELECT u.id AS district_id, u.parent_id, o.year, o.scope, o.subsector, o.mass_t, o.is_series_break, o.source_ref, s.name AS plant,
+           lag(o.mass_t) OVER (PARTITION BY o.point_source_id, o.scope, o.subsector ORDER BY o.year) AS before
+    FROM activity_observations o
+    LEFT JOIN point_source_districts p USING (point_source_id) LEFT JOIN point_sources s ON s.id = o.point_source_id
+    JOIN spatial_units u ON u.id = coalesce(o.spatial_unit_id, p.district_id) AND u.unit_type = 'district'
+    WHERE o.inventory_run_id = %(run)s AND o.missing_reason IS NULL
+), kinds AS (
+    SELECT 'series_break' AS kind, * FROM obs WHERE is_series_break
+    UNION ALL SELECT 'assumed_output', * FROM obs WHERE plant IS NOT NULL AND source_ref LIKE '%%Mean of 2021-2023%%'
+    UNION ALL SELECT 'kiln_opened', * FROM obs WHERE subsector = 'cement_process' AND before = 0 AND mass_t > 0
+    UNION ALL SELECT 'kiln_stopped', * FROM obs WHERE subsector = 'cement_process' AND before > 0 AND mass_t = 0
+)
+SELECT unit_id, kind, min(year) AS year, max(year) AS year_to, array_agg(DISTINCT scope) AS scopes,
+       array_agg(DISTINCT subsector) AS subsectors, plant
+FROM kinds CROSS JOIN LATERAL (VALUES (district_id), (parent_id)) m (unit_id)
+GROUP BY unit_id, kind, plant, CASE WHEN kind = 'assumed_output' THEN 0 ELSE year END ORDER BY 1, 3
+"""
+
+
+def _notes(conn: psycopg.Connection, run_id: int) -> dict[int, list[dict]]:
+    found: dict[int, list[dict]] = {}
+    for row in conn.execute(NOTES, {"run": run_id}).fetchall():
+        found.setdefault(row["unit_id"], []).append(row)
+    return found
+
+
+def _load(conn: psycopg.Connection, code: str, tag: str, year: int | None = None) -> tuple[dict, dict, list[dict]]:
+    unit = conn.execute("SELECT * FROM spatial_units WHERE code = %s", [code]).fetchone()
+    if not unit:
+        raise HTTPException(404, f"no area with code {code}")
+    run = _run(conn, tag)
     table = "carbon_passports" if run["is_published"] else "passport_values"
     rows = conn.execute(f"SELECT * FROM {table} WHERE inventory_run_id = %s AND spatial_unit_id = %s "
                         "AND (%s::int IS NULL OR year = %s) ORDER BY year", [run["id"], unit["id"], year, year]).fetchall()
@@ -143,4 +217,46 @@ def passport(conn: Conn, code: Code, year: int = 2025, run: RunTag = "latest") -
 @app.get("/api/v1/passports/{code}/timeseries")
 def timeseries(conn: Conn, code: Code, run: RunTag = "latest") -> TimeSeries:
     unit, found, rows = _load(conn, code, run)
-    return TimeSeries(unit=unit, run=found, years=[_figures(r) for r in rows])
+    return TimeSeries(unit=unit, run=found, years=[_figures(r) for r in rows], notes=_notes(conn, found["id"]).get(unit["id"], []))
+
+
+@app.get("/api/v1/passports")
+def overview(conn: Conn, run: RunTag = "latest") -> Overview:
+    found = _run(conn, run)
+    table, notes = "carbon_passports" if found["is_published"] else "passport_values", _notes(conn, found["id"])
+    years: dict[int, list[dict]] = {}
+    for row in conn.execute(f"SELECT * FROM {table} WHERE inventory_run_id = %s ORDER BY year", [found["id"]]).fetchall():
+        years.setdefault(row["spatial_unit_id"], []).append(_figures(row))
+    units = conn.execute("SELECT * FROM spatial_units WHERE id = ANY(%s) ORDER BY unit_type DESC, name_en", [list(years)]).fetchall()
+    return Overview(run=found, units=[TimeSeries(unit=u, run=found, years=years[u["id"]], notes=notes.get(u["id"], [])) for u in units])
+
+
+@app.get("/api/v1/point-sources")
+def point_sources(conn: Conn, run: RunTag = "latest") -> list[PointSource]:
+    return conn.execute(
+        "SELECT p.name, p.legal_name, d.code AS district_code, pd.basis AS district_basis, ST_X(p.geom) AS lon, ST_Y(p.geom) AS lat, "
+        "p.commissioning_year, p.source_ref, jsonb_agg(jsonb_build_object('year', y.year, 'scope1_tco2e', s1, 'scope2_tco2e', s2, "
+        "'cement_t', cement) ORDER BY y.year) AS years "
+        "FROM point_sources p JOIN point_source_districts pd ON pd.point_source_id = p.id JOIN spatial_units d ON d.id = pd.district_id "
+        "JOIN (SELECT point_source_id, year, coalesce(sum(mass_t * gwp100) FILTER (WHERE scope = 'scope_1'), 0) AS s1, "
+        "      coalesce(sum(mass_t * gwp100) FILTER (WHERE scope = 'scope_2'), 0) AS s2, max(activity_value) AS cement "
+        "      FROM activity_observations o JOIN gwp_values g ON g.gas = o.gas AND g.gwp_ar_version = %(ar)s "
+        "      WHERE inventory_run_id = %(id)s GROUP BY 1, 2) y ON y.point_source_id = p.id "
+        "GROUP BY p.id, d.code, pd.basis ORDER BY p.name", {"id": (found := _run(conn, run))["id"], "ar": found["gwp_ar_version"]}).fetchall()
+
+
+@app.get("/api/v1/layers/geojson")
+def districts_geojson(conn: Conn, run: RunTag = "latest") -> dict[str, Any]:
+    """District outlines of the run's boundary set. Figures come from /passports, joined on `code`."""
+    rows = conn.execute(
+        "SELECT u.code, u.name_en, ST_AsGeoJSON(v.geom, 4)::json AS geometry, "
+        "ST_X(ST_PointOnSurface(v.geom)) AS lon, ST_Y(ST_PointOnSurface(v.geom)) AS lat "
+        "FROM spatial_unit_versions v JOIN spatial_units u ON u.id = v.spatial_unit_id "
+        "WHERE u.unit_type = 'district' AND v.boundary_set = %s AND v.valid_to IS NULL ORDER BY u.code", [_run(conn, run)["boundary_set"]]).fetchall()
+    return {"type": "FeatureCollection", "features": [
+        {"type": "Feature", "geometry": r.pop("geometry"), "properties": r} for r in rows]}
+
+
+# The built map, when there is one: `npm run build` in web/. Mounted last, so it never hides the API.
+if (WEB := FilePath(__file__).parents[1] / "web" / "dist").is_dir():
+    app.mount("/", StaticFiles(directory=WEB, html=True))
