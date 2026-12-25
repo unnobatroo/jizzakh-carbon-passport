@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.main import app, connection
-from etl import cement, siat, snapshots
+from etl import cement, greenness, siat, snapshots
 from etl.run import build, national
 from etl.seed import REGION, load_factors
 
@@ -154,6 +154,22 @@ def test_kiln_is_zero_before_it_opened_and_the_grinding_plant_has_no_kiln_co2(ru
     assert kilns[cement.HUAXIN, 2025, "cement_process"] == 792_900
     assert kilns[cement.AMMC, 2025, "cement_process"] == kilns[cement.AMMC, 2025, "cement_fuel"] == 0
     assert kilns[cement.AMMC, 2015, "cement_process"] > 0  # its kiln ran from 2014 to mid-2024
+
+
+def test_greenness_is_stored_from_2019_and_changes_no_total(database_url, monkeypatch):
+    totals = "SELECT to_jsonb(p) - 'inventory_run_id' FROM passport_values p WHERE inventory_run_id = %s ORDER BY spatial_unit_id, year"
+    with psycopg.connect(database_url) as conn:
+        real = build(conn, "greenness")
+        stored = conn.execute("SELECT year, count(ndvi_p90), min(ndvi_p90), max(ndvi_p90) FROM land_cover_metrics "
+                              "WHERE inventory_run_id = %s GROUP BY year", [real]).fetchall()
+        zeros = {key: (0.0, ha) for key, (_, ha) in greenness.load().items()}
+        monkeypatch.setattr(greenness, "load", lambda: zeros)
+        zeroed = build(conn, "greenness-zeroed")
+        assert conn.execute(totals, [real]).fetchall() == conn.execute(totals, [zeroed]).fetchall()
+        conn.rollback()
+    for year, count, low, high in stored:
+        assert count == (14 if year >= 2019 else 0)
+        assert count == 0 or 0.1 < low < high < 1
 
 
 @pytest.fixture(scope="module")
