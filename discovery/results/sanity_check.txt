@@ -1,0 +1,65 @@
+
+1. Boundaries
+  TRAP  Bakhmal: HDX polygon is 1,505 km2, SIAT says 1,860 (-19%)
+  TRAP  Dzhizak City: HDX polygon is 31 km2, SIAT says 100 (-69%)
+  TRAP  Mirzachul: HDX polygon is 553 km2, SIAT says 480 (+15%)
+  TRAP  Zafarabad: HDX polygon is 439 km2, SIAT says 520 (-16%)
+  TRAP  Zarbdar: HDX polygon is 592 km2, SIAT says 710 (-17%)
+  Huaxin: HDX ['Zafarabad'], OpenStreetMap ['Forish Tumani']
+  AMMC Jizzakh Cement: HDX ['Farish'], OpenStreetMap ['Forish Tumani']
+  TRAP  Huaxin sits in Zafarobod on HDX but in Forish on OpenStreetMap: polygon choice moves the region's largest source
+  TRAP  AMMC Jizzakh Cement sits in Forish, not Zafarobod, on both boundary sets
+
+2. Official statistics (SIAT)
+  Zafarobod: population 41.5k (2015), 50.0k (2025); grain 10,440 ha, cotton 12,827 ha, fruit 345 ha (2021)
+  Zomin: population 158.4k (2015), 182.4k (2025); grain 21,034 ha, cotton 3,537 ha, fruit 3,124 ha (2021)
+  TRAP  district crop areas are published as 0 for 2010, 2011, 2012, 2013, 2014, 2022, 2023, 2024 while the region total is not: 0 means missing
+  TRAP  Zomin population falls 165.1k to 154.3k while Zarbdor jumps 59.2k to 74.2k: a boundary transfer, not a real change
+  TRAP  regional cattle fall 964.4k to 801.9k in one year (-17%): likely a series break, cause not confirmed
+  TRAP  SIAT rewrote every population figure back to 2010 in November 2026 after the census: 2025 is now region 1493.5k (was 1537.6k), Zafarobod 50.0k (was 54.5k), Jizzakh city 209.2k (was 199.9k)
+  Region 2025: gas 755.5 million m3 = 1.44 Mt CO2; electricity 2223.9 GWh
+
+3. Climate TRACE
+  Huaxin: {2021: 962470, 2022: 803038, 2023: 758018, 2024: 614315, 2025: 534117}
+  AMMC Jizzakh Cement: {2021: 726568, 2022: 518696, 2023: 503082, 2024: 294245, 2025: 33788}
+  TRAP  asset series start in 2021 although the metadata advertises 2015: no pre-2021 plant history from the API
+  Zafarobod 2024: API total 784,455 t, of which land use 14, so gross 784,441
+  Zomin 2024: API total 731,969 t, of which land use -110,123, so gross 842,092
+  TRAP  the API's area totals already net off land-use removals: subtract that sector before calling anything gross
+  TRAP  wastewater model puts 551,303 people in Arnasoy; the official population is 42,500
+  TRAP  CO2e uses GWP 27.0 for CH4 (AR6), not the 28 used under AR5: fetch gases separately and convert ourselves
+  TRAP  2025 cement: Climate TRACE 567,905 t, plant survey 1,919,500 t (3.4x)
+
+4. Land cover
+  Zafarobod: IO trees 2017-2025 [0, 0, 10, 0, 1, 1, 1, 13, 2] ha; WorldCover trees 63 then 65 ha; Hansen canopy >30% 14 ha, 25-year loss 4.7 ha
+    2017-2018: loss 0, gain 0
+    2018-2019: loss 0, gain 10, persistent_loss 0, persistent_gain 0
+    2019-2020: loss 10, gain 0, persistent_loss 0, persistent_gain 0
+    2020-2021: loss 0, gain 1, persistent_loss 0, persistent_gain 0
+    2021-2022: loss 1, gain 1, persistent_loss 0, persistent_gain 0
+    2022-2023: loss 0, gain 0, persistent_loss 0, persistent_gain 0
+    2023-2024: loss 0, gain 12, persistent_loss 0, persistent_gain 0
+    2024-2025: loss 11, gain 1
+  Zomin: IO trees 2017-2025 [5852, 4027, 8757, 8323, 4253, 7073, 5360, 9222, 5360] ha; WorldCover trees 13,403 then 19,473 ha; Hansen canopy >30% 14,437 ha, 25-year loss 71.4 ha
+    2017-2018: loss 2,054, gain 229
+    2018-2019: loss 47, gain 4,776, persistent_loss 4, persistent_gain 1,925
+    2019-2020: loss 1,093, gain 659, persistent_loss 23, persistent_gain 46
+    2020-2021: loss 4,126, gain 56, persistent_loss 1,266, persistent_gain 10
+    2021-2022: loss 269, gain 3,089, persistent_loss 216, persistent_gain 209
+    2022-2023: loss 1,933, gain 221, persistent_loss 19, persistent_gain 114
+    2023-2024: loss 151, gain 4,013, persistent_loss 50, persistent_gain 212
+    2024-2025: loss 3,967, gain 104
+  TRAP  Zomin tree 'loss' of 4,126 ha in 2020-2021 is classifier flicker; Hansen finds 71.4 ha in 25 years. Booked at IPCC's 63 tC/ha woody-crop stock it would invent 953,106 tCO2
+  TRAP  WorldCover trees in Zomin go from 13,403 to 19,473 ha between versions: never difference them
+
+5. Population grid and H3
+  TRAP  only 25,022 people fall inside HDX's Jizzakh city polygon; the city has 209,200
+  H3 res 7: {'cells': 3659, 'crossing_a_district_line': 360, 'mean_km2': 6.12}
+  H3 res 8: {'cells': 24660, 'crossing_a_district_line': 984, 'mean_km2': 0.874}
+
+6. ODIAC
+  2022-01: region 501,362 tCO2, Zomin 221,779, Zafarobod 14,434
+  TRAP  one ODIAC cell in Zomin holds 186,581 tCO2/month, 37% of the region, while the cells around Huaxin peak at 25: do not use ODIAC to place industrial emissions here
+  2022-07: region 560,005 tCO2, Zomin 248,587, Zafarobod 16,077
+
+20 traps flagged. Wrote /home/user/jizzakh-carbon-passport/discovery/results/sanity_check.json

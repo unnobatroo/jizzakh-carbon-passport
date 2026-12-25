@@ -1,0 +1,812 @@
+{
+ "boundaries": {
+  "district_km2": {
+   "1708201": {
+    "hdx_name": "Arnasay",
+    "hdx": 482.2,
+    "siat": 490
+   },
+   "1708204": {
+    "hdx_name": "Bakhmal",
+    "hdx": 1505.3,
+    "siat": 1860
+   },
+   "1708215": {
+    "hdx_name": "Dustlik",
+    "hdx": 442.6,
+    "siat": 450
+   },
+   "1708401": {
+    "hdx_name": "Dzhizak City",
+    "hdx": 30.9,
+    "siat": 100
+   },
+   "1708235": {
+    "hdx_name": "Farish",
+    "hdx": 10112.6,
+    "siat": 9540
+   },
+   "1708209": {
+    "hdx_name": "Gallyaaral",
+    "hdx": 1775.1,
+    "siat": 1950
+   },
+   "1708223": {
+    "hdx_name": "Mirzachul",
+    "hdx": 553.4,
+    "siat": 480
+   },
+   "1708228": {
+    "hdx_name": "Paxtakor",
+    "hdx": 413.8,
+    "siat": 380
+   },
+   "1708212": {
+    "hdx_name": "Sharof Rashidov",
+    "hdx": 1308.2,
+    "siat": 1320
+   },
+   "1708237": {
+    "hdx_name": "Yangiabad",
+    "hdx": 757.5,
+    "siat": 720
+   },
+   "1708218": {
+    "hdx_name": "Zaamin",
+    "hdx": 2612.4,
+    "siat": 2660
+   },
+   "1708225": {
+    "hdx_name": "Zafarabad",
+    "hdx": 438.5,
+    "siat": 520
+   },
+   "1708220": {
+    "hdx_name": "Zarbdar",
+    "hdx": 591.8,
+    "siat": 710
+   }
+  },
+  "osm_km2": {
+   "Zafarobod Tumani": 429.3,
+   "Arnasoy Tumani": 495.3,
+   "Do'stlik Tumani": 455.7,
+   "Baxmal Tumani": 1850.3,
+   "Zomin Tumani": 2907.0,
+   "Yangiobod Tumani": 697.4,
+   "Zarbdor Tumani": 534.2,
+   "G'allaorol Tumani": 1975.1,
+   "Sharof Rashidov Tumani": 1258.6,
+   "Paxtakor Tumani": 379.0,
+   "Forish Tumani": 9476.5,
+   "Mirzacho`l Tumani": 447.6
+  },
+  "Huaxin": {
+   "hdx": [
+    "Zafarabad"
+   ],
+   "osm": [
+    "Forish Tumani"
+   ]
+  },
+  "AMMC Jizzakh Cement": {
+   "hdx": [
+    "Farish"
+   ],
+   "osm": [
+    "Forish Tumani"
+   ]
+  }
+ },
+ "statistics": {
+  "region": {
+   "gas_mcm": {
+    "2010": 779.8,
+    "2011": 771.4,
+    "2012": 698.9,
+    "2013": 640.8,
+    "2014": 714.2,
+    "2015": 545.7,
+    "2016": 533.7,
+    "2017": 640.7,
+    "2018": 716.0,
+    "2019": 644.1,
+    "2020": 642.3,
+    "2021": 1011.3,
+    "2022": 895.7,
+    "2023": 830.2,
+    "2024": 898.8,
+    "2025": 755.5
+   },
+   "electricity_gwh": {
+    "2016": 1518.8,
+    "2017": 1581.4,
+    "2018": 2177.8,
+    "2019": 1924.4,
+    "2020": 1768.6,
+    "2021": 2071.4,
+    "2022": 2025.0,
+    "2023": 2052.2,
+    "2024": 2661.1,
+    "2025": 2223.9
+   },
+   "cattle_thousand": {
+    "2011": 611.2,
+    "2012": 654.7,
+    "2013": 700.4,
+    "2014": 749.9,
+    "2015": 770.3,
+    "2016": 825.1,
+    "2017": 867.1,
+    "2018": 880.4,
+    "2019": 893.7,
+    "2020": 893.9,
+    "2021": 905.3,
+    "2022": 918.5,
+    "2023": 942.5,
+    "2024": 964.4,
+    "2025": 801.9
+   },
+   "gas_tco2_2025": 1440616.8645
+  },
+  "Zafarobod": {
+   "population_thousand": {
+    "2010": 38.3,
+    "2011": 38.8,
+    "2012": 39.3,
+    "2013": 40.0,
+    "2014": 40.8,
+    "2015": 41.5,
+    "2016": 42.3,
+    "2017": 43.1,
+    "2018": 43.8,
+    "2019": 44.6,
+    "2020": 45.4,
+    "2021": 46.2,
+    "2022": 47.1,
+    "2023": 48.3,
+    "2024": 49.3,
+    "2025": 50.0,
+    "2026": 50.8
+   },
+   "cotton_ha": {
+    "2010": 0.0,
+    "2011": 0.0,
+    "2012": 0.0,
+    "2013": 0.0,
+    "2014": 0.0,
+    "2015": 10400.0,
+    "2016": 9345.0,
+    "2017": 9672.0,
+    "2018": 8877.0,
+    "2019": 8379.0,
+    "2020": 8082.0,
+    "2021": 12827.0,
+    "2022": 0.0,
+    "2023": 0.0,
+    "2024": 0.0
+   },
+   "grain_ha": {
+    "2010": 0.0,
+    "2011": 0.0,
+    "2012": 0.0,
+    "2013": 0.0,
+    "2014": 0.0,
+    "2015": 13040.0,
+    "2016": 13036.0,
+    "2017": 11291.0,
+    "2018": 11160.0,
+    "2019": 11790.0,
+    "2020": 11680.0,
+    "2021": 10440.0,
+    "2022": 0.0,
+    "2023": 0.0,
+    "2024": 0.0
+   },
+   "fruit_ha": {
+    "2010": 0.0,
+    "2011": 0.0,
+    "2012": 0.0,
+    "2013": 0.0,
+    "2014": 0.0,
+    "2015": 697.0,
+    "2016": 699.0,
+    "2017": 466.0,
+    "2018": 279.0,
+    "2019": 335.0,
+    "2020": 313.0,
+    "2021": 345.0,
+    "2022": 0.0,
+    "2023": 0.0,
+    "2024": 0.0
+   }
+  },
+  "Zomin": {
+   "population_thousand": {
+    "2010": 144.1,
+    "2011": 146.9,
+    "2012": 149.6,
+    "2013": 152.3,
+    "2014": 155.3,
+    "2015": 158.4,
+    "2016": 161.9,
+    "2017": 165.1,
+    "2018": 154.3,
+    "2019": 157.7,
+    "2020": 161.3,
+    "2021": 164.7,
+    "2022": 169.1,
+    "2023": 173.6,
+    "2024": 178.0,
+    "2025": 182.4,
+    "2026": 186.4
+   },
+   "cotton_ha": {
+    "2010": 0.0,
+    "2011": 0.0,
+    "2012": 0.0,
+    "2013": 0.0,
+    "2014": 0.0,
+    "2015": 9000.0,
+    "2016": 8900.0,
+    "2017": 5618.0,
+    "2018": 0.0,
+    "2019": 0.0,
+    "2020": 0.0,
+    "2021": 3537.0,
+    "2022": 0.0,
+    "2023": 0.0,
+    "2024": 0.0
+   },
+   "grain_ha": {
+    "2010": 0.0,
+    "2011": 0.0,
+    "2012": 0.0,
+    "2013": 0.0,
+    "2014": 0.0,
+    "2015": 29199.0,
+    "2016": 30137.0,
+    "2017": 26444.0,
+    "2018": 26834.0,
+    "2019": 20585.0,
+    "2020": 22178.0,
+    "2021": 21034.0,
+    "2022": 0.0,
+    "2023": 0.0,
+    "2024": 0.0
+   },
+   "fruit_ha": {
+    "2010": 0.0,
+    "2011": 0.0,
+    "2012": 0.0,
+    "2013": 0.0,
+    "2014": 0.0,
+    "2015": 1033.0,
+    "2016": 1449.0,
+    "2017": 1629.0,
+    "2018": 1538.0,
+    "2019": 1875.0,
+    "2020": 1883.0,
+    "2021": 3124.0,
+    "2022": 0.0,
+    "2023": 0.0,
+    "2024": 0.0
+   }
+  },
+  "population_2025_before_census_revision_thousand": {
+   "1708": 1537.6,
+   "1708401": 199.9,
+   "1708225": 54.5,
+   "1708218": 184.0
+  }
+ },
+ "climate_trace": {
+  "data_version": "v5.14.0",
+  "release": "2026-12-22",
+  "cement": {
+   "Huaxin": {
+    "2021": 962470,
+    "2022": 803038,
+    "2023": 758018,
+    "2024": 614315,
+    "2025": 534117
+   },
+   "AMMC Jizzakh Cement": {
+    "2021": 726568,
+    "2022": 518696,
+    "2023": 503082,
+    "2024": 294245,
+    "2025": 33788
+   }
+  },
+  "district": {
+   "Zafarobod": {
+    "api_total": 784455,
+    "land_use": 14,
+    "gross": 784441,
+    "sectors": {
+     "fluorinated-gases": 335,
+     "forestry-and-land-use": 14,
+     "buildings": 45195,
+     "mineral-extraction": 1,
+     "fossil-fuel-operations": 0,
+     "agriculture": 64661,
+     "manufacturing": 626200,
+     "waste": 14914,
+     "transportation": 17606,
+     "power": 15531
+    }
+   },
+   "Zomin": {
+    "api_total": 731969,
+    "land_use": -110123,
+    "gross": 842092,
+    "sectors": {
+     "manufacturing": 66523,
+     "fossil-fuel-operations": 0,
+     "agriculture": 305513,
+     "fluorinated-gases": 1740,
+     "buildings": 186758,
+     "mineral-extraction": 3,
+     "waste": 72025,
+     "transportation": 128849,
+     "power": 80682,
+     "forestry-and-land-use": -110123
+    }
+   }
+  },
+  "arnasoy_wastewater_population": {
+   "climate_trace": 551303,
+   "siat": 42500.0
+  },
+  "implied_ch4_gwp": 27.0,
+  "cement_2025": {
+   "climate_trace": 567905,
+   "cerr_undp_process_plus_fuel": 1919500.0
+  }
+ },
+ "land_cover": {
+  "Zafarobod": {
+   "io_lulc_ha": {
+    "2017": {
+     "water": 278,
+     "flooded_veg": 1,
+     "crops": 33783,
+     "built": 1714,
+     "bare": 451,
+     "rangeland": 7599
+    },
+    "2018": {
+     "water": 366,
+     "trees": 0,
+     "flooded_veg": 2,
+     "crops": 31220,
+     "built": 1887,
+     "bare": 194,
+     "rangeland": 10157
+    },
+    "2019": {
+     "water": 354,
+     "trees": 10,
+     "flooded_veg": 23,
+     "crops": 34449,
+     "built": 1999,
+     "bare": 76,
+     "rangeland": 6915
+    },
+    "2020": {
+     "water": 332,
+     "trees": 0,
+     "flooded_veg": 18,
+     "crops": 34044,
+     "built": 2014,
+     "bare": 61,
+     "rangeland": 7358
+    },
+    "2021": {
+     "water": 418,
+     "trees": 1,
+     "flooded_veg": 6,
+     "crops": 34955,
+     "built": 2025,
+     "bare": 87,
+     "rangeland": 6334
+    },
+    "2022": {
+     "water": 462,
+     "trees": 1,
+     "flooded_veg": 38,
+     "crops": 34013,
+     "built": 2150,
+     "bare": 53,
+     "rangeland": 7109
+    },
+    "2023": {
+     "water": 425,
+     "trees": 1,
+     "flooded_veg": 24,
+     "crops": 36703,
+     "built": 2091,
+     "bare": 52,
+     "rangeland": 4531
+    },
+    "2024": {
+     "water": 498,
+     "trees": 13,
+     "flooded_veg": 20,
+     "crops": 35647,
+     "built": 2194,
+     "bare": 53,
+     "rangeland": 5403
+    },
+    "2025": {
+     "water": 466,
+     "trees": 2,
+     "flooded_veg": 10,
+     "crops": 36554,
+     "built": 2048,
+     "bare": 66,
+     "rangeland": 4681
+    }
+   },
+   "io_tree_change_ha": {
+    "2017-2018": {
+     "loss": 0,
+     "gain": 0
+    },
+    "2018-2019": {
+     "loss": 0,
+     "gain": 10,
+     "persistent_loss": 0,
+     "persistent_gain": 0
+    },
+    "2019-2020": {
+     "loss": 10,
+     "gain": 0,
+     "persistent_loss": 0,
+     "persistent_gain": 0
+    },
+    "2020-2021": {
+     "loss": 0,
+     "gain": 1,
+     "persistent_loss": 0,
+     "persistent_gain": 0
+    },
+    "2021-2022": {
+     "loss": 1,
+     "gain": 1,
+     "persistent_loss": 0,
+     "persistent_gain": 0
+    },
+    "2022-2023": {
+     "loss": 0,
+     "gain": 0,
+     "persistent_loss": 0,
+     "persistent_gain": 0
+    },
+    "2023-2024": {
+     "loss": 0,
+     "gain": 12,
+     "persistent_loss": 0,
+     "persistent_gain": 0
+    },
+    "2024-2025": {
+     "loss": 11,
+     "gain": 1
+    }
+   },
+   "worldcover_ha": {
+    "2020": {
+     "trees": 63,
+     "shrub": 0,
+     "grass": 10305,
+     "crops": 28578,
+     "built": 1210,
+     "bare": 3535,
+     "water": 138,
+     "wetland": 21
+    },
+    "2021": {
+     "trees": 65,
+     "shrub": 0,
+     "grass": 14873,
+     "crops": 26620,
+     "built": 1119,
+     "bare": 841,
+     "water": 329,
+     "wetland": 4
+    }
+   },
+   "hansen": {
+    "canopy_over_30pct_2000_ha": 14,
+    "loss_2001_2025_ha": 4.7
+   }
+  },
+  "Zomin": {
+   "io_lulc_ha": {
+    "2017": {
+     "water": 272,
+     "trees": 5852,
+     "crops": 51563,
+     "built": 9634,
+     "bare": 2438,
+     "snow": 12,
+     "rangeland": 191366
+    },
+    "2018": {
+     "water": 269,
+     "trees": 4027,
+     "flooded_veg": 0,
+     "crops": 49800,
+     "built": 9925,
+     "bare": 1044,
+     "snow": 20,
+     "rangeland": 196053
+    },
+    "2019": {
+     "water": 350,
+     "trees": 8757,
+     "crops": 62731,
+     "built": 10804,
+     "bare": 568,
+     "snow": 43,
+     "rangeland": 177884
+    },
+    "2020": {
+     "water": 327,
+     "trees": 8323,
+     "flooded_veg": 1,
+     "crops": 61256,
+     "built": 11500,
+     "bare": 549,
+     "snow": 49,
+     "rangeland": 179132
+    },
+    "2021": {
+     "water": 268,
+     "trees": 4253,
+     "flooded_veg": 2,
+     "crops": 58943,
+     "built": 11412,
+     "bare": 588,
+     "snow": 69,
+     "rangeland": 185601
+    },
+    "2022": {
+     "water": 288,
+     "trees": 7073,
+     "flooded_veg": 1,
+     "crops": 59789,
+     "built": 12409,
+     "bare": 519,
+     "snow": 10,
+     "rangeland": 181047
+    },
+    "2023": {
+     "water": 259,
+     "trees": 5360,
+     "crops": 63903,
+     "built": 12130,
+     "bare": 501,
+     "snow": 43,
+     "rangeland": 178896
+    },
+    "2024": {
+     "water": 308,
+     "trees": 9222,
+     "flooded_veg": 15,
+     "crops": 59120,
+     "built": 13174,
+     "bare": 416,
+     "snow": 88,
+     "rangeland": 178749
+    },
+    "2025": {
+     "water": 251,
+     "trees": 5360,
+     "crops": 63304,
+     "built": 12525,
+     "bare": 455,
+     "snow": 6,
+     "rangeland": 179192
+    }
+   },
+   "io_tree_change_ha": {
+    "2017-2018": {
+     "loss": 2054,
+     "gain": 229
+    },
+    "2018-2019": {
+     "loss": 47,
+     "gain": 4776,
+     "persistent_loss": 4,
+     "persistent_gain": 1925
+    },
+    "2019-2020": {
+     "loss": 1093,
+     "gain": 659,
+     "persistent_loss": 23,
+     "persistent_gain": 46
+    },
+    "2020-2021": {
+     "loss": 4126,
+     "gain": 56,
+     "persistent_loss": 1266,
+     "persistent_gain": 10
+    },
+    "2021-2022": {
+     "loss": 269,
+     "gain": 3089,
+     "persistent_loss": 216,
+     "persistent_gain": 209
+    },
+    "2022-2023": {
+     "loss": 1933,
+     "gain": 221,
+     "persistent_loss": 19,
+     "persistent_gain": 114
+    },
+    "2023-2024": {
+     "loss": 151,
+     "gain": 4013,
+     "persistent_loss": 50,
+     "persistent_gain": 212
+    },
+    "2024-2025": {
+     "loss": 3967,
+     "gain": 104
+    }
+   },
+   "worldcover_ha": {
+    "2020": {
+     "trees": 13403,
+     "shrub": 39,
+     "grass": 149626,
+     "crops": 81400,
+     "built": 5987,
+     "bare": 9265,
+     "snow": 130,
+     "water": 203,
+     "wetland": 2,
+     "moss": 1181
+    },
+    "2021": {
+     "trees": 19473,
+     "shrub": 10,
+     "grass": 160185,
+     "crops": 67724,
+     "built": 5480,
+     "bare": 7717,
+     "snow": 132,
+     "water": 236,
+     "wetland": 0,
+     "moss": 279
+    }
+   },
+   "hansen": {
+    "canopy_over_30pct_2000_ha": 14437,
+    "loss_2001_2025_ha": 71.4
+   }
+  }
+ },
+ "population_and_grid": {
+  "kontur_vs_siat": {
+   "1708201": {
+    "kontur": 41553,
+    "siat_2025": 43100
+   },
+   "1708204": {
+    "kontur": 189811,
+    "siat_2025": 171800
+   },
+   "1708215": {
+    "kontur": 50742,
+    "siat_2025": 63600
+   },
+   "1708401": {
+    "kontur": 25022,
+    "siat_2025": 209200
+   },
+   "1708235": {
+    "kontur": 150274,
+    "siat_2025": 89900
+   },
+   "1708209": {
+    "kontur": 210733,
+    "siat_2025": 184700
+   },
+   "1708223": {
+    "kontur": 30737,
+    "siat_2025": 55500
+   },
+   "1708228": {
+    "kontur": 50204,
+    "siat_2025": 76700
+   },
+   "1708212": {
+    "kontur": 293278,
+    "siat_2025": 249000
+   },
+   "1708237": {
+    "kontur": 47853,
+    "siat_2025": 29200
+   },
+   "1708218": {
+    "kontur": 203183,
+    "siat_2025": 182400
+   },
+   "1708225": {
+    "kontur": 38240,
+    "siat_2025": 50000
+   },
+   "1708220": {
+    "kontur": 83680,
+    "siat_2025": 88400
+   }
+  },
+  "h3_res7": {
+   "cells": 3659,
+   "crossing_a_district_line": 360,
+   "mean_km2": 6.12
+  },
+  "h3_res8": {
+   "cells": 24660,
+   "crossing_a_district_line": 984,
+   "mean_km2": 0.874
+  }
+ },
+ "odiac_tco2_per_month": {
+  "2201": {
+   "1708201": 11143,
+   "1708204": 13240,
+   "1708215": 20513,
+   "1708401": 7934,
+   "1708235": 16732,
+   "1708209": 40787,
+   "1708223": 11072,
+   "1708228": 11792,
+   "1708212": 104211,
+   "1708237": 6838,
+   "1708218": 221779,
+   "1708225": 14434,
+   "1708220": 20886
+  },
+  "2207": {
+   "1708201": 12412,
+   "1708204": 14748,
+   "1708215": 22849,
+   "1708401": 8838,
+   "1708235": 18638,
+   "1708209": 45431,
+   "1708223": 12333,
+   "1708228": 13135,
+   "1708212": 116077,
+   "1708237": 7616,
+   "1708218": 248587,
+   "1708225": 16077,
+   "1708220": 23264
+  }
+ },
+ "traps": [
+  "Bakhmal: HDX polygon is 1,505 km2, SIAT says 1,860 (-19%)",
+  "Dzhizak City: HDX polygon is 31 km2, SIAT says 100 (-69%)",
+  "Mirzachul: HDX polygon is 553 km2, SIAT says 480 (+15%)",
+  "Zafarabad: HDX polygon is 439 km2, SIAT says 520 (-16%)",
+  "Zarbdar: HDX polygon is 592 km2, SIAT says 710 (-17%)",
+  "Huaxin sits in Zafarobod on HDX but in Forish on OpenStreetMap: polygon choice moves the region's largest source",
+  "AMMC Jizzakh Cement sits in Forish, not Zafarobod, on both boundary sets",
+  "district crop areas are published as 0 for 2010, 2011, 2012, 2013, 2014, 2022, 2023, 2024 while the region total is not: 0 means missing",
+  "Zomin population falls 165.1k to 154.3k while Zarbdor jumps 59.2k to 74.2k: a boundary transfer, not a real change",
+  "regional cattle fall 964.4k to 801.9k in one year (-17%): likely a series break, cause not confirmed",
+  "SIAT rewrote every population figure back to 2010 in November 2026 after the census: 2025 is now region 1493.5k (was 1537.6k), Zafarobod 50.0k (was 54.5k), Jizzakh city 209.2k (was 199.9k)",
+  "asset series start in 2021 although the metadata advertises 2015: no pre-2021 plant history from the API",
+  "the API's area totals already net off land-use removals: subtract that sector before calling anything gross",
+  "wastewater model puts 551,303 people in Arnasoy; the official population is 42,500",
+  "CO2e uses GWP 27.0 for CH4 (AR6), not the 28 used under AR5: fetch gases separately and convert ourselves",
+  "2025 cement: Climate TRACE 567,905 t, plant survey 1,919,500 t (3.4x)",
+  "Zomin tree 'loss' of 4,126 ha in 2020-2021 is classifier flicker; Hansen finds 71.4 ha in 25 years. Booked at IPCC's 63 tC/ha woody-crop stock it would invent 953,106 tCO2",
+  "WorldCover trees in Zomin go from 13,403 to 19,473 ha between versions: never difference them",
+  "only 25,022 people fall inside HDX's Jizzakh city polygon; the city has 209,200",
+  "one ODIAC cell in Zomin holds 186,581 tCO2/month, 37% of the region, while the cells around Huaxin peak at 25: do not use ODIAC to place industrial emissions here"
+ ]
+}
