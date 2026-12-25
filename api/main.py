@@ -56,6 +56,32 @@ class Figures(BaseModel):
     tier_breakdown_pct: dict[Literal["1", "2", "3"], float]
 
 
+class FactorUsed(BaseModel):
+    value: float
+    unit: str
+    source_ref: str
+    is_placeholder_default: bool
+
+
+class Calculation(BaseModel):
+    """How one gas was worked out: region_activity x this area's share = activity_value; x factor x gwp100 = tco2e."""
+    gas: str
+    activity_value: float | None
+    activity_unit: str | None
+    region_activity: float | None
+    shared_by: str | None
+    factor: FactorUsed | None  # null when one multiplication does not give the result
+    gwp100: float | None
+    tco2e: float
+
+
+class SourceFile(BaseModel):
+    source_key: str
+    url: str
+    licence: str | None
+    retrieved_at: datetime
+
+
 class Component(BaseModel):
     scope: str
     gpc_sector: str
@@ -65,6 +91,8 @@ class Component(BaseModel):
     series_methods: list[str]
     is_series_break: bool
     sources: list[str]
+    files: list[SourceFile]
+    calculations: list[Calculation]
 
 
 class Exclusion(BaseModel):
@@ -101,6 +129,17 @@ class SeriesNote(BaseModel):
     plant: str | None
 
 
+class Part(BaseModel):
+    """A slice of one figure: a sector, cement on its own, or a kind of land use."""
+    scope: Literal["scope_1", "scope_2", "lulucf"]
+    part: str
+    tco2e: float
+
+
+class MapYear(Figures):
+    parts: list[Part]
+
+
 class TimeSeries(BaseModel):
     unit: Unit
     run: Run
@@ -108,10 +147,14 @@ class TimeSeries(BaseModel):
     notes: list[SeriesNote]
 
 
+class MapUnit(TimeSeries):
+    years: list[MapYear]
+
+
 class Overview(BaseModel):
     """Every area and year of one run, for the map and the district list."""
     run: Run
-    units: list[TimeSeries]
+    units: list[MapUnit]
 
 
 class PointSourceYear(BaseModel):
@@ -211,18 +254,55 @@ def _load(conn: psycopg.Connection, code: str, tag: str, year: int | None = None
     return unit, run, rows
 
 
+COMPONENTS = """
+WITH obs AS (
+    SELECT u.id AS district_id, u.parent_id, o.*, coalesce(o.mass_t * g.gwp100, o.emissions_tco2e) AS tco2e, g.gwp100
+    FROM activity_observations o LEFT JOIN gwp_values g ON g.gas = o.gas AND g.gwp_ar_version = %(ar)s
+    LEFT JOIN point_source_districts p USING (point_source_id)
+    JOIN spatial_units u ON u.id = coalesce(o.spatial_unit_id, p.district_id) AND u.unit_type <> 'region'
+    WHERE o.inventory_run_id = %(run)s AND o.year = %(year)s AND o.missing_reason IS NULL
+), here AS (
+    SELECT * FROM obs WHERE %(unit)s IN (district_id, parent_id)
+), regional AS (
+    SELECT scope, subsector, gas, sum(activity_value) AS activity FROM obs WHERE allocation_method IS NOT NULL GROUP BY 1, 2, 3
+), by_gas AS (
+    SELECT scope, subsector, gas, emission_factor_id, sum(activity_value) AS activity, min(activity_unit) AS unit,
+           min(allocation_method) AS shared_by, sum(mass_t) AS mass, min(gwp100) AS gwp100, sum(tco2e) AS tco2e
+    FROM here GROUP BY 1, 2, 3, 4
+), calculations AS (
+    SELECT scope, subsector, jsonb_agg(jsonb_build_object(
+        'gas', b.gas, 'activity_value', b.activity, 'activity_unit', b.unit, 'region_activity', r.activity, 'shared_by', b.shared_by,
+        'gwp100', b.gwp100, 'tco2e', b.tco2e,
+        'factor', CASE WHEN abs(b.activity * f.value - b.mass) <= 0.001 * abs(b.mass) THEN jsonb_build_object(
+            'value', f.value, 'unit', f.unit, 'source_ref', f.source_ref, 'is_placeholder_default', f.is_placeholder_default) END
+        ) ORDER BY abs(b.tco2e) DESC) AS calculations
+    FROM by_gas b LEFT JOIN regional r USING (scope, subsector, gas) LEFT JOIN emission_factors f ON f.id = b.emission_factor_id GROUP BY 1, 2
+)
+SELECT h.scope, h.gpc_sector, h.subsector, sum(h.tco2e) AS tco2e, min(h.data_tier) AS data_tier,
+       array_agg(DISTINCT h.series_method) AS series_methods, bool_or(h.is_series_break) AS is_series_break,
+       array_agg(DISTINCT h.source_ref) AS sources, c.calculations,
+       coalesce(jsonb_agg(DISTINCT jsonb_build_object('source_key', s.source_key, 'url', s.url, 'licence', s.licence, 'retrieved_at', s.retrieved_at))
+                FILTER (WHERE s.id IS NOT NULL), '[]') AS files
+FROM here h JOIN calculations c USING (scope, subsector) LEFT JOIN source_snapshots s ON s.id = h.snapshot_id
+GROUP BY h.scope, h.gpc_sector, h.subsector, c.calculations ORDER BY h.scope, abs(sum(h.tco2e)) DESC
+"""
+
+PARTS = """
+SELECT m.unit_id, o.year, o.scope, sum(coalesce(o.mass_t * g.gwp100, o.emissions_tco2e)) AS tco2e,
+       CASE WHEN o.subsector LIKE 'cement%%' THEN 'cement' WHEN o.scope = 'scope_1' THEN o.gpc_sector ELSE o.subsector END AS part
+FROM activity_observations o LEFT JOIN gwp_values g ON g.gas = o.gas AND g.gwp_ar_version = %(ar)s
+LEFT JOIN point_source_districts p USING (point_source_id)
+JOIN spatial_units u ON u.id = coalesce(o.spatial_unit_id, p.district_id) AND u.unit_type <> 'region'
+CROSS JOIN LATERAL (VALUES (u.id), (u.parent_id)) m (unit_id)
+WHERE o.inventory_run_id = %(run)s AND o.missing_reason IS NULL
+GROUP BY m.unit_id, o.year, o.scope, part HAVING sum(coalesce(o.mass_t * g.gwp100, o.emissions_tco2e)) <> 0 ORDER BY 1, 2, 3, 5
+"""
+
+
 @app.get("/api/v1/passports/{code}")
 def passport(conn: Conn, code: Code, year: int = 2025, run: RunTag = "latest") -> Passport:
     unit, found, [row] = _load(conn, code, run, year)
-    components = conn.execute(
-        "SELECT o.scope, o.gpc_sector, o.subsector, sum(coalesce(o.mass_t * g.gwp100, o.emissions_tco2e)) AS tco2e, "
-        "min(o.data_tier) AS data_tier, array_agg(DISTINCT o.series_method) AS series_methods, "
-        "bool_or(o.is_series_break) AS is_series_break, array_agg(DISTINCT o.source_ref) AS sources "
-        "FROM activity_observations o LEFT JOIN gwp_values g ON g.gas = o.gas AND g.gwp_ar_version = %s "
-        "LEFT JOIN point_source_districts p USING (point_source_id) "
-        "JOIN spatial_units u ON u.id = coalesce(o.spatial_unit_id, p.district_id) AND u.unit_type <> 'region' "
-        "WHERE o.inventory_run_id = %s AND o.year = %s AND %s IN (u.id, u.parent_id) AND o.missing_reason IS NULL "
-        "GROUP BY 1, 2, 3 ORDER BY 1, 4 DESC", [found["gwp_ar_version"], found["id"], year, unit["id"]]).fetchall()
+    components = conn.execute(COMPONENTS, {"ar": found["gwp_ar_version"], "run": found["id"], "year": year, "unit": unit["id"]}).fetchall()
     road = sum(c["tco2e"] for c in components if c["subsector"] == "road")
     overlap = {"subsector": "road", "up_to_tco2e": road * load_factors(conn, year)["road_cng_share", None]["value"],
                "reason": "Gas-fuelled cars are in the road figure. Their fuel may also be in the gas statistics, if those include "
@@ -241,11 +321,14 @@ def timeseries(conn: Conn, code: Code, run: RunTag = "latest") -> TimeSeries:
 def overview(conn: Conn, run: RunTag = "latest") -> Overview:
     found = _run(conn, run)
     table, notes = "carbon_passports" if found["is_published"] else "passport_values", _notes(conn, found["id"])
+    parts: dict[tuple[int, int], list[dict]] = {}
+    for part in conn.execute(PARTS, {"ar": found["gwp_ar_version"], "run": found["id"]}).fetchall():
+        parts.setdefault((part["unit_id"], part["year"]), []).append(part)
     years: dict[int, list[dict]] = {}
     for row in conn.execute(f"SELECT * FROM {table} WHERE inventory_run_id = %s ORDER BY year", [found["id"]]).fetchall():
-        years.setdefault(row["spatial_unit_id"], []).append(_figures(row))
+        years.setdefault(row["spatial_unit_id"], []).append(_figures(row) | {"parts": parts.get((row["spatial_unit_id"], row["year"]), [])})
     units = conn.execute("SELECT * FROM spatial_units WHERE id = ANY(%s) ORDER BY unit_type DESC, name_en", [list(years)]).fetchall()
-    return Overview(run=found, units=[TimeSeries(unit=u, run=found, years=years[u["id"]], notes=notes.get(u["id"], [])) for u in units])
+    return Overview(run=found, units=[MapUnit(unit=u, run=found, years=years[u["id"]], notes=notes.get(u["id"], [])) for u in units])
 
 
 @app.get("/api/v1/point-sources")

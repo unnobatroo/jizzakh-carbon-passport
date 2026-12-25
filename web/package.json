@@ -7,7 +7,11 @@
     "build": "tsc --noEmit && vite build"
   },
   "dependencies": {
+    "@base-ui/react": "^1.10.0",
     "@fontsource/schibsted-grotesk": "^5.3.1",
+    "@radix-ui/colors": "^3.0.0",
+    "@vis.gl/react-maplibre": "^8.2.0",
+    "d3-shape": "^3.2.1",
     "echarts": "^6.1.0",
     "lucide-react": "^1.96.0",
     "maplibre-gl": "^6.23.1",
@@ -15,6 +19,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@types/d3-shape": "^3.2.0",
     "@types/geojson": "^7946.0.16",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
