@@ -31,11 +31,26 @@ YEARS = range(2015, 2026)
 NATIONAL_FILE = "national_inventory.csv"
 CATTLE_BREAK = 2025  # the regional herd falls 17% in one year; cause unconfirmed
 
-METHODOLOGY = """Unpublished baseline, AR5 warming potentials, HDX boundaries as of 2026 for every year.
-Regional gas, LPG, electricity, herds and crop areas: SIAT. Road transport, landfills, wastewater and fertiliser:
-national inventory 1990-2022, scaled to Jizzakh, with 2022 rates held for 2023-2025. Cement: plant survey for
-2025, earlier years from satellite evidence.
-District values are shares of regional totals. Ranges marked 'judgement' in source_ref are the compiler's own."""
+METHODOLOGY = """Status: unpublished baseline, AR5 warming potentials, HDX boundaries as of 2026 for every year.
+
+Regional statistics: gas, LPG, electricity, herds and crop areas come from SIAT.
+
+Scaled from the country: road transport, landfills, wastewater and fertiliser come from the national inventory 1990-2022,
+scaled to Jizzakh, with 2022 rates held for 2023-2025.
+
+Cement: plant survey for 2025, earlier years from satellite evidence. Kiln gas is subtracted from SIAT's total in every year a
+kiln burned gas.
+
+District values: shares of regional totals. Ranges marked 'judgement' in the sources are the compiler's own.
+
+Possible double count: the national inventory puts 53% of 2022 road emissions down to compressed natural gas (its Table A.3.1 and
+key categories). If SIAT's gas table includes filling stations, that part is counted twice, up to 243 kt CO2 in 2022 and about 340 kt
+in 2025. SIAT's own note suggests that it does; the 2022 energy balance fits better if it does not. Nothing is subtracted, and the
+ranges do not cover it.
+
+Orchard growth: 2.1 tC per hectare a year up to 63, the IPCC 2006 values the national inventory uses, so the two stay comparable. The
+IPCC's 2019 values for apple-type orchards are about five times lower. With them the region's land-use removals in 2025 would be
+28 kt CO2, not 102. The ranges do not cover this either."""
 
 # Error from sharing a regional total between districts, in percent. No source states these: they are judgement.
 SHARE = {
@@ -80,13 +95,15 @@ class Rows:
         self.rows.append(row)
 
     def shared(self, totals: Mapping[int, float], weights: Callable[[int], dict[str, float]], share: str,
-               low_high: tuple[float, float], *, breaks: tuple[int, ...] = (), gas: str, **row) -> None:
-        """One regional total a year, split between districts."""
+               low_high: tuple[float, float], *, activity: tuple[Mapping[int, float], str], breaks: tuple[int, ...] = (), gas: str,
+               **row) -> None:
+        """One regional total a year, split between districts. The activity behind it (figures, unit) is split the same way."""
         pct, how = SHARE[share]
         key = "emissions_tco2e" if gas == "CO2e" else "mass_t"
         for year in self.years:
+            behind = allocate(activity[0][year], weights(year))
             for code, value in allocate(totals[year], weights(year)).items():
-                self.add(district=code, year=year, gas=gas, uncertainty_low_pct=low_high[0], uncertainty_high_pct=low_high[1],
+                self.add(district=code, year=year, gas=gas, activity_value=behind[code], activity_unit=activity[1], uncertainty_low_pct=low_high[0], uncertainty_high_pct=low_high[1],
                          allocation_uncertainty_pct=pct, allocation_method=how, is_series_break=year in breaks,
                          data_tier=1, **{key: value}, **row)
 
@@ -170,13 +187,13 @@ def build(conn: psycopg.Connection, tag: str) -> int:
     heat = times(gas, f("natural_gas_heat_content"))
     energy = {"gpc_sector": "stationary_energy", "snapshot_id": snap["gas"], "source_ref": "SIAT 3728, gas released to consumers, less kiln gas"}
     for species, activity in (("CO2", "natural_gas"), ("CH4_fossil", "natural_gas_buildings"), ("N2O", "natural_gas_buildings")):
-        out.shared(times(heat, f(activity, species)), by_gas, "gas", combine_pct((5, 5), u(activity, species)), gas=species,
+        out.shared(times(heat, f(activity, species)), by_gas, "gas", combine_pct((5, 5), u(activity, species)), gas=species, activity=(heat, "TJ"),
                    subsector="natural_gas", emission_factor_id=fid(activity, species), **energy)
     out.shared(times(gas, f("gas_distribution_leaks", "CH4_fossil")), by_gas, "gas", u("gas_distribution_leaks", "CH4_fossil"),
-               gas="CH4_fossil", subsector="gas_distribution_leaks", emission_factor_id=fid("gas_distribution_leaks", "CH4_fossil"), **energy)
+               gas="CH4_fossil", subsector="gas_distribution_leaks", activity=(gas, "mln_m3"), emission_factor_id=fid("gas_distribution_leaks", "CH4_fossil"), **energy)
     lpg = times({y: t["lpg"].region[y] for y in YEARS}, f("lpg_heat_content"))
     for species in ("CO2", "CH4_fossil", "N2O"):
-        out.shared(times(lpg, f("lpg", species)), by_lpg, "lpg", combine_pct((5, 5), u("lpg", species)), gas=species,
+        out.shared(times(lpg, f("lpg", species)), by_lpg, "lpg", combine_pct((5, 5), u("lpg", species)), gas=species, activity=(lpg, "TJ"),
                    subsector="lpg", emission_factor_id=fid("lpg", species), gpc_sector="stationary_energy",
                    snapshot_id=snap["lpg"], source_ref="SIAT 3729, liquefied gas supplied to consumers")
 
@@ -185,24 +202,25 @@ def build(conn: psycopg.Connection, tag: str) -> int:
     # SIAT starts in 2016. One year back by population, with 15% yearly error taken by judgement.
     first = min(power)
     power |= {2015: surrogate_backcast(first, power[first], {y: t["population"].region[y] for y in (2015, first)}, 15)[2015]}
-    out.shared({y: (power[y].value - kiln_gwh[y]) * 1000 * grid for y in YEARS}, by_population, "population",
-               combine_pct((10, 10), u("grid_electricity", "CO2")), gas="CO2", subsector="grid_electricity", scope="scope_2",
+    mwh = {y: (power[y].value - kiln_gwh[y]) * 1000 for y in YEARS}
+    out.shared(times(mwh, grid), by_population, "population", activity=(mwh, "MWh"), low_high=combine_pct((10, 10), u("grid_electricity", "CO2")), gas="CO2", subsector="grid_electricity", scope="scope_2",
                gpc_sector="stationary_energy", emission_factor_id=fid("grid_electricity", "CO2"), snapshot_id=snap["electricity"],
                source_ref="SIAT 2684 less the two cement plants; 2015 carried back by population")
 
     # ---------------------------------------------------------------- transport and waste, scaled from the country
     country, region = t["population"].country, t["population"].region
+    region_cars, residents = t["cars"].region, times(region, 1000)
     nat_ref = {"snapshot_id": ids[NATIONAL_FILE]}
-    out.shared(times(scaled(nat["road_ggco2e"], t["cars"].country, t["cars"].region), 1000), by_population, "population", (36, 36),
+    out.shared(times(scaled(nat["road_ggco2e"], t["cars"].country, t["cars"].region), 1000), by_population, "population", (36, 36), activity=(region_cars, "private cars"),
                gas="CO2e", co2e_gwp_ar_version="AR5", gpc_sector="transportation", subsector="road", **nat_ref,
                source_ref="National inventory Table 3.23 x Jizzakh's share of private cars (SIAT 3549); range is judgement: "
-                          "a population share would give 40% more")
+                          "a population share would give 40% more. May count gas-fuelled cars twice: see the run's notes")
     for column, species, gwp, subsector, spread, where in (
         ("household_landfill_ch4_ggco2e", "CH4", 28, "household_landfill", 55, "Table 7.4; range p. 211"),
         ("household_wastewater_ch4_ggco2e", "CH4", 28, "household_wastewater", 50, "Table 7.16; range is judgement"),
         ("household_wastewater_n2o_ggco2e", "N2O", 265, "household_wastewater", 90, "Table 7.16; range is judgement"),
     ):
-        out.shared(times(scaled(nat[column], country, region), 1000 / gwp), by_population, "population", (spread, spread), gas=species,
+        out.shared(times(scaled(nat[column], country, region), 1000 / gwp), by_population, "population", (spread, spread), gas=species, activity=(residents, "people"),
                    gpc_sector="waste", subsector=subsector, source_ref=f"National inventory {where}; per resident", **nat_ref)
 
     # ---------------------------------------------------------------- livestock
@@ -219,20 +237,20 @@ def build(conn: psycopg.Connection, tag: str) -> int:
                 "breaks": (CATTLE_BREAK,) if "cattle" in animal else ()}
         for part, species in (("enteric", "CH4"), ("manure", "CH4"), ("manure", "N2O")):
             name = f"{part}_{animal}"
-            out.shared(times(heads, f(name, species)), weights, share, combine_pct((5, 5), u(name, species)), gas=species,
+            out.shared(times(heads, f(name, species)), weights, share, combine_pct((5, 5), u(name, species)), gas=species, activity=(heads, "head"),
                        subsector=name, emission_factor_id=fid(name, species), **farm)
         stored = f(f"manure_{animal}", "N2O") * f("manure_indirect_ratio", "N2O")
         excreted = f(f"nitrogen_excretion_{animal}")
         spread = excreted * f("manure_on_soils", "N2O") * (1 + f("soils_indirect_ratio", "N2O"))
         out.shared(times(heads, stored + spread), weights, share, combine_pct(u(f"nitrogen_excretion_{animal}"), u("soils_indirect_ratio", "N2O")),
-                   gas="N2O", subsector=f"manure_on_soils_{animal}", emission_factor_id=fid("manure_on_soils", "N2O"), **farm)
+                   gas="N2O", activity=(heads, "head"), subsector=f"manure_on_soils_{animal}", emission_factor_id=fid("manure_on_soils", "N2O"), **farm)
 
     # ---------------------------------------------------------------- fertiliser
     irrigated, irrigated_nat = siat.held(t["irrigated_sown"].region), t["irrigated_sown"].country
     nitrogen = times(scaled(nat["fertiliser_n_kt"], irrigated_nat, {y: irrigated(y) for y in YEARS}), 1000)
     direct = f("managed_soils_direct", "N2O") * N2O_N_TO_N2O
     out.shared(times(nitrogen, direct * (1 + f("soils_indirect_ratio", "N2O"))), by_crops, "crops",
-               combine_pct((30, 30), u("soils_indirect_ratio", "N2O")), gas="N2O", gpc_sector="afolu", subsector="fertiliser",
+               combine_pct((30, 30), u("soils_indirect_ratio", "N2O")), gas="N2O", activity=(nitrogen, "t N"), gpc_sector="afolu", subsector="fertiliser",
                emission_factor_id=fid("managed_soils_direct", "N2O"), snapshot_id=ids[NATIONAL_FILE],
                source_ref="National inventory Table 5.24 x Jizzakh's share of irrigated sown area (SIAT 2760, 2025 held at 2024)")
 
@@ -242,15 +260,15 @@ def build(conn: psycopg.Connection, tag: str) -> int:
     area = siat.held(t["orchards"].region)
     start = min(t["orchards"].region)
     flux = orchard_flux_tco2({y: area(y) for y in range(start, YEARS[-1] + 1)}, f("orchard_growth"), f("orchard_mature_stock"))
-    out.shared(flux, by_fruit, "orchards", u("orchard_growth"), gas="CO2", subsector="orchards",
+    out.shared(flux, by_fruit, "orchards", u("orchard_growth"), gas="CO2", activity=({y: area(y) for y in YEARS}, "ha"), subsector="orchards",
                emission_factor_id=fid("orchard_growth"), snapshot_id=snap["orchards"],
-               source_ref="SIAT 2043, fruit area from 2010, 2025 held at 2024", **land)
+               source_ref="SIAT 2043, fruit area from 2010, 2025 held at 2024. Each planting is followed by age, so the flux is not area x one rate", **land)
     woods = land_cover.forest()
     growth, stock = f("forest_growth_juniper"), f("forest_stock_juniper")
     for code in codes:
         for year in YEARS:
             out.add(district=code, year=year, subsector="annual_cropland", gas="CO2", mass_t=annual_cropland_flux_tco2(0), data_tier=1,
-                    uncertainty_low_pct=0, uncertainty_high_pct=0, source_ref="Annual crops release what they take up", **land)
+                    uncertainty_low_pct=0, uncertainty_high_pct=0, source_ref="Annual crops release what they take up: zero on any area, so no activity figure is stored", **land)
             lost = woods[code][f"loss_{year}"]
             low, high = combine_pct((30, 30), u("forest_growth_juniper"))
             out.add(district=code, year=year, subsector="forest", gas="CO2", data_tier=1, uncertainty_low_pct=low, uncertainty_high_pct=high,
@@ -269,6 +287,7 @@ def build(conn: psycopg.Connection, tag: str) -> int:
     for k in kilns:
         low, high = k.range_pct
         out.add(plant=k.plant, year=k.year, scope=k.scope, gpc_sector=k.sector, subsector=k.subsector, gas="CO2", mass_t=k.co2_t,
+                activity_value=k.cement_t, activity_unit="t cement",
                 uncertainty_low_pct=low, uncertainty_high_pct=high,
                 data_tier=2 if k.method == "measured" else 1, series_method=k.method, is_series_break=k.is_break,
                 snapshot_id=ids[cement.SURVEY if k.year == cement.SURVEY_YEAR else cement.HISTORY], source_ref=k.note)
@@ -321,12 +340,16 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--refresh", action="store_true", help="download every source again first (about a minute)")
     parser.add_argument("--tag", default=f"baseline-{datetime.now(UTC):%Y%m%d-%H%M%S}")
+    parser.add_argument("--if-missing", action="store_true", help="do nothing when a run with this tag exists")
     args = parser.parse_args()
     if args.refresh:
         siat.refresh()
         boundaries.refresh()
         land_cover.refresh()
     with psycopg.connect(os.environ.get("DATABASE_URL", DEFAULT_DATABASE_URL)) as connection:
+        if args.if_missing and connection.execute("SELECT 1 FROM inventory_runs WHERE version_tag = %s", [args.tag]).fetchone():
+            print(f"Run '{args.tag}' is already there")
+            raise SystemExit(0)
         seed(connection)
         new_run = build(connection, args.tag)
         print(f"Run {new_run}, '{args.tag}', unpublished\n")

@@ -132,6 +132,18 @@ def test_regional_totals_match_a_calculation_with_units(run):
         assert got[key] == pytest.approx(mass.m_as("t")), key
 
 
+def test_rows_can_be_recomputed_from_their_activity(run):
+    conn, run_id = run
+    without = conn.execute("SELECT DISTINCT subsector FROM activity_observations WHERE inventory_run_id = %s AND missing_reason IS NULL "
+                           "AND num_nonnulls(activity_value, activity_unit) < 2", [run_id]).fetchall()
+    assert without == [("annual_cropland",)]  # zero on any area, as its source_ref says
+    checked, wrong = conn.execute(
+        "SELECT count(*), count(*) FILTER (WHERE abs(o.mass_t - o.activity_value * f.value) > 1e-9 * o.mass_t) "
+        "FROM activity_observations o JOIN emission_factors f ON f.id = o.emission_factor_id WHERE o.inventory_run_id = %s "
+        "AND f.unit IN ('t/TJ', 't/mln_m3', 't/MWh', 't/head/yr')", [run_id]).fetchone()
+    assert checked > 2000 and wrong == 0
+
+
 def test_kiln_is_zero_before_it_opened_and_the_grinding_plant_has_no_kiln_co2(run):
     conn, run_id = run
     kilns = {(n, y, s): m for n, y, s, m in conn.execute(
@@ -162,6 +174,8 @@ def test_api_passport_adds_up_and_names_what_is_missing(client):
         assert parts["scope_2"] == pytest.approx(p["gross_scope2_tco2e"]["value"])
         assert p["net_territorial_tco2e"]["value"] == pytest.approx(parts["scope_1"] + parts["lulucf"])
         assert p["run"]["is_published"] is False
+        [road] = [c["tco2e"] for c in p["components"] if c["subsector"] == "road"]
+        assert p["possible_overlaps"][0]["up_to_tco2e"] == pytest.approx(0.5258 * road)
         assert "cement_jizzakh_cement_mcj" in {e["subsector"] for e in p["exclusions"]}
 
 
@@ -171,3 +185,17 @@ def test_api_time_series_and_errors(client):
     assert client.get("/api/v1/passports/9999").status_code == 404
     assert client.get(f"/api/v1/passports/{REGION}", params={"run": "nope"}).status_code == 404
     assert client.get(f"/api/v1/passports/{REGION}", params={"year": 1990}).status_code == 404
+
+
+def test_map_endpoints_agree_with_the_passports(client):
+    overview = client.get("/api/v1/passports").json()
+    assert len(overview["units"]) == 14
+    outlines = client.get("/api/v1/layers/geojson").json()["features"]
+    assert {f["properties"]["code"] for f in outlines} == {u["unit"]["code"] for u in overview["units"]} - {REGION}
+    notes = {u["unit"]["code"]: {(n["kind"], n["year"], n["year_to"]) for n in u["notes"]} for u in overview["units"]}
+    assert {("assumed_output", 2015, 2020), ("kiln_stopped", 2025, 2025), ("series_break", 2025, 2025)} <= notes[AMMC_DISTRICT] <= notes[REGION]
+    assert {("kiln_opened", 2020, 2020), ("estimated_output", 2020, 2024)} <= notes[HUAXIN_DISTRICT]
+    assert notes["1708401"] == {("series_break", 2025, 2025)}  # Jizzakh city has cattle but no kiln
+    plants = {p["name"]: p for p in client.get("/api/v1/point-sources").json()}
+    assert plants[cement.HUAXIN]["years"][0]["scope1_tco2e"] == 0
+    assert plants[cement.HUAXIN]["years"][-1]["scope1_tco2e"] == pytest.approx(1_422_600)

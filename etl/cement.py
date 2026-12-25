@@ -39,6 +39,7 @@ class Source:
     subsector: str
     co2_t: float
     range_pct: tuple[float, float]
+    cement_t: float  # output behind the emissions; the grinding plant makes cement without kiln CO2
     method: str = "measured"
     gas_mcm: float = 0  # kiln gas, to be taken out of the regional gas that is shared between homes
     is_break: bool = False
@@ -56,13 +57,13 @@ def load(years: range, gas_tj_per_mcm: float, gas_t_per_tj: float, grid_t_per_mw
     history = {(r["plant"], int(r["year"])): r for r in csv.DictReader(io.StringIO(snapshots.read(HISTORY).decode()))}
     out = []
 
-    def book(plant, year, process, fuel, power, ranges, method, note, gas_tj=0.0, is_break=False):
+    def book(plant, year, cement_kt, process, fuel, power, ranges, method, note, gas_tj=0.0, is_break=False):
         for scope, sector, subsector, tonnes, pct in (
             ("scope_1", "ippu", "cement_process", process, ranges[0]),
             ("scope_1", "stationary_energy", "cement_fuel", fuel, ranges[1]),
             ("scope_2", "stationary_energy", "cement_electricity", power, ranges[2]),
         ):
-            out.append(Source(plant, year, scope, sector, subsector, tonnes, pct if tonnes else (0, 0), method,
+            out.append(Source(plant, year, scope, sector, subsector, tonnes, pct if tonnes else (0, 0), cement_kt * 1000, method,
                               gas_tj / gas_tj_per_mcm if subsector == "cement_fuel" else 0, is_break and subsector == "cement_fuel", note))
 
     for plant in (HUAXIN, AMMC):
@@ -70,11 +71,11 @@ def load(years: range, gas_tj_per_mcm: float, gas_t_per_tj: float, grid_t_per_mw
         for y in years:
             row = history.get((plant, y))
             if y == SURVEY_YEAR:
-                book(plant, y, p["process_kt"] * 1000, p["fuel_kt"] * 1000, p["electricity_kt"] * 1000,
+                book(plant, y, p["cement_kt"], p["process_kt"] * 1000, p["fuel_kt"] * 1000, p["electricity_kt"] * 1000,
                      ((7, 7), (10, 10), (15, 15)), "measured", SOURCE)
                 continue
             if row is None:  # before it opened; the database refuses anything but zero then
-                book(plant, y, 0, 0, 0, ((0, 0),) * 3, "spliced_surrogate", "not yet built")
+                book(plant, y, 0, 0, 0, 0, ((0, 0),) * 3, "spliced_surrogate", "not yet built")
                 continue
             if plant == HUAXIN:
                 output = min(p["capacity_kt"], p["cement_kt"] * national[y] / national[SURVEY_YEAR]) * float(row["share_of_year"])
@@ -92,7 +93,7 @@ def load(years: range, gas_tj_per_mcm: float, gas_t_per_tj: float, grid_t_per_mw
             on_gas = row["fuel"] == "gas"
             spread = OUTPUT_RANGE[plant]
             previous = history.get((plant, y - 1))
-            book(plant, y, process, heat * gas_t_per_tj if on_gas else solid, power,
+            book(plant, y, output, process, heat * gas_t_per_tj if on_gas else solid, power,
                  (combine_pct((7, 7), spread), combine_pct((10, 10), spread, IF_OTHER_FUEL[row["fuel"]]), combine_pct((15, 15), spread)),
                  method, f"{base}. Kiln on {row['fuel']}. {row['evidence']}", heat if on_gas else 0.0,
                  previous is not None and previous["fuel"] != row["fuel"])

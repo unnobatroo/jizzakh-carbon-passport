@@ -2,7 +2,7 @@
 
 Open greenhouse gas inventory for the 13 districts of Jizzakh Region, Uzbekistan, built with the National Center for Climate Change in Tashkent.
 
-**Status:** a first, unpublished inventory exists for all 13 districts, 2015–2025, with an API to read it. The map is phase 3 of the [plan](discovery/03-architecture-and-plan.md). Every figure is a draft: see `exclusions` in each answer for what is missing.
+**Status:** a first, unpublished inventory exists for all 13 districts, 2015–2025, with an API and a map to read it. Every figure is a draft: see `exclusions` in each answer for what is missing.
 
 | Read | For |
 |---|---|
@@ -13,6 +13,7 @@ Open greenhouse gas inventory for the 13 districts of Jizzakh Region, Uzbekistan
 | [db/seeds/emission_factors.csv](db/seeds/emission_factors.csv) | Every factor, its source, and whether it is a placeholder |
 | [etl/calc_engine.py](etl/calc_engine.py) | Splicing, backcasting, plants, allocation, land use |
 | [etl/run.py](etl/run.py) | How every sector is estimated, shared between districts, or listed as missing |
+| [PRODUCT.md](PRODUCT.md) | Who the map is for, and the rules it follows |
 | [data/snapshots/](data/snapshots/) | The exact source files behind the run, with dates and checksums |
 | [discovery/results/](discovery/results/) | Script output and the district name table |
 
@@ -21,10 +22,17 @@ Open greenhouse gas inventory for the 13 districts of Jizzakh Region, Uzbekistan
 ## Run it
 
 ```sh
-docker compose up -d                              # PostgreSQL 16 with PostGIS, port 5433
+docker compose up                                 # everything: the map is at localhost:8000, API docs at /docs
+```
+
+To work on it, run the parts yourself:
+
+```sh
+docker compose up -d db                           # PostgreSQL 16 with PostGIS, port 5433
 uv run alembic -c db/alembic.ini upgrade head     # create the tables
 uv run python -m etl.run                          # one unpublished run from the stored source files, and a check table
 uv run uvicorn api.main:app                       # the API, with interactive docs at localhost:8000/docs
+npm --prefix web install && npm --prefix web run dev    # the map with live reload, over the API above
 uv run pytest                                     # uses its own temporary database
 uv run discovery/sanity_check.py --odiac          # Zafarobod against Zomin, live data, about a minute
 ```
@@ -38,7 +46,7 @@ uv run --group gee earthengine authenticate --auth_mode=localhost
 uv run --env-file .env --group gee python -m discovery.gee_check    # about nine minutes
 ```
 
-`GET /api/v1/passports/1708225?year=2025&run=latest` gives a passport and `/api/v1/passports/1708225/timeseries` all its years. `1708` is the region.
+`GET /api/v1/passports/1708225?year=2025&run=latest` gives a passport and `/api/v1/passports/1708225/timeseries` all its years. `1708` is the region. `/api/v1/passports` holds every area and year, `/api/v1/point-sources` the plants and `/api/v1/layers/geojson` the outlines.
 
 ## Rules the database enforces
 
