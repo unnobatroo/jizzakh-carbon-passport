@@ -48,8 +48,8 @@ def _insert_constant(conn: psycopg.Connection, table: str, key: list[str], rows:
 
 def seed(conn: psycopg.Connection) -> None:
     _insert_constant(conn, "gwp_values", ["gwp_ar_version", "gas"], _read("db/seeds/gwp_values.csv"))
-    factors = [{"version": 1, **row} for row in _read("db/seeds/emission_factors.csv")]
-    _insert_constant(conn, "emission_factors", ["activity_type", "gas", "valid_from", "version"], factors)
+    _insert_constant(conn, "emission_factors", ["activity_type", "gas", "valid_from", "version"],
+                     _read("db/seeds/emission_factors.csv"))
 
     conn.execute(
         "INSERT INTO spatial_units (unit_type, code, name_en, name_uz) VALUES ('region', %s, 'Jizzakh Region', "

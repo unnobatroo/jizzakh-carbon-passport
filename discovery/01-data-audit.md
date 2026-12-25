@@ -57,7 +57,16 @@ A [plant survey](https://www.undp.org/sites/g/files/zskgke326/files/2026-09/ghg_
 
 The [2024 inventory in English](https://unfccc.int/sites/default/files/resource/NIR%20Uzb_eng_26_06_2024%20%D1%84%D0%B8%D0%BD%D0%B0%D0%BB.pdf) covers 1990–2021. Table 3.2.1.3 (p. 36) gives a nationally approved heat content for natural gas, 33.99 TJ per million m³, and uses the IPCC default carbon content, 15.3 tC/TJ. The heat content no longer needs a placeholder.
 
-The newest one found, [1990–2022 in Russian](https://unfccc.int/sites/default/files/resource/NIR_BTR_kadastrGHG_Uzbekistan_0.pdf), uses AR5 warming potentials: methane 28, N2O 265 (Table 1.7, p. 31). Only its first 36 pages could be read, because the UN site blocks downloads. Its cement, livestock and forest factors are still unread.
+The newest, [1990–2022 in Russian](https://unfccc.int/sites/default/files/resource/NIR_BTR_kadastrGHG_Uzbekistan_0.pdf), was read in full on 25 December 2026 from a copy Jalol supplied. Page numbers are the printed ones.
+
+- **Warming potentials:** AR5, methane 28 and N2O 265 (p. 31).
+- **Clinker:** a national value, 0.5096 t CO2/t (p. 96). It lies below every plant value in the CERR survey (0.5154–0.5463).
+- **Forest:** national wood growth per species (p. 187). Juniper works out at 0.15 tC/ha a year, about a fourteenth of the IPCC placeholder used before. Saxaul now has a rate too, 0.22 tC/ha.
+- **Livestock, gas and soils:** IPCC defaults, with ranges (pp. 60–61, 153–157, 169).
+- **Check:** our factors reproduce its published 2022 livestock methane within 0.1%. Forest growth comes out 2.4% above its net figure, which is after wood removals.
+- **Trap:** the "other cattle" column (p. 152) is all cattle. Only after subtracting cows does it give the published emissions.
+- **Possible gap:** the country's lime plants mostly use limestone from the Kutermin deposit in Jizzakh. Whether any of them stand in the region is not established.
+- **Not in it:** a grid electricity factor, and any district or regional split of emissions.
 
 **Correction, 25 December 2026:** an earlier version of this report cited a "1990–2023 inventory" as Uzbekistan's. That file is the Kyrgyz Republic's. No number was taken from it.
 

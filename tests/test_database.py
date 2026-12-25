@@ -220,6 +220,23 @@ def test_a_national_factor_replaces_a_placeholder_without_code_changes(conn):
     assert load_factors(conn, 2023)["grid_electricity", "CO2"]["value"] == 0.569
 
 
+def test_factors_reproduce_the_national_inventory(conn):
+    """Uzbekistan inventory 1990-2022, year 2022: herds Tables 5.9 and 5.10, forest Tables 6.5 and 6.6."""
+    f = load_factors(conn, 2022)
+    for animal, thousand_head, published_ggco2e in (
+        ("dairy_cattle", 382.40 + 4335.10, 8057.490),
+        # The herd table's "other cattle" column is all cattle: only minus the cows does it give the published figure.
+        ("other_cattle", 1034.46 + 12664.51 - (382.40 + 4335.10), 11819.601),
+        ("sheep", 1925.85 + 17706.70, 2748.557), ("goats", 581.80 + 3072.05, 511.539), ("horses", 15.82 + 248.88, 133.407),
+    ):
+        assert thousand_head * f[f"enteric_{animal}", "CH4"]["value"] * 28 == pytest.approx(published_ggco2e, rel=1e-3)
+    area_kha = {"juniper": 298.60, "other_mountain": 74.73, "poplar": 36.30, "other_valley": 24.68, "saxaul": 2793.9, "shrub": 240.62}
+    growth = sum(ha * f[f"forest_growth_{k}", None]["value"] for k, ha in area_kha.items()) * 44 / 12
+    # The published net figure is after wood removals, which are small.
+    assert growth == pytest.approx(3165.183, rel=0.03)
+    assert growth > 3165.183
+
+
 def test_seeding_twice_is_safe_and_edits_are_caught(conn, monkeypatch):
     before = conn.execute("SELECT count(*) FROM emission_factors").fetchone()
     seed(conn)
