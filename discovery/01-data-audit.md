@@ -18,7 +18,8 @@ Tested on 25 December 2026 against Jizzakh Region. "Works" means the source retu
 | Kontur population | Works | H3 resolution 8 | Current | Placing people inside districts |
 | eko-nazorat.uz | Partly public | Stations, Jizzakh city | Live | Context, no greenhouse gas data |
 | EDGAR 2026 | **Offline** | not tested | not tested | Retest after 3 January |
-| Dynamic World | **Needs a Google Earth Engine account** | not tested | not tested | Test once an account exists |
+| Dynamic World | Works, needs a Google Earth Engine account | 10 m | 2016–2025 (2015: 9 scenes) | **Not** tree change; see below |
+| Sentinel-2 `ndvi_p90` | Works, same account | 10 m | 2019–2025 in surface reflectance | Greenness indicator, never a flux |
 | Global Forest Watch net flux | **Pixel data needs an API key** | not tested | 25-year total | Optional |
 | Open Data Portal API | **Needs an access token** | not tested | not tested | Low priority |
 | Resolution 234 official text | Blocked (403) on gov.uz | not applicable | not applicable | Read in full from a copy Jalol supplied |
@@ -54,10 +55,25 @@ A [plant survey](https://www.undp.org/sites/g/files/zskgke326/files/2026-09/ghg_
 | Dal Teknik Zomin | 15.0 kt | 11.8 kt | Kiln, petroleum coke | Dashtobod, Zomin district; no coordinates |
 
 - **Correction:** an earlier version of this report gave the 496.9 kt to the AMMC-built plant. The survey says that plant only ground cement in 2025.
-- **One name or two plants?** The AMMC plant's legal name and "Jizzakh Cement MCJ" are nearly the same, and no second company was found in the registry. The Center should confirm both.
+- **One name or two plants?** Every "MCJ" value equals a survey default (clinker ratio 0.82, 80 kWh/t, 0.5273 t CO2/t clinker), so the plant sent in no data. The survey's own text names only Huaxin and the Jizzakh Cement Plant in the region. A trade directory, a business directory and the industry association's member list show no such company. It may be a duplicate entry.
 - **Fuel:** the survey names coal as the main fuel of 22 plants, with Kizilkumcement the only gas-fired one. Heat use confirms it here: Huaxin's fuel CO2 is 103 t per TJ, against 56 for gas and about 96 for coal. So 2025 kiln fuel does not overlap with SIAT gas.
-- **Before 2025:** Huaxin's [impact assessment](https://ewsdata.rightsindevelopment.org/files/documents/80/IFC-42380.pdf) names natural gas as the only first-stage fuel. The year it changed is unknown.
-- **Not given:** coordinates, districts, start years and per-plant fuel tonnages. The survey's Huaxin total (1,455.8 kt) is also 57 kt less than its own parts (1,512.9 kt).
+- **Not given:** coordinates, districts, start years, per-plant fuel tonnages or earlier years.
+- **Sums that do not add up:** Huaxin's stated total (1,455.8 kt) is 57 kt below its own parts (1,512.9 kt). The regional table gives Jizzakh 2,229.7 kt, but its four plants total 1,999.7 kt.
+- **Grid factor:** the survey uses the same 0.569 t/MWh as we do and credits it to the IEA's 2024 edition.
+
+#### What satellites show about the kilns
+
+The Center does not have these dates, so they were read from open imagery on 25 December 2026. The findings are stored in `data/snapshots/cement_kiln_history.csv`.
+
+| Question | Evidence | Answer | Confidence |
+|---|---|---|---|
+| When did the AMMC kiln stop? | 478 Landsat 8/9 thermal scenes, 2014–2026. The kiln spot is warmer than its surroundings until May or June 2024 and cooler in nearly every scene after that, through 2025. Climate TRACE shows 34% use in 2024 and 4% in 2025 | About June 2024 | High |
+| Did it restart? | Warm again in March to May 2026; a dark pile appears at the plant in autumn 2026 | Perhaps, in 2026 | Low |
+| When did Huaxin open? | [UzReport](https://uzreport.news/society/jizzaxda-yana-bir-sement-zavodi-ish-boshladi), 1 August 2020; kiln heat from the second half of 2020 | August 2020 | High |
+| When did Huaxin switch to coal? | Sentinel-2: a black pile starts to form at the plant in July to September 2021 and is there in most months from February 2022. Regional gas supply fell 116 million m³ in 2022, about what the kiln would have burned | Winter 2021–22 | Medium. The pile shows coal on site, not what was burned |
+| Is there another large kiln? | Winter thermal scan of built-up land in the region. It finds Huaxin; none of the other 23 strongest spots looks like a cement plant | None found | Medium. A small or rarely used kiln could be missed |
+
+The AMMC plant shows no lasting coal pile while its kiln ran, so its fuel is taken to be gas.
 
 ### eko-nazorat.uz
 
@@ -130,6 +146,19 @@ HDX's 13 polygons map cleanly to SOATO codes (`UZ08225` is `1708225`) except Yan
 - The [Esri/Impact Observatory bucket](https://io-10m-annual-lulc.s3.amazonaws.com/) continues to **2025**, two years past the Planetary Computer copy, with no login.
 - Tree class in Zomin swings between 4,027 and 9,222 ha from year to year. That is the classifier, not the forest.
 - Hansen data finds 71 ha of tree loss in Zomin over 25 years.
+- Dynamic World does not fix this. [gee_check.py](gee_check.py) compared the maps over Zomin, 2017–2025 ([output](results/gee_check.json)):
+
+| | Esri | Dynamic World | Hansen |
+|---|---|---|---|
+| Tree area, lowest to highest year | 4,027 to 9,222 ha | 15,363 to 24,171 ha | not yearly |
+| Spread around the mean (standard deviation) | 28% | 14% | not yearly |
+| Largest change between two years | 4,730 ha | 8,541 ha | not yearly |
+| Tree loss added up, 2017 to 2025 | 13,640 ha | 17,128 ha | 6 ha, canopy above 30% |
+
+- Relative to its larger area Dynamic World is about twice as steady, but it invents more hectares of loss. Even inside the fixed forest mask, where Hansen saw none, it reports 2,480 ha.
+- Both maps rise and fall together (correlation 0.91), and Dynamic World follows that year's peak greenness (0.83). That suggests wet and dry years rather than felling, but nine years cannot prove it.
+- Only one recipe was tested: the most frequent Dynamic World class from April to October.
+- Peak greenness in surface reflectance starts in 2019; Zomin has almost no such scenes earlier. Top-of-atmosphere values go back to 2016 but read about 0.1 lower, so the two must not be joined into one series.
 
 ### ODIAC2025
 

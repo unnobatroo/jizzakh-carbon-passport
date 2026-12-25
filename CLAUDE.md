@@ -10,7 +10,7 @@
 > 6. `sink_offset_pct` is now `removals_share_of_gross_pct`.
 > 7. Resolution 234 sets up environmental review. It has no recurring facility GHG form, so build no parser for one. Facility data stays generic until the Center names the bylaw or template under Law O'RQ-1073.
 > 8. `uncertainty_pct` is split into `uncertainty_low_pct` and `uncertainty_high_pct`, plus `allocation_uncertainty_pct` for the error of sharing a regional total.
-> 9. The AMMC-built plant only ground clinker in 2025, so it has no kiln CO2 that year. The 496.9 kt once attributed to it belongs to "Jizzakh Cement MCJ", whose site is unknown.
+> 9. The AMMC-built plant only ground clinker in 2025, so it has no kiln CO2 that year. Its kiln ran until about June 2024. The 496.9 kt once attributed to it belongs to "Jizzakh Cement MCJ", an entry with no address that may be a duplicate; it stays out of the totals. The Center cannot settle these points, so satellite evidence does: see the audit.
 
 ## 1. Mission & Product Scope
 Build an open-source, auditable subnational greenhouse gas (GHG) inventory framework, spatial database, ETL pipeline, API, and multi-layer map UI for **Jizzakh Region, Uzbekistan** (13 Admin-2 units: Jizzakh city + 12 districts: Arnasoy, Bakhmal, Dustlik, Forish, Gallaorol, Mirzachul, Pakhtakor, Sharof Rashidov, Yangiobod, Zafarobod, Zarbdor, Zomin), with sub-district resolution via an Uber H3 hexagonal grid.
@@ -173,3 +173,17 @@ Before writing the full codebase:
 3. Implement and test the **IPCC Overlap Splicing + Surrogate Backcasting + LULUCF Transition calculation module** (`/etl/calc_engine.py`) with a full `pytest` suite proving all 4 scientific invariants.
 
 Pause after Step 3 so I can review the schema and math before we wire up the live HDX, Climate TRACE, SIAT, and Planetary Computer ingestors.
+
+---
+
+## Open-Source UI & Visual Assets
+- Use only permissive open-source UI components, design elements, charts, fonts, and map assets (MIT, ISC, Apache-2.0, BSD, CC0, SIL OFL). No proprietary SDKs, paid icon packs, Mapbox API-key basemaps, or GPL/AGPL UI kits.
+- Preferred open-source defaults (only add what native HTML/CSS cannot cover cleanly):
+  - **UI primitives:** Native HTML/CSS first (`<dialog>`, Popover API, `<details>`), or headless MIT primitives (Radix / Base UI / shadcn) only for complex controls.
+  - **UI & map icons:** Vector SVGs only: `lucide` (ISC) for interface icons, `maki` (CC0) or minimal inline SVGs for MapLibre map symbols.
+  - **Basemaps:** `OpenFreeMap` or `Protomaps` (BSD-3 code, CC0 styles, ODbL OSM attribution; zero API-key lock-in).
+  - **Charts:** `Apache ECharts` (Apache-2.0) or `Observable Plot` (ISC) for time series with uncertainty bands.
+  - **Fonts:** Open-source OFL fonts (self-hosted via `@fontsource/*`, e.g., Schibsted Grotesk, rather than hard-requiring external font CDNs).
+- **Real photographs only for scenery and places:** Whenever the UI shows Jizzakh landscapes, districts, cities, forests (like Zomin), Aidar-Arnasay, or industrial sites, always use real photographs (openly licensed sources like Wikimedia Commons with proper attribution, or real photos I provide). Never use AI-generated images to depict real places or scenery. Openly licensed photographs, including CC BY and CC BY-SA, are allowed with attribution, although those licenses are not in the UI list above.
+- **Nano Banana Pro for cute characters and small elements only:** Reserve Nano Banana Pro for small decorative touches, spot illustrations, or cute character elements (for example: empty states, missing-data states, small onboarding/methodology accents). Keep them light and restrained so they add personality without competing with the map or data tables. Do not hardcode crude placeholder SVGs or stock URLs in their place. Whenever a slot genuinely calls for one, pause and give me the exact asset brief (file path, aspect ratio and pixel dimensions, palette/background hexes, style, composition, what to leave empty, and transparent vs. solid background; no baked-in text unless requested) and I will generate it and drop it into the repo.
+- **Open-source vector SVGs for functional UI:** Keep all standard UI icons and MapLibre map symbols as crisp open-source SVGs (`lucide`, `maki`, or minimal inline SVGs). Never generate UI icons or fake data charts as raster images.

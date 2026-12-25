@@ -1,13 +1,14 @@
 """The live run from the stored source files, and the API that serves it. No network needed."""
 
+import pint
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
 from api.main import app, connection
 from etl import cement, siat, snapshots
-from etl.run import build
-from etl.seed import REGION
+from etl.run import build, national
+from etl.seed import REGION, load_factors
 
 HUAXIN_DISTRICT, AMMC_DISTRICT = "1708225", "1708235"
 
@@ -74,13 +75,61 @@ def test_every_unit_has_every_year_and_the_region_is_the_sum(run):
 
 
 def test_regional_gas_is_counted_once(run):
-    """Shared gas plus kiln gas equals what SIAT reports, and in 2025 the kiln takes none."""
+    """Shared gas plus kiln gas equals what SIAT reports, and a kiln on coal takes none."""
     conn, run_id = run
     totals = dict(conn.execute("SELECT year, sum(mass_t) FROM activity_observations WHERE inventory_run_id = %s AND gas = 'CO2' AND "
-                               "(subsector = 'natural_gas' OR subsector = 'cement_fuel' AND year < 2025) GROUP BY year", [run_id]).fetchall())
+                               "(subsector = 'natural_gas' OR subsector = 'cement_fuel' AND source_ref LIKE %s) GROUP BY year", [run_id, "%Kiln on gas%"]).fetchall())
     gas = siat.load("gas").region
-    for year in (2019, 2022, 2025):
-        assert totals[year] / gas[year] == pytest.approx(totals[2019] / gas[2019])
+    for year in (2019, 2021, 2022, 2025):
+        assert totals[year] / gas[year] == pytest.approx(totals[2025] / gas[2025])
+
+
+def test_regional_totals_match_a_calculation_with_units(run):
+    """Every x1000 in the loader is a chance to slip. Here pint does the conversions, from the units the sources state.
+
+    Not covered: land use, manure spread on soils, kiln process and fuel CO2, and the split between districts.
+    """
+    conn, run_id = run
+    year = 2019
+    u = pint.UnitRegistry()
+    for definition in ("head = [animal]", "mln_m3 = 1e6 * m ** 3", "t_N = [nitrogen]", "t_N2O_N = 44 / 28 * t"):
+        u.define(definition)
+    factors = load_factors(conn, year)
+
+    def factor(activity, gas=None):
+        row = factors[activity, gas]
+        return u.Quantity(row["value"], row["unit"].replace("/yr", "").replace("N2O-N", "N2O_N"))
+
+    def region(name, unit): return u.Quantity(siat.load(name).region[year], unit)
+    def scaled(column, unit, driver):
+        return u.Quantity(national()[column][year], unit) * siat.load(driver).region[year] / siat.load(driver).country[year]
+
+    # Kiln power and gas are booked at the plants. Power is added back here; gas leaves the regional total. In 2019 all kilns ran on gas.
+    got = {(s, g): m for s, g, m in conn.execute(
+        "SELECT CASE WHEN subsector IN ('grid_electricity', 'cement_electricity') THEN 'electricity' ELSE subsector END, gas, "
+        "sum(coalesce(mass_t, emissions_tco2e)) FROM activity_observations WHERE inventory_run_id = %s AND year = %s GROUP BY 1, 2", [run_id, year])}
+    gas_co2 = factor("natural_gas_heat_content") * factor("natural_gas", "CO2")
+    gas = region("gas", "mln_m3") - u.Quantity(got["cement_fuel", "CO2"], "t") / gas_co2
+    cows, lpg = region("cows", "kilohead"), region("lpg", "t")
+    herds = {"dairy_cattle": cows, "other_cattle": region("cattle", "kilohead") - cows,
+             "sheep": region("sheep_goats", "kilohead"), "horses": region("horses", "head")}
+    want = {(f"{part}_{animal}", species): heads * factor(f"{part}_{animal}", species) for animal, heads in herds.items()
+            for part, species in (("enteric", "CH4"), ("manure", "CH4"), ("manure", "N2O"))}
+    want |= {
+        ("natural_gas", "CO2"): gas * gas_co2,
+        ("gas_distribution_leaks", "CH4_fossil"): gas * factor("gas_distribution_leaks", "CH4_fossil"),
+        ("lpg", "CO2"): lpg * factor("lpg_heat_content") * factor("lpg", "CO2"),
+        ("electricity", "CO2"): region("electricity", "GWh") * factor("grid_electricity", "CO2"),
+        ("road", "CO2e"): scaled("road_ggco2e", "Gg", "cars"),
+        # The national inventory states these in CO2e, with AR5 potentials.
+        ("household_landfill", "CH4"): scaled("household_landfill_ch4_ggco2e", "Gg", "population") / 28,
+        ("household_wastewater", "CH4"): scaled("household_wastewater_ch4_ggco2e", "Gg", "population") / 28,
+        ("household_wastewater", "N2O"): scaled("household_wastewater_n2o_ggco2e", "Gg", "population") / 265,
+        ("fertiliser", "N2O"): scaled("fertiliser_n_kt", "kilot_N", "irrigated_sown") * factor("managed_soils_direct", "N2O")
+        * (1 + factors["soils_indirect_ratio", "N2O"]["value"]),
+    }
+    for key, mass in want.items():
+        assert got[key] == pytest.approx(mass.m_as("t")), key
 
 
 def test_kiln_is_zero_before_it_opened_and_the_grinding_plant_has_no_kiln_co2(run):
@@ -92,7 +141,7 @@ def test_kiln_is_zero_before_it_opened_and_the_grinding_plant_has_no_kiln_co2(ru
     assert kilns[cement.HUAXIN, 2020, "cement_process"] > 0
     assert kilns[cement.HUAXIN, 2025, "cement_process"] == 792_900
     assert kilns[cement.AMMC, 2025, "cement_process"] == kilns[cement.AMMC, 2025, "cement_fuel"] == 0
-    assert kilns[cement.AMMC, 2024, "cement_process"] is None  # unknown, not zero
+    assert kilns[cement.AMMC, 2015, "cement_process"] > 0  # its kiln ran from 2014 to mid-2024
 
 
 @pytest.fixture(scope="module")

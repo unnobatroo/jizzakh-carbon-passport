@@ -10,7 +10,7 @@ Each row is a disagreement found in live data. "Rule" is what I recommend the pr
 | **Which district holds AMMC Jizzakh Cement?** | Specification and registered office: Zafarobod | HDX, OpenStreetMap and GADM: Forish. It is 1.8 km from Zafarobod on HDX | **Ask the partner.** Forish until confirmed |
 | **2025 kiln emissions, both plants** | CERR/UNDP survey: 1,919,500 t process and fuel | Climate TRACE: 567,905 t | Survey for 2025. Climate TRACE is 3.4 times lower |
 | AMMC, 2025 | Survey: grinding only, no kiln CO2 | Climate TRACE: 33,788 t CO2, with zero in six months | Survey. Both point to a stopped kiln |
-| **Who emitted 496,900 t in 2025?** | Survey: "Jizzakh Cement MCJ", 648,000 t cement, a kiln | No other source shows a third large kiln in the region | **Ask the partner.** Listed as not included until its site is known |
+| **Who emitted 496,900 t in 2025?** | Survey: "Jizzakh Cement MCJ", 648,000 t cement, a kiln | No directory lists the company, and satellite heat shows no other large kiln | Left out and listed. Probably a duplicate entry, not proven |
 | "Nearly 1 Mt a year combined" | Specification | 0.91 Mt (Climate TRACE 2024); 1.69 Mt (Climate TRACE 2021); 1.92 Mt (survey 2025) | Drop the phrase |
 | Huaxin capacity | GEM: 1.66 Mt cement, 2.00 Mt clinker | Survey: 2.00 Mt cement capacity, 1.94 Mt made | GEM's two figures look swapped. Use the survey |
 | AMMC capacity | GEM: 1.35 Mt | Survey: 1.00 Mt of grinding | Ask the plant |

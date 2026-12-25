@@ -17,7 +17,7 @@ Regional totals come from official statistics. Satellites and models only spread
 
 | Sector | Region total | Split to districts | History | Tier now |
 |---|---|---|---|---|
-| Cement process and fuel | Plant survey, 2025 | District of the stack | Huaxin: 2025 output × national cement output, capped at capacity, zero before 2020. Other kilns: listed as missing | 2 in 2025, 1 before |
+| Cement process and fuel | Plant survey, 2025 | District of the stack | Huaxin: 2025 output × national cement output, capped at capacity, zero before 2020. AMMC: Climate TRACE output for 2021–2024, their average before that, zero kiln CO2 in 2025 | 2 in 2025, 1 before |
 | Gas in buildings and small industry | SIAT gas, from 2010 | Population × share of dwellings with gas | Measured regional series | 2 region, 1 district |
 | Electricity (Scope 2) | SIAT, from 2016 | Population, cement plants separate | 2015 by population trend | 2 region, 1 district |
 | Road transport | National inventory × Jizzakh's share of private cars | Population | 2022 rate per car held to 2025 | 1 |
@@ -34,7 +34,7 @@ Three limits on that rule:
 - It never crosses a boundary change. Zomin and Zarbdor are rebuilt as one unit, then split by their 2018 shares.
 - It uses one dated copy of each source. SIAT rewrote 16 years of population in one day.
 
-**Kiln emissions** keep process and fuel CO2 apart, so gas data can later replace the fuel half without touching the other. Huaxin's 2025 fuel is solid, so it takes nothing from regional gas. For 2020–2024 its design fuel, gas, is assumed, booked at the kiln and taken out of the regional total, with a range that reaches coal.
+**Kiln emissions** keep process and fuel CO2 apart, so gas data can later replace the fuel half without touching the other. Huaxin's 2025 fuel is solid, so it takes nothing from regional gas. While a kiln ran on gas (Huaxin to 2021, AMMC to mid-2024), that gas is booked at the kiln and taken out of the regional total.
 
 ## Land use in a dry region
 
@@ -123,7 +123,7 @@ Times are my own working time and rough. This discovery pass took about 20 minut
 
 ## What to ask the Center for
 
-1. Which company and site is "Jizzakh Cement MCJ" (496.9 kt CO2 in 2025)? When did the AMMC kiln stop, and when did Huaxin switch from gas to coal?
+1. ~~Kiln dates and the "Jizzakh Cement MCJ" entry.~~ The Center does not know (25 December 2026). Satellite evidence is used instead. The survey's authors at CERR could still settle "MCJ".
 2. Cadastre polygons for the 13 districts, Jizzakh city first.
 3. The annual grid emission factor.
 4. Standing carbon per hectare of juniper. The inventory gives two figures that disagree: 100 t of dry matter (p. 187) and 29 m³ of wood (p. 182).
