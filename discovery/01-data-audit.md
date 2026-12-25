@@ -18,7 +18,8 @@ Tested on 25 December 2026 against Jizzakh Region. "Works" means the source retu
 | Kontur population | Works | H3 resolution 8 | Current | Placing people inside districts |
 | eko-nazorat.uz | Partly public | Stations, Jizzakh city | Live | Context, no greenhouse gas data |
 | EDGAR 2026 | **Offline** | not tested | not tested | Retest after 3 January |
-| Dynamic World | **Needs a Google Earth Engine account** | not tested | not tested | Test once an account exists |
+| Dynamic World | Works, needs a Google Earth Engine account | 10 m | 2016–2025 (2015: 9 scenes) | **Not** tree change; see below |
+| Sentinel-2 `ndvi_p90` | Works, same account | 10 m | 2019–2025 in surface reflectance | Greenness indicator, never a flux |
 | Global Forest Watch net flux | **Pixel data needs an API key** | not tested | 25-year total | Optional |
 | Open Data Portal API | **Needs an access token** | not tested | not tested | Low priority |
 | Resolution 234 official text | Blocked (403) on gov.uz | not applicable | not applicable | Read in full from a copy Jalol supplied |
@@ -130,6 +131,19 @@ HDX's 13 polygons map cleanly to SOATO codes (`UZ08225` is `1708225`) except Yan
 - The [Esri/Impact Observatory bucket](https://io-10m-annual-lulc.s3.amazonaws.com/) continues to **2025**, two years past the Planetary Computer copy, with no login.
 - Tree class in Zomin swings between 4,027 and 9,222 ha from year to year. That is the classifier, not the forest.
 - Hansen data finds 71 ha of tree loss in Zomin over 25 years.
+- Dynamic World does not fix this. [gee_check.py](gee_check.py) compared the maps over Zomin, 2017–2025 ([output](results/gee_check.json)):
+
+| | Esri | Dynamic World | Hansen |
+|---|---|---|---|
+| Tree area, lowest to highest year | 4,027 to 9,222 ha | 15,363 to 24,171 ha | not yearly |
+| Spread around the mean (standard deviation) | 28% | 14% | not yearly |
+| Largest change between two years | 4,730 ha | 8,541 ha | not yearly |
+| Tree loss added up, 2017 to 2025 | 13,640 ha | 17,128 ha | 6 ha, canopy above 30% |
+
+- Relative to its larger area Dynamic World is about twice as steady, but it invents more hectares of loss. Even inside the fixed forest mask, where Hansen saw none, it reports 2,480 ha.
+- Both maps rise and fall together (correlation 0.91), and Dynamic World follows that year's peak greenness (0.83). That suggests wet and dry years rather than felling, but nine years cannot prove it.
+- Only one recipe was tested: the most frequent Dynamic World class from April to October.
+- Peak greenness in surface reflectance starts in 2019; Zomin has almost no such scenes earlier. Top-of-atmosphere values go back to 2016 but read about 0.1 lower, so the two must not be joined into one series.
 
 ### ODIAC2025
 
