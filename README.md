@@ -39,7 +39,9 @@ uv run discovery/sanity_check.py --odiac          # Zafarobod against Zomin, liv
 
 `etl.run --refresh` downloads every source again first. Set `DATABASE_URL` to use another server.
 
-The satellite picture under the map is stored in `web/public/`. `uv run --with pillow python -m etl.satellite_picture` rebuilds it from open Sentinel-2 scenes in about a minute.
+The satellite tiles under the map are stored in `web/public/tiles/`. `uv run --with pillow python -m etl.satellite_tiles` rebuilds them from open Sentinel-2 scenes in about five minutes.
+
+The interface is in Russian. Its words live in `web/src/words.ts` and `web/src/parts.ts`, and its source list in `web/src/sources.ts`.
 
 Google Earth Engine is optional. The peak greenness it gives is stored in `data/snapshots/ndvi_p90.csv`, so runs never call it. To rebuild that table, sign in once, put `GEE_PROJECT_ID=your-project-id` in `.env`, then:
 

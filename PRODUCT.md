@@ -10,7 +10,7 @@ web
 
 ## Stack
 
-React, TypeScript and Vite with MapLibre GL JS (through react-maplibre), Base UI popovers, d3-shape rings and Apache ECharts, over a FastAPI service and PostGIS. Set by the specification.
+React, TypeScript and Vite with MapLibre GL JS (through react-maplibre) and Base UI popovers, over a FastAPI service and PostGIS. Set by the specification.
 
 ## Users
 
@@ -29,7 +29,7 @@ It reconstructs district history from open data, books cement plants as separate
 ## Capabilities and Constraints
 
 - Four separate figures: Scope 1, Scope 2, land use, net balance. Scope 2 is never part of the net balance.
-- Intensity is labelled "Scope 1 / person", never net.
+- Emissions per person are direct emissions only, and the page says so.
 - Every figure has a low and a high bound, and a data tier.
 - Steps in a series caused by data or by a plant are marked, so nobody reads them as policy.
 - All runs so far are unpublished drafts, and the page must say so.
@@ -37,8 +37,10 @@ It reconstructs district history from open data, books cement plants as separate
 
 ## Brand Commitments
 
-- White cards on a real Sentinel-2 picture of the land (`etl/satellite_picture.py`). Nothing bare on the picture.
-- Schibsted Grotesk, self-hosted. Lucide icons. Radix colours: each colour means one source of emissions, everything else is ink.
+- A real Sentinel-2 map (`etl/satellite_tiles.py`) stays in view beside a column of cards. Each card answers one question, its heading is the answer, and the map shows that card's figure.
+- The interface is in plain Russian, with terms from the national inventory.
+- Every number carries a small numbered source, and the last card lists the sources under the same numbers.
+- Golos Text, self-hosted, because Schibsted Grotesk has no Cyrillic. Lucide icons. Radix colours: each colour means one source of emissions, everything else is ink.
 - Real places appear only as real photographs. Generated art is limited to one tortoise (`web/src/Tortoise.tsx`), made by the owner from a brief.
 
 ## Evidence on Hand

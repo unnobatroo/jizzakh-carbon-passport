@@ -1,12 +1,13 @@
+import { BookOpen } from "lucide-react";
 import { useEffect, useState } from "react";
 import { type Area, type Districts, get, type Overview, type Plant, REGION, type Run } from "./api";
 import { DistrictMap } from "./DistrictMap";
+import { areaName } from "./format";
 import { Info } from "./Info";
-import { type LayerId, LAYERS } from "./layers";
-import { Method } from "./Method";
-import { Passport } from "./Passport";
-import { Timeline } from "./Timeline";
+import { ELECTRICITY, partMetric, PER_PERSON, TOTAL, TREES } from "./metrics";
+import { Story } from "./Story";
 import { Tortoise } from "./Tortoise";
+import { useActiveSection } from "./useActiveSection";
 
 type Inventory = { run: Run; areas: Area[]; districts: Districts; plants: Plant[] };
 
@@ -17,19 +18,19 @@ async function loadInventory(): Promise<Inventory> {
 
 export function App() {
   const [inventory, setInventory] = useState<Inventory>();
-  const [error, setError] = useState<string>();
+  const [failed, setFailed] = useState(false);
   const load = () => {
-    setError(undefined);
-    loadInventory().then(setInventory, (e: Error) => setError(e.message));
+    setFailed(false);
+    loadInventory().then(setInventory, () => setFailed(true));
   };
   useEffect(load, []);
-  if (error)
-    return <main className="message card" role="alert"><Tortoise pose="lost" /><h1>The inventory did not load</h1><p>{error}. Check that the API is running and holds at least one run.</p><button type="button" onClick={load}>Try again</button></main>;
-  if (!inventory) return <main className="message card" aria-busy="true"><p>Loading the inventory…</p></main>;
-  return <Atlas {...inventory} />;
+  if (failed)
+    return <main className="message" role="alert"><Tortoise pose="lost" /><h1>Данные не загрузились</h1><p>Сервер не ответил. Проверьте, что он запущен и в базе есть хотя бы один расчёт.</p><button type="button" onClick={load}>Попробовать ещё раз</button></main>;
+  if (!inventory) return <main className="message" aria-busy="true"><p>Загружаем данные…</p></main>;
+  return <Page {...inventory} />;
 }
 
-type View = { code: string; layer: LayerId; year: number };
+type View = { code: string; year: number };
 
 /** The address holds the view, so a link opens the same place. */
 function viewFromAddress(areas: Area[]): View {
@@ -37,39 +38,50 @@ function viewFromAddress(areas: Area[]): View {
   const years = areas[0]!.years.map((y) => y.year);
   return {
     code: areas.find((a) => a.unit.code === query.get("area"))?.unit.code ?? REGION,
-    layer: LAYERS.find((l) => l.id === query.get("layer"))?.id ?? "scope1",
     year: years.find((y) => y === Number(query.get("year"))) ?? years.at(-1)!,
   };
 }
 
-function Atlas({ run, areas, districts, plants }: Inventory) {
-  const [view, setView] = useState(() => viewFromAddress(areas));
-  const change = (next: Partial<View>) => setView((v) => ({ ...v, ...next }));
+function Page({ run, areas, districts, plants }: Inventory) {
+  const [{ code, year }, setView] = useState(() => viewFromAddress(areas));
+  const [openPart, setOpenPart] = useState("");
+  const [perPerson, setPerPerson] = useState(false);
+  const section = useActiveSection();
   useEffect(() => {
-    if (!window.SNAPSHOT) history.replaceState(null, "", `?area=${view.code}&layer=${view.layer}&year=${view.year}`);
-  }, [view]);
-  const layer = LAYERS.find((l) => l.id === view.layer)!;
-  const area = areas.find((a) => a.unit.code === view.code)!;
+    if (!window.SNAPSHOT) history.replaceState(null, "", `?area=${code}&year=${year}${location.hash}`);
+  }, [code, year]);
+
+  const area = areas.find((a) => a.unit.code === code)!;
+  const onArea = (next: string) => setView((v) => ({ ...v, code: next }));
+  const onYear = (next: number) => setView((v) => ({ ...v, year: next }));
+  const metrics: Record<string, typeof TOTAL> = {
+    parts: openPart ? partMetric(openPart) : TOTAL,
+    districts: perPerson ? PER_PERSON : TOTAL,
+    trees: TREES,
+    electricity: ELECTRICITY,
+  };
+  const metric = metrics[section] ?? TOTAL;
 
   return (
-    <main className="atlas">
-      <header className="card title">
-        <h1>Jizzakh carbon passport</h1>
-        <div>
-          {!run.is_published && <span className="draft">Draft</span>}
-          <Info about="the rings">
-            <strong>How to read a ring</strong>
-            <p>Bigger ring, bigger figure. Its colours show what it is made of. The pale rim reaches to the high end of the likely range.</p>
-            {!run.is_published && <p>Draft: nobody has approved these figures for publication yet.</p>}
-          </Info>
-          <Method run={run} year={view.year} />
-        </div>
+    <>
+      <header className="top">
+        <strong>Углеродный паспорт</strong>
+        {!run.is_published && <Info about="Что значит «черновик»" className="draft" trigger="Черновик"><p>Эти цифры ещё никто не утвердил. Не используйте их в официальных документах.</p></Info>}
+        <select aria-label="Территория" value={code} onChange={(e) => onArea(e.target.value)}>
+          {areas.map(({ unit }) => <option key={unit.code} value={unit.code}>{areaName(unit)}</option>)}
+        </select>
+        <select aria-label="Год" value={year} onChange={(e) => onYear(Number(e.target.value))}>
+          {area.years.map((y) => <option key={y.year}>{y.year}</option>)}
+        </select>
+        <a href="#sources"><BookOpen size={18} aria-hidden /> Источники</a>
       </header>
-      <div className="map">
-        <DistrictMap {...{ districts, areas, plants, layer }} year={view.year} selected={view.code} onSelect={(code) => change({ code: code === view.code ? REGION : code })} />
-      </div>
-      <Passport {...{ areas, area, layer }} year={view.year} onArea={(code) => change({ code })} onLayer={(id) => change({ layer: id })} />
-      <Timeline {...{ area, layer, plants }} year={view.year} onYear={(year) => change({ year })} />
-    </main>
+      <main>
+        <div className="map">
+          <DistrictMap {...{ districts, areas, plants, metric, year }} selected={code} onSelect={(next) => onArea(next === code ? REGION : next)} />
+          <p className="shown" aria-live="polite"><i style={{ background: metric.colour }} />{metric.title}, {year}</p>
+        </div>
+        <Story {...{ areas, area, plants, year, onArea, onYear, perPerson }} onPerPerson={setPerPerson} onPart={(part, isOpen) => setOpenPart((was) => (isOpen ? part : was === part ? "" : was))} />
+      </main>
+    </>
   );
 }

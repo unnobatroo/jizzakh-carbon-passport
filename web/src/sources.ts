@@ -1,53 +1,104 @@
-/** Who stands behind each stored source file, and plain names for what they measure. */
-import { ChartColumn, Factory, FileText, type LucideIcon, Map as MapIcon, Satellite } from "lucide-react";
-import type { SourceFile } from "./api";
-import { sentence } from "./format";
+/** Every document and dataset behind the page, and which place in it each number comes from. */
+import { ChartColumn, Factory, FileText, type LucideIcon, Map as MapIcon, Satellite, TreePine } from "lucide-react";
+import type { Calculation, Component } from "./api";
+import { precise } from "./format";
+import { partOf } from "./parts";
+import { componentName, factorUnit } from "./words";
 
-export type Publisher = { short: string; name: string; icon: LucideIcon; link?: string };
-const PUBLISHERS: [prefix: string, Publisher][] = [
-  ["siat_", { short: "SIAT", name: "SIAT, Uzbekistan's official statistics", icon: ChartColumn }],
-  ["national_inventory", { short: "National inventory", name: "Uzbekistan's greenhouse gas inventory, 1990 to 2022", icon: FileText }],
-  ["cement_survey", { short: "Cement survey", name: "CERR and UNDP survey of cement plants, 2025", icon: Factory }],
-  ["cement_kiln", { short: "Satellite images", name: "Landsat and Sentinel-2 images of the kilns", icon: Satellite, link: "https://planetarycomputer.microsoft.com/" }],
-  ["forest", { short: "Forest maps", name: "Hansen forest change and ESA WorldCover", icon: MapIcon, link: "https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13/download.html" }],
+export type Source = { id: string; title: string; by: string; about: string; icon: LucideIcon; url: string };
+/** The order gives each source its number on the page. */
+export const SOURCES: Source[] = [
+  { id: "siat", title: "Портал статистики SIAT", by: "Национальный комитет статистики Узбекистана", about: "Открытые таблицы, обновляются каждый год", icon: ChartColumn, url: "https://siat.stat.uz/" },
+  { id: "inventory", title: "Национальный кадастр парниковых газов, 1990–2022", by: "Первый двухгодичный доклад Узбекистана о прозрачности, Ташкент, 2024", about: "Коэффициенты и итоги по стране", icon: FileText, url: "https://unfccc.int/sites/default/files/resource/NIR_BTR_kadastrGHG_Uzbekistan_0.pdf" },
+  { id: "cement", title: "Базовый уровень выбросов цементной отрасли", by: "CERR и ПРООН в Узбекистане, 2026", about: "Опрос заводов за 2025 год", icon: Factory, url: "https://www.undp.org/sites/g/files/zskgke326/files/2026-09/ghg_baseline_cement_eng.pdf" },
+  { id: "kilns", title: "Спутниковые снимки цементных печей", by: "Landsat 8 и 9 (USGS), Sentinel-2 (Copernicus), Climate TRACE", about: "По теплу и кучам угля видно, когда печь работала и на чём", icon: Satellite, url: "https://planetarycomputer.microsoft.com/" },
+  { id: "forest", title: "Карты леса", by: "Hansen, Мэрилендский университет; ESA WorldCover", about: "Где стоит лес и где его не стало", icon: TreePine, url: "https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13/download.html" },
+  { id: "land", title: "Снимки Sentinel-2 и карта земного покрова", by: "Copernicus; Esri и Impact Observatory", about: "Фон карты и показатели зелени", icon: Satellite, url: "https://developers.google.com/earth-engine/datasets/catalog/COPERNICUS_S2_SR_HARMONIZED" },
+  { id: "borders", title: "Границы районов", by: "OCHA и ФАО, 2026, CC BY-IGO", about: "До официальных границ из кадастра", icon: MapIcon, url: "https://data.humdata.org/dataset/cod-ab-uzb" },
 ];
-export const publisher = (file: SourceFile) => {
-  const found = PUBLISHERS.find(([prefix]) => file.source_key.startsWith(prefix))?.[1];
-  return { short: file.source_key, name: file.source_key, icon: FileText, ...found, link: found?.link ?? file.url };
-};
+export const sourceNumber = (id: string) => SOURCES.findIndex((s) => s.id === id) + 1;
 
-const NAMES: Record<string, string> = {
-  natural_gas: "Natural gas burned",
-  gas_distribution_leaks: "Leaks from gas pipes",
-  lpg: "Bottled gas",
-  road: "Road vehicles",
-  fertiliser: "Nitrogen fertiliser",
-  household_landfill: "Household landfill",
-  forest: "Juniper forest",
-  annual_cropland: "Annual crops",
-  grid_electricity: "Grid electricity, all other users",
-  cement_process: "CO₂ from limestone",
-  cement_fuel: "Kiln fuel",
-  cement_electricity: "Electricity",
-  cement_jizzakh_cement_mcj: "Jizzakh Cement MCJ, an unconfirmed entry",
-  cement_dal_teknik_zomin: "Dal Teknik Zomin cement works",
-  lime_glass_bricks: "Lime, glass and bricks",
-  poultry_pigs_donkeys: "Poultry, pigs and donkeys",
+/** One number's origin: the source, the place in it, and what was taken from there. */
+export type Cite = { source: string; place: string; what: string; url?: string; isDefault?: boolean };
+
+const TABLES: Record<number, string> = {
+  246: "Население", 1243: "Доля жилья с газом", 2033: "Крупный рогатый скот", 2034: "Коровы", 2035: "Овцы и козы", 2036: "Лошади", 2043: "Площадь садов",
+  2684: "Отпуск электроэнергии", 2760: "Посевы на орошаемых землях", 3549: "Легковые машины", 3728: "Отпуск природного газа", 3729: "Отпуск сжиженного газа",
+  3902: "Производство цемента", 4781: "Молоко по районам, 2026", 4783: "Скот на мясо по районам, 2026",
 };
-const MANURE = { enteric: "digestion", manure_on_soils: "manure on soils", manure: "stored manure" };
-/** enteric_dairy_cattle becomes "Dairy cattle: digestion". */
-export function componentName(subsector: string): string {
-  const [, kind, animal] = subsector.match(/^(enteric|manure_on_soils|manure)_(.+)$/) ?? [];
-  if (kind && animal) return `${sentence(animal.replaceAll("_", " "))}: ${MANURE[kind as keyof typeof MANURE]}`;
-  return NAMES[subsector] ?? sentence(subsector.replaceAll("_", " "));
+const table = (id: number): Cite => ({ source: "siat", place: `таблица ${id}`, what: TABLES[id] ?? "", url: `https://api.siat.stat.uz/media/uploads/sdmx/sdmx_data_${id}.csv` });
+const page = (place: string, what: string): Cite => ({ source: "inventory", place, what });
+const INVENTORY: Record<string, string> = { road: "табл. 3.23, с. 62", household_landfill: "табл. 7.4, с. 206", household_wastewater: "табл. 7.16, с. 217", fertiliser: "табл. 5.24, с. 167" };
+
+/** Where the counted quantity comes from. */
+export function inputCites({ subsector, files }: Component): Cite[] {
+  const cites = files.flatMap(({ source_key: file }): Cite[] => {
+    if (file.startsWith("siat_")) return [table(Number(file.match(/\d+/)![0]))];
+    if (file.startsWith("national_inventory")) return [page(INVENTORY[subsector] ?? "", `${componentName(subsector)}: итог по стране`)];
+    if (file.startsWith("cement_survey")) return [{ source: "cement", place: "табл. 4.2", what: "Выпуск и выбросы каждого завода" }];
+    if (file.startsWith("cement_kiln")) return [{ source: "kilns", place: "2015–2024", what: "Годы работы и топливо печей" }];
+    return [{ source: "forest", place: "GFC 2025 v1.13, WorldCover 2021", what: "Маска леса и потери леса" }];
+  });
+  if (subsector === "road") cites.push(table(3549));
+  if (subsector === "fertiliser") cites.push(table(2760));
+  if (subsector.startsWith("household")) cites.push(table(246));
+  if (subsector.startsWith("cement") && files.some((f) => f.source_key.startsWith("cement_kiln"))) cites.push(table(3902));
+  return cites;
 }
 
-export const TIERS = {
-  1: { word: "Estimated", about: "Tier 1: worked out from open statistics, not measured here." },
-  2: { word: "Surveyed", about: "Tier 2: from a plant survey, meters or satellites." },
-  3: { word: "Reported", about: "Tier 3: from a verified facility report." },
-} as const;
+/** Where the rule for sharing between districts comes from. */
+export function shareCites(rule: string): Cite[] {
+  if (rule.startsWith("livestock")) return [table(4783)];
+  if (rule.startsWith("milk")) return [table(4781)];
+  if (rule.startsWith("fruit")) return [table(2043)];
+  if (rule.startsWith("sown")) return [table(2760)];
+  return rule.includes("gas") ? [table(246), table(1243)] : [table(246)];
+}
 
-const GASES: Record<string, string> = { CO2: "CO₂", CH4: "CH₄", CH4_fossil: "CH₄, fossil", N2O: "N₂O", CO2e: "CO₂e" };
-export const gasName = (gas: string) => GASES[gas] ?? gas;
-export const unitName = (unit: string) => unit.replace("mln_m3", "million m³").replace("/yr", " a year").replace("/", " per ");
+/** «Table 3.21 p. 60, range p. 61» becomes «табл. 3.21, с. 60». */
+function placeOf(reference: string): string {
+  const [, kind, id] = reference.match(/(Table|section) ([\d.]+\d)/) ?? [];
+  const [, first] = reference.match(/pp?\. ([\d-]+)/) ?? [];
+  return [id && `${kind === "Table" ? "табл." : "раздел"} ${id}`, first && `с. ${first.replace("-", "–")}`].filter(Boolean).join(", ");
+}
+/** A factor of 0.061 t reads better as 61 kg. */
+export const kilograms = (tonnes: number) => (tonnes < 1 ? `${precise(tonnes * 1000)}\u00a0кг` : `${precise(tonnes)} т`);
+
+export function factorCites(subsector: string, { factor, gas }: Calculation): Cite[] {
+  if (factor) {
+    const what = `${componentName(subsector).replace(":", ",")}: ${kilograms(factor.value)} ${factorUnit(subsector, factor.unit, gas)}`;
+    const isSurvey = factor.source_ref.startsWith("CERR");
+    return [{ source: isSurvey ? "cement" : "inventory", place: isSurvey ? "по данным МЭА, 2024" : placeOf(factor.source_ref), what, isDefault: factor.is_placeholder_default }];
+  }
+  if (subsector === "orchards") return [{ ...page("раздел 6.3.2, с. 194–195", "Сады: 2,1 т углерода с гектара в год, до 63 т"), isDefault: true }];
+  if (subsector === "forest") return [page("табл. 6.10, с. 187", "Арча: 0,146 т углерода с гектара в год")];
+  if (subsector.startsWith("manure_on_soils")) return [{ ...page("табл. 5.18, с. 159", "Азот в навозе на одну голову"), isDefault: true }, { ...page("табл. 5.23, с. 166", "Доля азота, которая уходит в воздух"), isDefault: true }];
+  if (subsector === "fertiliser") return [{ ...page("табл. 5.26, с. 169", "Удобрения: 1% азота уходит в воздух"), isDefault: true }];
+  return [];
+}
+export const warmingCite = (gas: string, gwp: number): Cite => page("табл. 1.7, с. 31", `${gas.startsWith("CH4") ? "Метан" : "N₂O"} греет в ${gwp} раз сильнее CO₂ (МГЭИК, Пятый доклад)`);
+
+/** Everything one component rests on. */
+export const citesOf = (c: Component): Cite[] => [
+  ...inputCites(c),
+  ...c.calculations.flatMap((k) => [...(k.shared_by ? shareCites(k.shared_by) : []), ...factorCites(c.subsector, k), ...(k.gwp100 && k.gwp100 > 1 ? [warmingCite(k.gas, k.gwp100)] : [])]),
+];
+
+export type Use = Source & { number: number; cites: Cite[]; share: number; parts: string[]; copied?: string };
+/** What was taken from each source for one passport. A component of direct emissions counts for the first source of its quantity. */
+export function usesOf(components: Component[]): Use[] {
+  const emitted = (of: Component[]) => of.reduce((sum, c) => sum + (c.scope === "scope_1" ? c.tco2e : 0), 0);
+  return SOURCES.map((source, i) => {
+    const users = components.filter((c) => c.tco2e !== 0 && citesOf(c).some((k) => k.source === source.id));
+    const cites = new Map(users.flatMap(citesOf).filter((k) => k.source === source.id).map((k) => [k.place + k.what, k]));
+    const main = users.filter((c) => inputCites(c)[0]?.source === source.id);
+    return {
+      ...source,
+      number: i + 1,
+      cites: [...cites.values()],
+      share: emitted(main) / emitted(components),
+      parts: [...new Set(users.map(partOf))],
+      copied: main[0]?.files[0]?.retrieved_at,
+    };
+  });
+}

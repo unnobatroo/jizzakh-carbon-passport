@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { get, type Passport } from "./api";
 
-type Answer = { path: string; passport?: Passport; error?: string };
+type Answer = { path: string; passport?: Passport; failed?: boolean };
 
 /** The details of one area and year. While the next one loads, the last one stays, marked as old. */
 export function usePassport(code: string, year: number) {
@@ -11,10 +11,10 @@ export function usePassport(code: string, year: number) {
     let current = true;
     get<Passport>(path).then(
       (passport) => current && setAnswer({ path, passport }),
-      (e: Error) => current && setAnswer({ path, error: e.message }),
+      () => current && setAnswer({ path, failed: true }),
     );
     return () => { current = false; };
   }, [path]);
   useEffect(load, [load]);
-  return { passport: answer?.passport, error: answer?.path === path ? answer.error : undefined, isOld: answer?.path !== path, retry: load };
+  return { passport: answer?.passport, failed: answer?.path === path && answer.failed, isOld: answer?.path !== path, retry: load };
 }
