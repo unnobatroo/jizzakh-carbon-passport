@@ -5,6 +5,7 @@ import { number, precise, sentence } from "./format";
 import { type Layer, PARTS, partOf, slices } from "./layers";
 import { SourceLinks, SourceNames, Tier } from "./Provenance";
 import { componentName } from "./sources";
+import { Tortoise } from "./Tortoise";
 import { usePassport } from "./usePassport";
 
 /** What the chosen figure is made of. Every part opens to its calculation and its sources. */
@@ -75,6 +76,7 @@ function Gaps({ passport: { exclusions, possible_overlaps } }: { passport: Passp
     <>
       <details className="aside">
         <summary><CircleSlash size={18} aria-hidden /><span>Not counted</span><small>{exclusions.length} known gaps</small><ChevronDown size={16} aria-hidden className="chevron" /></summary>
+        <div className="lead"><Tortoise pose="search" /><p>We know these are missing. The totals leave them out.</p></div>
         <ul>
           {exclusions.map((e) => <li key={`${e.subsector}${e.reason}`}><strong>{e.subsector ? componentName(e.subsector) : "District without data"}</strong> {sentence(e.reason)}.</li>)}
         </ul>

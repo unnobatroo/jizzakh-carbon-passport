@@ -6,6 +6,7 @@ import { type LayerId, LAYERS } from "./layers";
 import { Method } from "./Method";
 import { Passport } from "./Passport";
 import { Timeline } from "./Timeline";
+import { Tortoise } from "./Tortoise";
 
 type Inventory = { run: Run; areas: Area[]; districts: Districts; plants: Plant[] };
 
@@ -23,7 +24,7 @@ export function App() {
   };
   useEffect(load, []);
   if (error)
-    return <main className="message card" role="alert"><h1>The inventory did not load</h1><p>{error}. Check that the API is running and holds at least one run.</p><button type="button" onClick={load}>Try again</button></main>;
+    return <main className="message card" role="alert"><Tortoise pose="lost" /><h1>The inventory did not load</h1><p>{error}. Check that the API is running and holds at least one run.</p><button type="button" onClick={load}>Try again</button></main>;
   if (!inventory) return <main className="message card" aria-busy="true"><p>Loading the inventory…</p></main>;
   return <Atlas {...inventory} />;
 }

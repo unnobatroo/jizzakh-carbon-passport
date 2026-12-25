@@ -41,6 +41,9 @@ ul, ol { list-style: none; padding: 0; }
 .round { flex: none; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border: 0; border-radius: 50%; background: var(--sand-3); }
 .round:hover { background: var(--sand-5); }
 
+.tortoise { flex: none; width: 7.5rem; height: auto; }
+.lead { display: flex; align-items: center; gap: 1rem; margin-bottom: 0.5rem; }
+
 /* ---- layout */
 .atlas { display: grid; height: 100dvh; padding: var(--gap); gap: var(--gap); grid-template: "title passport" auto ". passport" 1fr "timeline passport" auto / minmax(0, 1fr) 25.5rem; pointer-events: none; }
 .atlas > * { pointer-events: auto; }

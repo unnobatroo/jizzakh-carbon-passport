@@ -39,7 +39,7 @@ It reconstructs district history from open data, books cement plants as separate
 
 - White cards on a real Sentinel-2 picture of the land (`etl/satellite_picture.py`). Nothing bare on the picture.
 - Schibsted Grotesk, self-hosted. Lucide icons. Radix colours: each colour means one source of emissions, everything else is ink.
-- Real places appear only as real photographs. Generated art is limited to small accents, made by the owner from a brief.
+- Real places appear only as real photographs. Generated art is limited to one tortoise (`web/src/Tortoise.tsx`), made by the owner from a brief.
 
 ## Evidence on Hand
 

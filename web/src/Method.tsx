@@ -4,6 +4,7 @@ import { type Component, REGION, type Run } from "./api";
 import { sentence } from "./format";
 import { PARTS, partOf } from "./layers";
 import { publisher, type Publisher } from "./sources";
+import { Tortoise } from "./Tortoise";
 import { usePassport } from "./usePassport";
 
 type Use = Publisher & { link: string; licence: string | null; copied: string; tonnes: number; parts: Set<string> };
@@ -34,7 +35,7 @@ export function Method({ run, year }: { run: Run; year: number }) {
       <dialog ref={dialog} aria-labelledby="method" onClick={(e) => e.target === dialog.current && dialog.current!.close()}>
         <div>
           <header><h2 id="method">Sources and method</h2><button type="button" className="round" aria-label="Close" onClick={() => dialog.current!.close()}><X size={18} aria-hidden /></button></header>
-          <p>What the region's {year} figures rest on, by share of their size.</p>
+          <div className="lead"><Tortoise pose="read" /><p>What the region's {year} figures rest on, by share of their size.</p></div>
           <ul className="publishers">
             {uses.map(({ short, name, icon: Icon, link, tonnes, parts }) => (
               <li key={short}>
