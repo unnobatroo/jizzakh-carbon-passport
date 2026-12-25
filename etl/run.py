@@ -14,7 +14,7 @@ from datetime import UTC, datetime
 
 import psycopg
 
-from etl import boundaries, cement, land_cover, siat, snapshots
+from etl import boundaries, cement, greenness, land_cover, siat, snapshots
 from etl.calc_engine import (
     N2O_N_TO_N2O,
     Estimate,
@@ -303,7 +303,10 @@ def _indicators(conn, run_id, t, people, snap, woods, stock, ids) -> None:
         cur.executemany("INSERT INTO unit_indicators VALUES (%s, %s, %s, 'population', 'people', %s, NULL, %s, %s)", [
             [run_id, unit[c], y, s[y] * 1000, snap["population"], "SIAT 246, 1 January; Zomin and Zarbdor before 2018 on today's boundaries"]
             for c, s in population.items() for y in YEARS])
-        cover = land_cover.cover()
+        cover, ndvi = land_cover.cover(), greenness.load()
+        for year in greenness.YEARS:  # the region is the average of its districts, weighted by area
+            seen = [v for (_, y), v in ndvi.items() if y == year]
+            ndvi[siat.REGION, year] = (sum(n * ha for n, ha in seen) / sum(ha for _, ha in seen), sum(ha for _, ha in seen))
         rows = []
         for (code, year), ha in cover.items():
             loss = woods[code][f"loss_{year}"]
@@ -313,11 +316,13 @@ def _indicators(conn, run_id, t, people, snap, woods, stock, ids) -> None:
             rows.append((siat.REGION, year, {k: sum(p[k] for p in parts) for k in parts[0]}))
         cur.executemany(
             "INSERT INTO land_cover_metrics (inventory_run_id, spatial_unit_id, year, tree_ha, grass_ha, wetland_ha, crop_ha, built_ha, "
-            "water_ha, bare_ha, tree_to_non_tree_loss_ha, loss_evidence, biomass_stock_tc, snapshot_id, source_ref) "
-            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'hansen', %s, %s, %s)",
-            [[run_id, unit[c], y, h["tree"], h["grass"], h["wetland"], h["crop"], h["built"], h["water"], h["bare"], h["loss"], h["stock"],
-              ids[land_cover.COVER_FILE], ("Esri yearly map; rangeland is stored as grass and includes shrubs. Loss: Hansen. "
-              "Stock: fixed forest mask x juniper stock, trees outside it not counted")] for c, y, h in rows])
+            "water_ha, bare_ha, ndvi_p90, tree_to_non_tree_loss_ha, loss_evidence, biomass_stock_tc, snapshot_id, source_ref) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'hansen', %s, %s, %s)",
+            [[run_id, unit[c], y, h["tree"], h["grass"], h["wetland"], h["crop"], h["built"], h["water"], h["bare"],
+              ndvi.get((c, y), (None,))[0], h["loss"], h["stock"], ids[land_cover.COVER_FILE],
+              ("Esri yearly map; rangeland is stored as grass and includes shrubs. Loss: Hansen. "
+              "Stock: fixed forest mask x juniper stock, trees outside it not counted. "
+              f"ndvi_p90, from 2019: {greenness.SOURCE}")] for c, y, h in rows])
 
 
 def table(conn: psycopg.Connection, run_id: int, year: int) -> str:
