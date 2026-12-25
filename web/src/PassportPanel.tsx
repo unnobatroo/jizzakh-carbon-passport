@@ -18,9 +18,9 @@ export function PassportPanel({ area, layer, year, plants, names, onSelect }: Pr
     <section className="passport" aria-labelledby="area">
       <header>
         {!isRegion && (
-          <button type="button" className="quiet" onClick={() => onSelect(REGION)}><ArrowLeft size={16} aria-hidden /> Whole region</button>
+          <button type="button" className="quiet" onClick={() => { onSelect(REGION); document.getElementById("area")!.focus(); }}><ArrowLeft size={16} aria-hidden /> Whole region</button>
         )}
-        <h2 id="area">{unit.name_en}</h2>
+        <h2 id="area" tabIndex={-1}>{unit.name_en}</h2>
         <p className="muted">{[unit.name_uz, unit.name_ru].filter(Boolean).join(" · ")}</p>
       </header>
 
@@ -38,6 +38,7 @@ export function PassportPanel({ area, layer, year, plants, names, onSelect }: Pr
         </tbody>
       </table>
       <p className="mix">
+        <span className="muted small">Share of the three amounts (Scope 1, Scope 2, land use) by data tier</span>
         {([1, 2, 3] as const).filter((t) => y.tier_breakdown_pct[t]).map((t) => <span key={t}><Tier tier={t} /> {number(y.tier_breakdown_pct[t]!)}%</span>)}
         <a href="#sources">What the figures rest on</a>
       </p>
@@ -104,6 +105,7 @@ function Sources({ code, year, tiers, names }: { code: string; year: number; tie
   return (
     <div aria-busy={answer.path !== path}>
       <h3 id="sources">Where the figures come from</h3>
+      <p className="muted small">Shares of Scope 1, Scope 2 and land use, each counted by size.</p>
       <div className="tiers">
         {([1, 2, 3] as const).map((t) => <p key={t}><Tier tier={t} /> <span>{TIERS[t]}</span> <b>{number(tiers[t] ?? 0)}%</b></p>)}
       </div>

@@ -47,6 +47,7 @@ type Props = {
 export function MapView({ districts, areas, plants, layer, limits, year, selected, showPlants, names, onSelect }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<maplibregl.Map>(); // set once our layers are in
+  const openPlant = useRef<string>(undefined); // its pop-up survives a change of year
   const select = useRef(onSelect);
   select.current = onSelect;
 
@@ -156,6 +157,7 @@ export function MapView({ districts, areas, plants, layer, limits, year, selecte
   useEffect(() => {
     if (!map || !showPlants) return;
     const assumed = areas.flatMap((a) => a.notes).filter((n) => n.kind === "assumed_output");
+    let clearing = false;
     const markers = plants.map((p) => {
       const y = p.years.find((x) => x.year === year);
       const button = document.createElement("button");
@@ -172,9 +174,25 @@ export function MapView({ districts, areas, plants, layer, limits, year, selecte
       if (y?.cement_t && assumed.some((n) => n.plant === p.name && year >= n.year && year <= n.year_to)) add("em", "Assumed average output, no records found");
       if (y?.cement_t) content.append(Object.assign(document.createElement("span"), { className: `tier t${y.data_tier}`, textContent: `Tier ${y.data_tier}: ${TIERS[y.data_tier].toLowerCase()}` }));
       const popup = new maplibregl.Popup({ offset: 18, className: "tip", closeButton: true }).setDOMContent(content);
-      return new maplibregl.Marker({ element: button }).setLngLat([p.lon, p.lat]).setPopup(popup).addTo(map);
+      const marker = new maplibregl.Marker({ element: button }).setLngLat([p.lon, p.lat]).setPopup(popup).addTo(map);
+      popup.on("close", () => { if (!clearing) openPlant.current = undefined; });
+      popup.on("open", () => {
+        openPlant.current = p.name;
+        popup.getElement()?.addEventListener("keydown", close);
+      });
+      function close(e: KeyboardEvent) {
+        if (e.key !== "Escape") return;
+        popup.remove();
+        button.focus();
+      }
+      if (openPlant.current === p.name) {
+        popup.options.focusAfterOpen = false; // the reader is on the year slider
+        marker.togglePopup();
+      }
+      return marker;
     });
     return () => {
+      clearing = true;
       for (const marker of markers) marker.remove();
     };
   }, [map, plants, areas, names, year, showPlants]);

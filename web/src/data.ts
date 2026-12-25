@@ -18,7 +18,7 @@ export type Year = {
   tier_breakdown_pct: Partial<Record<"1" | "2" | "3", number>>;
 };
 export type Note = {
-  kind: "series_break" | "assumed_output" | "kiln_opened" | "kiln_stopped";
+  kind: "series_break" | "assumed_output" | "estimated_output" | "kiln_opened" | "kiln_stopped";
   year: number;
   year_to: number;
   scopes: Scope[];
@@ -82,6 +82,8 @@ export type Layer = {
   /** Which observations a note must touch to matter for this line. */
   scopes: Scope[];
   colours: string[];
+  /** Set by hand where one district would stretch the scale and hide the rest. */
+  limits?: number[];
   figure: (y: Year) => Figure;
 };
 
@@ -104,12 +106,13 @@ export const LAYERS: Layer[] = [
   { id: "scope2", name: "Scope 2", hint: "From grid electricity used, counted apart", unit: "kt CO₂e", scopes: ["scope_2"], colours: PURPLE, figure: (y) => inKt(y.gross_scope2_tco2e) },
   { id: "land", name: "Land use", hint: "Trees growing or cleared", unit: "kt CO₂e", scopes: ["lulucf"], colours: TEAL_TO_BROWN, figure: (y) => inKt(y.lulucf_net_flux_tco2e) },
   { id: "net", name: "Net balance", hint: "Scope 1 plus land use", unit: "kt CO₂e", scopes: ["scope_1", "lulucf"], colours: TEAL_TO_BROWN, figure: (y) => inKt(y.net_territorial_tco2e) },
-  { id: "person", name: "Scope 1 / person", hint: "Not net, and without Scope 2", unit: "t CO₂e", scopes: ["scope_1"], colours: ORANGE, figure: perPerson },
+  { id: "person", name: "Scope 1 / person", hint: "Not net, and without Scope 2", unit: "t CO₂e", scopes: ["scope_1"], colours: ORANGE, limits: [2, 2.5, 3, 3.5, 10], figure: perPerson },
 ];
 export const isDiverging = (l: Layer) => l.colours === TEAL_TO_BROWN;
 
 /** Class limits from all districts and years together, so a colour means the same in every year. */
 export function classLimits(layer: Layer, areas: Area[]): number[] {
+  if (layer.limits) return layer.limits;
   const size = areas
     .filter((a) => a.unit.code !== REGION)
     .flatMap((a) => a.years.map((y) => Math.abs(layer.figure(y).value ?? 0)))
@@ -189,6 +192,13 @@ export function describe(note: Note, plants: Plant[]): { from: number; to: numbe
         text: `Output of ${note.plant} is an assumed flat average${cement ? `, ${number(cement / 1000)} kt of cement a year` : ""}. No records were found, so do not read the flat line, or the step after it, as a trend.`,
       };
     }
+    case "estimated_output":
+      return {
+        from: note.year - 0.5,
+        to: note.year_to + 0.5,
+        when: `${note.year}–${note.year_to}`,
+        text: `Output of ${note.plant} is estimated from national cement output, back from its ${note.year_to + 1} survey. The yearly changes are not the plant's own record.`,
+      };
     case "kiln_opened":
       return { from: at, to: null, when: `${note.year}`, text: `${note.plant} opens.` };
     case "kiln_stopped":

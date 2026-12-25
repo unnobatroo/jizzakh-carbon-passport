@@ -194,6 +194,7 @@ def test_map_endpoints_agree_with_the_passports(client):
     assert {f["properties"]["code"] for f in outlines} == {u["unit"]["code"] for u in overview["units"]} - {REGION}
     notes = {u["unit"]["code"]: {(n["kind"], n["year"], n["year_to"]) for n in u["notes"]} for u in overview["units"]}
     assert {("assumed_output", 2015, 2020), ("kiln_stopped", 2025, 2025), ("series_break", 2025, 2025)} <= notes[AMMC_DISTRICT] <= notes[REGION]
+    assert {("kiln_opened", 2020, 2020), ("estimated_output", 2020, 2024)} <= notes[HUAXIN_DISTRICT]
     assert notes["1708401"] == {("series_break", 2025, 2025)}  # Jizzakh city has cattle but no kiln
     plants = {p["name"]: p for p in client.get("/api/v1/point-sources").json()}
     assert plants[cement.HUAXIN]["years"][0]["scope1_tco2e"] == 0

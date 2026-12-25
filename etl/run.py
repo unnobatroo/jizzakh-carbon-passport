@@ -336,12 +336,16 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--refresh", action="store_true", help="download every source again first (about a minute)")
     parser.add_argument("--tag", default=f"baseline-{datetime.now(UTC):%Y%m%d-%H%M%S}")
+    parser.add_argument("--if-missing", action="store_true", help="do nothing when a run with this tag exists")
     args = parser.parse_args()
     if args.refresh:
         siat.refresh()
         boundaries.refresh()
         land_cover.refresh()
     with psycopg.connect(os.environ.get("DATABASE_URL", DEFAULT_DATABASE_URL)) as connection:
+        if args.if_missing and connection.execute("SELECT 1 FROM inventory_runs WHERE version_tag = %s", [args.tag]).fetchone():
+            print(f"Run '{args.tag}' is already there")
+            raise SystemExit(0)
         seed(connection)
         new_run = build(connection, args.tag)
         print(f"Run {new_run}, '{args.tag}', unpublished\n")

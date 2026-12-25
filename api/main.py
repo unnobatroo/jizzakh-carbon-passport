@@ -93,7 +93,7 @@ class Passport(Figures):
 
 class SeriesNote(BaseModel):
     """Why a line steps, when the reason is the data or a plant and not a policy."""
-    kind: Literal["series_break", "assumed_output", "kiln_opened", "kiln_stopped"]
+    kind: Literal["series_break", "assumed_output", "estimated_output", "kiln_opened", "kiln_stopped"]
     year: int
     year_to: int
     scopes: list[str]
@@ -169,7 +169,7 @@ def _run(conn: psycopg.Connection, tag: str) -> dict:
 # shortcut: an assumed output is recognised by its evidence text; give observations a flag when a second plant needs one.
 NOTES = """
 WITH obs AS (
-    SELECT u.id AS district_id, u.parent_id, o.year, o.scope, o.subsector, o.mass_t, o.is_series_break, o.source_ref, s.name AS plant,
+    SELECT u.id AS district_id, u.parent_id, o.year, o.scope, o.subsector, o.mass_t, o.is_series_break, o.series_method, o.source_ref, s.name AS plant,
            lag(o.mass_t) OVER (PARTITION BY o.point_source_id, o.scope, o.subsector ORDER BY o.year) AS before
     FROM activity_observations o
     LEFT JOIN point_source_districts p USING (point_source_id) LEFT JOIN point_sources s ON s.id = o.point_source_id
@@ -178,13 +178,16 @@ WITH obs AS (
 ), kinds AS (
     SELECT 'series_break' AS kind, * FROM obs WHERE is_series_break
     UNION ALL SELECT 'assumed_output', * FROM obs WHERE plant IS NOT NULL AND source_ref LIKE '%%Mean of 2021-2023%%'
+    UNION ALL SELECT 'estimated_output', * FROM obs WHERE plant IS NOT NULL AND series_method = 'spliced_surrogate' AND mass_t > 0
     UNION ALL SELECT 'kiln_opened', * FROM obs WHERE subsector = 'cement_process' AND before = 0 AND mass_t > 0
     UNION ALL SELECT 'kiln_stopped', * FROM obs WHERE subsector = 'cement_process' AND before > 0 AND mass_t = 0
 )
-SELECT unit_id, kind, min(year) AS year, max(year) AS year_to, array_agg(DISTINCT scope) AS scopes,
+SELECT unit_id, kind, min(year) AS year, max(year) AS year_to,
+       -- A kiln that opens or stops moves the plant's electricity too.
+       CASE WHEN kind LIKE 'kiln%%' THEN ARRAY['scope_1', 'scope_2'] ELSE array_agg(DISTINCT scope) END AS scopes,
        array_agg(DISTINCT subsector) AS subsectors, plant
 FROM kinds CROSS JOIN LATERAL (VALUES (district_id), (parent_id)) m (unit_id)
-GROUP BY unit_id, kind, plant, CASE WHEN kind = 'assumed_output' THEN 0 ELSE year END ORDER BY 1, 3
+GROUP BY unit_id, kind, plant, CASE WHEN kind LIKE '%%_output' THEN 0 ELSE year END ORDER BY 1, 3
 """
 
 
