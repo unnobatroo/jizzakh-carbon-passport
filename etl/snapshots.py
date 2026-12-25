@@ -1,0 +1,58 @@
+"""Dated copies of every source file, kept in `data/snapshots/` so that a run can be repeated offline.
+
+`index.json` records where each file came from, when, and its checksum. A file that no longer matches its checksum
+stops the run. Refreshing is deliberate: `python -m etl.run --refresh`.
+"""
+
+import hashlib
+import json
+import urllib.request
+from datetime import UTC, datetime
+from pathlib import Path
+
+import psycopg
+
+ROOT = Path(__file__).parents[1]
+FOLDER = ROOT / "data/snapshots"
+
+
+def _index(folder: Path) -> dict[str, dict]:
+    path = folder / "index.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def save(name: str, url: str, licence: str, data: bytes, folder: Path = FOLDER) -> None:
+    """Store a file. Unchanged content keeps its first date."""
+    index, digest = _index(folder), hashlib.sha256(data).hexdigest()
+    if index.get(name, {}).get("sha256") == digest:
+        return
+    (folder / name).write_bytes(data)
+    index[name] = {"url": url, "licence": licence, "retrieved_at": datetime.now(UTC).isoformat(timespec="seconds"),
+                   "sha256": digest}
+    (folder / "index.json").write_text(json.dumps(dict(sorted(index.items())), indent=1), encoding="utf-8")
+
+
+def download(name: str, url: str, licence: str, folder: Path = FOLDER) -> None:
+    with urllib.request.urlopen(url, timeout=120) as response:
+        save(name, url, licence, response.read(), folder)
+
+
+def read(name: str, folder: Path = FOLDER) -> bytes:
+    data = (folder / name).read_bytes()
+    if hashlib.sha256(data).hexdigest() != _index(folder)[name]["sha256"]:
+        raise ValueError(f"{name} differs from its recorded checksum")
+    return data
+
+
+def register(conn: psycopg.Connection, folder: Path = FOLDER) -> dict[str, int]:
+    """Check every stored file and return its source_snapshots id."""
+    ids = {}
+    for name, row in _index(folder).items():
+        read(name, folder)
+        key = [name, row["sha256"]]
+        conn.execute(
+            "INSERT INTO source_snapshots (source_key, url, retrieved_at, sha256, licence, storage_path) "
+            "VALUES (%s, %s, %s, %s, %s, %s) ON CONFLICT DO NOTHING",
+            [name, row["url"], row["retrieved_at"], row["sha256"], row["licence"], f"data/snapshots/{name}"])
+        ids[name] = conn.execute("SELECT id FROM source_snapshots WHERE source_key = %s AND sha256 = %s", key).fetchone()[0]
+    return ids

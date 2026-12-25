@@ -4,10 +4,13 @@
 >
 > 1. Annual satellite maps never book tree loss. Only Hansen, field, cadastre or image-interpretation evidence does.
 > 2. District Scope 1 = area sources + its point sources. Region = sum of districts.
-> 3. Plants belong to their registered district, not their map position.
+> 3. A plant's emissions belong to the district where its stack stands. `reporting_district_id` records that district by hand until a cadastre polygon contains the stack. The registered office is `legal_district_id` and never moves emissions.
 > 4. AMMC Jizzakh Cement is in Forish, not Zafarobod, until the Center confirms.
 > 5. District livestock is allocated from the regional total and labelled so.
 > 6. `sink_offset_pct` is now `removals_share_of_gross_pct`.
+> 7. Resolution 234 sets up environmental review. It has no recurring facility GHG form, so build no parser for one. Facility data stays generic until the Center names the bylaw or template under Law O'RQ-1073.
+> 8. `uncertainty_pct` is split into `uncertainty_low_pct` and `uncertainty_high_pct`, plus `allocation_uncertainty_pct` for the error of sharing a regional total.
+> 9. The AMMC-built plant only ground clinker in 2025, so it has no kiln CO2 that year. The 496.9 kt once attributed to it belongs to "Jizzakh Cement MCJ", whose site is unknown.
 
 ## 1. Mission & Product Scope
 Build an open-source, auditable subnational greenhouse gas (GHG) inventory framework, spatial database, ETL pipeline, API, and multi-layer map UI for **Jizzakh Region, Uzbekistan** (13 Admin-2 units: Jizzakh city + 12 districts: Arnasoy, Bakhmal, Dustlik, Forish, Gallaorol, Mirzachul, Pakhtakor, Sharof Rashidov, Yangiobod, Zafarobod, Zarbdor, Zomin), with sub-district resolution via an Uber H3 hexagonal grid.

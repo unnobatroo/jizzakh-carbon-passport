@@ -6,9 +6,9 @@ import pytest
 from etl.seed import load_factors, seed
 
 SQUARE = "ST_Multi(ST_MakeEnvelope(67.5, 40.2, 67.6, 40.3, 4326))"
-KILNS = {  # CERR/UNDP cement baseline 2026, Table 4.2, tonnes CO2 in 2025: process, fuel, electricity
+KILNS = {  # Test amounts, tonnes CO2: process, fuel, electricity
     "Huaxin Cement Jizzakh": (792_900, 629_700, 90_300),
-    "Jizzakh Cement (AMMC-built)": (280_200, 216_700, 29_500),
+    "Jizzakh Cement Plant (AMMC-built)": (280_200, 216_700, 29_500),
 }
 
 
@@ -23,12 +23,16 @@ def new_run(conn, tag="test", ar="AR5"):
 
 
 def observe(conn, run, mass, *, district=None, plant=None, scope="scope_1", sector="stationary_energy",
-            subsector="buildings", gas="CO2", year=2025, month=None, u=10, tier=1, missing=None):
+            subsector="buildings", gas="CO2", year=2025, month=None, u=10, tier=1, missing=None, share=None, co2e=None):
+    low, high = u if isinstance(u, tuple) else (u, u)
     conn.execute(
         "INSERT INTO activity_observations (inventory_run_id, spatial_unit_id, point_source_id, year, month, gpc_sector, "
-        "subsector, scope, gas, mass_t, missing_reason, data_tier, series_method, uncertainty_pct, source_ref) VALUES "
-        "(%s, %s, (SELECT id FROM point_sources WHERE name = %s), %s, %s, %s, %s, %s, %s, %s, %s, %s, 'measured', %s, 'test')",
-        [run, district and unit(conn, district), plant, year, month, sector, subsector, scope, gas, mass, missing, tier, u])
+        "subsector, scope, gas, mass_t, emissions_tco2e, co2e_gwp_ar_version, missing_reason, data_tier, series_method, "
+        "uncertainty_low_pct, uncertainty_high_pct, allocation_uncertainty_pct, allocation_method, source_ref) VALUES "
+        "(%s, %s, (SELECT id FROM point_sources WHERE name = %s), %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'measured', "
+        "%s, %s, %s, %s, 'test')",
+        [run, district and unit(conn, district), plant, year, month, sector, subsector, scope, gas, mass, co2e and co2e[0],
+         co2e and co2e[1], missing, tier, low, high, share, share and "test"])
 
 
 def add_kilns(conn, run):
@@ -114,7 +118,7 @@ def test_net_uncertainty_and_tiers(conn):
     observe(conn, run, -300, district="1708218", scope="lulucf", sector="afolu", subsector="forest", u=50)
     p = passport(conn, run, "1708218")
     assert p["net_territorial_tco2e"] == pytest.approx(1200)
-    assert p["scope1_uncertainty_tco2e"] == pytest.approx(hypot(100, 100))
+    assert p["scope1_high_tco2e"] == pytest.approx(1500 + hypot(100, 100))
     assert p["uncertainty_high_tco2e"] == pytest.approx(1200 + hypot(100, 100, 150))
     assert p["removals_share_of_gross_pct"] == pytest.approx(20)
     assert p["tier_breakdown_json"] == {"1": 44.4, "2": 55.6}
@@ -124,7 +128,38 @@ def test_same_subsector_adds_linearly_across_districts(conn):
     run = new_run(conn)
     observe(conn, run, 100, district="1708218", u=10)
     observe(conn, run, 100, district="1708225", u=10)
-    assert passport(conn, run, "1708")["scope1_uncertainty_tco2e"] == pytest.approx(20)
+    assert passport(conn, run, "1708")["scope1_high_tco2e"] == pytest.approx(220)
+
+
+def test_net_range_is_in_tonnes_even_when_net_is_near_zero(conn):
+    run = new_run(conn)
+    observe(conn, run, 1000, district="1708218", u=10)
+    observe(conn, run, -999, district="1708218", scope="lulucf", sector="afolu", subsector="forest", u=50)
+    p = passport(conn, run, "1708218")
+    assert p["net_territorial_tco2e"] == pytest.approx(1)
+    assert p["uncertainty_high_tco2e"] - 1 == pytest.approx(hypot(100, 499.5))
+    assert 1 - p["uncertainty_low_tco2e"] == pytest.approx(hypot(100, 499.5))
+
+
+def test_skewed_ranges_never_go_below_zero(conn):
+    run = new_run(conn)
+    observe(conn, run, 100, district="1708218", sector="afolu", subsector="soils", gas="N2O", u=(70, 200), share=90)
+    p = passport(conn, run, "1708218")
+    assert p["scope1_low_tco2e"] == 0
+    assert p["scope1_high_tco2e"] == pytest.approx(26_500 * (1 + hypot(2, 0.9)))
+    with refused(conn, "only_land_use_removes"):
+        observe(conn, run, 100, district="1708218", u=(165, 165))
+    with refused(conn, "uncertainty_low_pct"):
+        conn.execute("INSERT INTO emission_factors (sector, activity_type, value, unit, uncertainty_low_pct, uncertainty_high_pct, "
+                     "is_placeholder_default, source_ref, valid_from) VALUES ('x', 'x', 1, 'x', 103, 103, true, 'x', 2000)")
+
+
+def test_sharing_error_cancels_in_the_region(conn):
+    run = new_run(conn)
+    observe(conn, run, 100, district="1708218", u=10, share=40)
+    observe(conn, run, 300, district="1708225", u=10, share=40)
+    assert passport(conn, run, "1708218")["scope1_high_tco2e"] == pytest.approx(100 + hypot(10, 40))
+    assert passport(conn, run, "1708")["scope1_high_tco2e"] == pytest.approx(440)
 
 
 def test_missing_stays_missing(conn):
@@ -135,18 +170,18 @@ def test_missing_stays_missing(conn):
     p = passport(conn, run, "1708218")
     assert p["lulucf_net_flux_tco2e"] is None and p["net_territorial_tco2e"] is None
     assert p["exclusions_json"][0]["reason"] == "no local growth rate"
-    with refused(conn, "missing_is_not_zero"):
+    with refused(conn, "one_value_or_a_reason"):
         observe(conn, run, None, district="1708218", subsector="other")
 
 
 def test_per_person_and_per_area(conn):
     run = new_run(conn)
     observe(conn, run, 50_000, district="1708225")
-    conn.execute("INSERT INTO unit_indicators VALUES (%s, %s, 2025, 'population', 50000, NULL, NULL, 'SIAT')",
+    conn.execute("INSERT INTO unit_indicators VALUES (%s, %s, 2025, 'population', 'people', 50000, NULL, NULL, 'SIAT')",
                  [run, unit(conn, "1708225")])
     conn.execute("INSERT INTO land_cover_metrics (inventory_run_id, spatial_unit_id, year, tree_ha, shrub_ha, grass_ha, "
-                 "crop_ha, built_ha, water_ha, bare_ha, biomass_stock_tc, source_ref) "
-                 "VALUES (%s, %s, 2025, 10, 0, 0, 50, 20, 0, 20, 630, 'test')", [run, unit(conn, "1708225")])
+                 "crop_ha, built_ha, water_ha, bare_ha, wetland_ha, biomass_stock_tc, source_ref) "
+                 "VALUES (%s, %s, 2025, 10, NULL, 0, 45, 20, 0, 20, 5, 630, 'test')", [run, unit(conn, "1708225")])
     conn.execute(f"INSERT INTO spatial_unit_versions (spatial_unit_id, boundary_set, valid_from, geom, official_area_ha) "
                  f"VALUES (%s, 'test', '2018-01-01', {SQUARE}, 52000)", [unit(conn, "1708225")])
     p = passport(conn, run, "1708225")
@@ -161,6 +196,50 @@ def test_warming_potentials_follow_the_run(conn):
         run = new_run(conn, ar, ar)
         observe(conn, run, 1, district="1708218", gas="CH4", sector="afolu", subsector="livestock")
         assert passport(conn, run, "1708218")["gross_scope1_tco2e"] == pytest.approx(expected)
+        # Tonnes of gas stay the only stored figure: nothing can drift from mass x potential.
+        assert conn.execute("SELECT mass_t, emissions_tco2e FROM activity_observations WHERE inventory_run_id = %s",
+                            [run]).fetchone() == (1, None)
+
+
+def test_co2e_is_accepted_only_from_sources_without_gas_masses(conn):
+    run = new_run(conn)
+    road = {"district": "1708218", "sector": "transportation", "subsector": "road"}
+    with refused(conn, "co2e_only_without_mass"):
+        observe(conn, run, 5, co2e=(5, "AR5"), gas="CO2e", **road)
+    with refused(conn, "co2e_only_without_mass"):
+        observe(conn, run, None, co2e=(5, "AR5"), gas="CH4", **road)
+    with refused(conn, "load the gases separately"):
+        observe(conn, run, None, co2e=(5, "AR6"), gas="CO2e", **road)
+    observe(conn, run, None, co2e=(500, "AR5"), gas="CO2e", **road)
+    assert passport(conn, run, "1708218")["gross_scope1_tco2e"] == 500
+    with refused(conn, "a CO2e total and separate gases"):
+        observe(conn, run, 5, gas="CO2", **road)
+
+
+# --- where a plant counts
+
+
+def test_emissions_follow_the_stack_not_the_office(conn):
+    """The recorded district holds until a cadastre polygon contains the stack. The legal address never counts."""
+    run = new_run(conn)
+    observe(conn, run, 100, plant="Huaxin Cement Jizzakh")
+    conn.execute("UPDATE point_sources SET legal_district_id = %s WHERE name = 'Huaxin Cement Jizzakh'", [unit(conn, "1708401")])
+    assert passport(conn, run, "1708225")["gross_scope1_tco2e"] == 100
+    around = "ST_Multi(ST_MakeEnvelope(67.65, 40.25, 67.75, 40.35, 4326))"
+    add = ("INSERT INTO spatial_unit_versions (spatial_unit_id, boundary_set, is_cadastral, valid_from, geom) "
+           f"VALUES (%s, %s, %s, '2015-01-01', {around})")
+    conn.execute(add, [unit(conn, "1708235"), "osm", False])
+    assert passport(conn, run, "1708225")["gross_scope1_tco2e"] == 100
+    conn.execute(add, [unit(conn, "1708235"), "cadastre", True])
+    assert passport(conn, run, "1708225") is None
+    assert passport(conn, run, "1708235")["gross_scope1_tco2e"] == 100
+
+
+def test_names_and_codes_of_other_sources_are_linked(conn):
+    assert conn.execute("SELECT count(*), count(name_ru) FROM spatial_units WHERE unit_type = 'district'").fetchone() == (13, 13)
+    assert conn.execute("SELECT count(*) FROM admin_crosswalk").fetchone()[0] == 26
+    code = "SELECT u.code FROM admin_crosswalk c JOIN spatial_units u ON u.id = spatial_unit_id WHERE external_id = 'UZB.4.10_1'"
+    assert conn.execute(code).fetchone()[0] == "1708225"
 
 
 # --- double counting and history
