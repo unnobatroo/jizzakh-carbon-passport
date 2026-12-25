@@ -31,6 +31,13 @@ uv run discovery/sanity_check.py --odiac          # Zafarobod against Zomin, liv
 
 `etl.run --refresh` downloads every source again first. Set `DATABASE_URL` to use another server.
 
+Google Earth Engine is optional, and only the check below uses it. Sign in once, put `GEE_PROJECT_ID=your-project-id` in `.env`, then:
+
+```sh
+uv run --group gee earthengine authenticate --auth_mode=localhost
+uv run --env-file .env --group gee python -m discovery.gee_check    # about nine minutes
+```
+
 `GET /api/v1/passports/1708225?year=2025&run=latest` gives a passport and `/api/v1/passports/1708225/timeseries` all its years. `1708` is the region.
 
 ## Rules the database enforces

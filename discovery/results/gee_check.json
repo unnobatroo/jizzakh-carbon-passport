@@ -1,0 +1,205 @@
+{
+ "hansen_ha": {
+  "canopy_over_30pct_2000": 14472.6,
+  "fixed_forest": 10948.1,
+  "loss_2001_2025": 71.7
+ },
+ "dynamic_world_ha": {
+  "2016": {
+   "forest_seen_as_shrub": 903.0,
+   "forest_seen_as_tree": 9994.5,
+   "gain_to_next": 841.8,
+   "grass": 4087.0,
+   "loss_to_next": 3797.9,
+   "loss_to_next_in_forest": 597.2,
+   "mapped": 261045.2,
+   "shrub": 65513.6,
+   "tree": 21120.4
+  },
+  "2017": {
+   "forest_seen_as_shrub": 1403.0,
+   "forest_seen_as_tree": 9463.6,
+   "gain_to_next": 690.8,
+   "grass": 809.2,
+   "loss_to_next": 3505.4,
+   "loss_to_next_in_forest": 632.1,
+   "mapped": 260797.8,
+   "shrub": 52653.1,
+   "tree": 18072.6
+  },
+  "2018": {
+   "forest_seen_as_shrub": 1866.3,
+   "forest_seen_as_tree": 9049.7,
+   "gain_to_next": 8642.3,
+   "grass": 1204.6,
+   "loss_to_next": 101.5,
+   "loss_to_next_in_forest": 5.8,
+   "mapped": 261234.6,
+   "shrub": 45665.9,
+   "tree": 15362.6
+  },
+  "2019": {
+   "forest_seen_as_shrub": 652.2,
+   "forest_seen_as_tree": 10273.1,
+   "gain_to_next": 811.9,
+   "grass": 2257.5,
+   "loss_to_next": 2388.8,
+   "loss_to_next_in_forest": 177.2,
+   "mapped": 261234.6,
+   "shrub": 64371.1,
+   "tree": 23903.4
+  },
+  "2020": {
+   "forest_seen_as_shrub": 729.7,
+   "forest_seen_as_tree": 10196.5,
+   "gain_to_next": 165.0,
+   "grass": 2147.4,
+   "loss_to_next": 5575.6,
+   "loss_to_next_in_forest": 795.2,
+   "mapped": 261234.6,
+   "shrub": 65724.2,
+   "tree": 22326.6
+  },
+  "2021": {
+   "forest_seen_as_shrub": 1500.4,
+   "forest_seen_as_tree": 9418.2,
+   "gain_to_next": 3348.1,
+   "grass": 1083.0,
+   "loss_to_next": 371.4,
+   "loss_to_next_in_forest": 57.0,
+   "mapped": 261234.6,
+   "shrub": 48787.9,
+   "tree": 16916.0
+  },
+  "2022": {
+   "forest_seen_as_shrub": 1046.6,
+   "forest_seen_as_tree": 9875.2,
+   "gain_to_next": 1267.2,
+   "grass": 1350.6,
+   "loss_to_next": 1427.9,
+   "loss_to_next_in_forest": 286.0,
+   "mapped": 261234.6,
+   "shrub": 54587.8,
+   "tree": 19892.7
+  },
+  "2023": {
+   "forest_seen_as_shrub": 1242.6,
+   "forest_seen_as_tree": 9684.6,
+   "gain_to_next": 4747.3,
+   "grass": 640.9,
+   "loss_to_next": 308.7,
+   "loss_to_next_in_forest": 13.6,
+   "mapped": 261234.6,
+   "shrub": 48673.4,
+   "tree": 19732.1
+  },
+  "2024": {
+   "forest_seen_as_shrub": 562.7,
+   "forest_seen_as_tree": 10359.6,
+   "gain_to_next": 520.5,
+   "grass": 2712.6,
+   "loss_to_next": 3448.6,
+   "loss_to_next_in_forest": 512.8,
+   "mapped": 261234.6,
+   "shrub": 49915.7,
+   "tree": 24170.8
+  },
+  "2025": {
+   "forest_seen_as_shrub": 1067.9,
+   "forest_seen_as_tree": 9862.7,
+   "grass": 467.5,
+   "mapped": 261234.6,
+   "shrub": 49450.3,
+   "tree": 21242.7
+  }
+ },
+ "ndvi_p90_top_of_atmosphere": {
+  "2016": {
+   "clear_views": 32.059,
+   "district": 0.368,
+   "forest": 0.507
+  },
+  "2017": {
+   "clear_views": 38.936,
+   "district": 0.323,
+   "forest": 0.442
+  },
+  "2018": {
+   "clear_views": 77.33,
+   "district": 0.312,
+   "forest": 0.448
+  },
+  "2019": {
+   "clear_views": 78.357,
+   "district": 0.474,
+   "forest": 0.495
+  },
+  "2020": {
+   "clear_views": 78.348,
+   "district": 0.393,
+   "forest": 0.501
+  },
+  "2021": {
+   "clear_views": 83.995,
+   "district": 0.31,
+   "forest": 0.449
+  },
+  "2022": {
+   "clear_views": 82.658,
+   "district": 0.373,
+   "forest": 0.468
+  },
+  "2023": {
+   "clear_views": 85.201,
+   "district": 0.404,
+   "forest": 0.452
+  },
+  "2024": {
+   "clear_views": 74.714,
+   "district": 0.382,
+   "forest": 0.502
+  },
+  "2025": {
+   "clear_views": 110.64,
+   "district": 0.396,
+   "forest": 0.447
+  }
+ },
+ "ndvi_p90_surface_reflectance": {
+  "2019": {
+   "clear_views": 78.272,
+   "district": 0.574,
+   "forest": 0.658
+  },
+  "2020": {
+   "clear_views": 78.301,
+   "district": 0.48,
+   "forest": 0.666
+  },
+  "2021": {
+   "clear_views": 83.9,
+   "district": 0.387,
+   "forest": 0.613
+  },
+  "2022": {
+   "clear_views": 82.632,
+   "district": 0.477,
+   "forest": 0.63
+  },
+  "2023": {
+   "clear_views": 85.163,
+   "district": 0.497,
+   "forest": 0.599
+  },
+  "2024": {
+   "clear_views": 74.687,
+   "district": 0.475,
+   "forest": 0.659
+  },
+  "2025": {
+   "clear_views": 110.138,
+   "district": 0.491,
+   "forest": 0.61
+  }
+ }
+}
