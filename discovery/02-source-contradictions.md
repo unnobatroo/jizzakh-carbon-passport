@@ -54,8 +54,8 @@ A possible explanation for the first two rows: official statistics give Zafarobo
 
 | Question | Source A | Source B | Rule |
 |---|---|---|---|
-| Warming potentials | 2024 inventory: AR4 (methane 25, N2O 298) | First transparency report: AR5. Climate TRACE: AR6 | Store tonnes of each gas; convert with AR5 (28, 265) at the end |
-| Clinker factor | CERR's default: 0.5273 | CERR's plant range: 0.5154–0.5463 | Plant value where known, otherwise the default |
+| Warming potentials | Inventory 1990–2021: AR4 (methane 25, N2O 298) | Inventory 1990–2022: AR5. Climate TRACE: AR6 | Store tonnes of each gas; convert with AR5 (28, 265) at the end |
+| Clinker factor | National inventory: 0.5096 | CERR's plant range: 0.5154–0.5463, default 0.5273 | Plant value where known, otherwise the national one with a 7% range |
 | Zomin tree area | WorldCover: 13,403 ha (2020), 19,473 ha (2021) | Esri: 8,323 and 4,253 ha. Hansen, canopy above 30% in 2000: 14,437 ha | No annual map is a forest inventory. See the plan |
 | Zomin tree loss | Esri, 2020 to 2021: 4,126 ha | Hansen, 2001–2025: 71 ha | Hansen for loss |
 | Forest area | State forest fund, region: 275,200 ha (2023) | Mapped tree cover is a small fraction of that | Legal forest land is not tree cover |

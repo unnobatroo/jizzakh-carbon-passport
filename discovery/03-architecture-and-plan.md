@@ -41,13 +41,13 @@ Three limits on that rule:
 - **Annual crops:** zero net CO2, always. Fertiliser N2O is counted under agriculture.
 - **Mountain forest:** hold a fixed tree mask (Hansen canopy and WorldCover 2021 agreeing). Book loss only where Hansen reports it. Growth applies only to that mask, at a rate from the national inventory.
 - **Orchards:** use official fruit area, which grew from 13,964 ha in 2015 to 23,829 ha in 2024 across the region. New orchards gain 2.1 tC/ha a year (IPCC default, ±75%). Cleared orchards lose their accumulated stock.
-- **Saxaul and shrubland:** reported as area, with flux listed as excluded until there is a local growth rate.
+- **Saxaul and shrubland:** the national inventory gives growth rates (0.22 and 0.40 tC/ha a year). Flux stays excluded until there is a reliable map of where they grow.
 - **Soil carbon:** listed as excluded.
 - **Check:** interpret about 200 sample points per district on high-resolution images. Without that step, land-use numbers should be shown as indicative.
 
 A two-year persistence filter helps but does not rescue the annual maps. It still leaves 1,266 ha of false loss in Zomin for 2020–2021.
 
-**Growth rate for juniper: not found.** The national inventory is the first place to look. Until then the forest figure would be a flagged IPCC placeholder.
+**Growth rate for juniper: 0.15 tC/ha a year**, from the national inventory for 1990–2022, Table 6.10. The combined range there is ±91%.
 
 ## Below the district
 
@@ -126,6 +126,6 @@ Times are my own working time and rough. This discovery pass took about 20 minut
 1. Registered district of both kilns, and who supplies their gas.
 2. Cadastre polygons for the 13 districts, Jizzakh city first.
 3. The annual grid emission factor.
-4. Forest growth and stock figures used in the national inventory, juniper above all.
+4. Standing carbon per hectare of juniper. The inventory gives two figures that disagree: 100 t of dry matter (p. 187) and 29 m³ of wood (p. 182).
 5. District livestock numbers from the January 2026 agricultural census.
 6. Whether Resolution 234 requires facility emissions figures, and in what format.
