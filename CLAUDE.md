@@ -173,3 +173,15 @@ Before writing the full codebase:
 3. Implement and test the **IPCC Overlap Splicing + Surrogate Backcasting + LULUCF Transition calculation module** (`/etl/calc_engine.py`) with a full `pytest` suite proving all 4 scientific invariants.
 
 Pause after Step 3 so I can review the schema and math before we wire up the live HDX, Climate TRACE, SIAT, and Planetary Computer ingestors.
+
+---
+
+## Open-Source UI & Visual Assets
+- Use only permissive open-source UI components, design elements, charts, fonts, and map assets (MIT, ISC, Apache-2.0, BSD, CC0, SIL OFL). No proprietary SDKs, paid icon packs, Mapbox API-key basemaps, or GPL/AGPL UI kits.
+- Preferred open-source defaults (only add what native HTML/CSS cannot cover cleanly):
+  - **UI primitives:** Native HTML/CSS first (`<dialog>`, Popover API, `<details>`), or headless MIT primitives (Radix / Base UI / shadcn) only for complex controls.
+  - **UI & map icons:** Vector SVGs only: `lucide` (ISC) for interface icons, `maki` (CC0) or minimal inline SVGs for MapLibre map symbols.
+  - **Basemaps:** `OpenFreeMap` or `Protomaps` (BSD-3 code, CC0 styles, ODbL OSM attribution; zero API-key lock-in).
+  - **Charts:** `Apache ECharts` (Apache-2.0) or `Observable Plot` (ISC) for time series with uncertainty bands.
+  - **Fonts:** Open-source OFL fonts (self-hosted via `@fontsource/*`, e.g., Schibsted Grotesk, rather than hard-requiring external font CDNs).
+- **Custom visual assets (Nano Banana Pro workflow):** Do not generate UI icons or fake data charts as raster images. Whenever the UI genuinely benefits from a custom raster asset (e.g., editorial header visual, empty-state illustration, district report cover, or thematic diagram), do not hardcode crude placeholder SVGs or stock URLs. Instead, pause and write a clean asset brief for me to generate in Nano Banana Pro specifying: target file path (e.g., `web/public/assets/...`), exact aspect ratio and pixel dimensions, light/dark background hex codes, palette hexes, visual style, composition, and what to leave empty (no baked-in text unless requested). I will generate the assets and drop them into the repo.
