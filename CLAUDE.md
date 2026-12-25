@@ -1,5 +1,14 @@
 # Project Specification: Jizzakh Region Carbon Emissions Passport Platform
 
+> **Approved changes, 25 December 2026.** These override the text below. Reasons are in [discovery/03-architecture-and-plan.md](discovery/03-architecture-and-plan.md).
+>
+> 1. Annual satellite maps never book tree loss. Only Hansen, field, cadastre or image-interpretation evidence does.
+> 2. District Scope 1 = area sources + its point sources. Region = sum of districts.
+> 3. Plants belong to their registered district, not their map position.
+> 4. AMMC Jizzakh Cement is in Forish, not Zafarobod, until the Center confirms.
+> 5. District livestock is allocated from the regional total and labelled so.
+> 6. `sink_offset_pct` is now `removals_share_of_gross_pct`.
+
 ## 1. Mission & Product Scope
 Build an open-source, auditable subnational greenhouse gas (GHG) inventory framework, spatial database, ETL pipeline, API, and multi-layer map UI for **Jizzakh Region, Uzbekistan** (13 Admin-2 units: Jizzakh city + 12 districts: Arnasoy, Bakhmal, Dustlik, Forish, Gallaorol, Mirzachul, Pakhtakor, Sharof Rashidov, Yangiobod, Zafarobod, Zarbdor, Zomin), with sub-district resolution via an Uber H3 hexagonal grid.
 

@@ -55,9 +55,11 @@ A [plant survey](https://www.undp.org/sites/g/files/zskgke326/files/2026-09/ghg_
 
 ### National inventory reports
 
-The [2024 inventory](https://unfccc.int/sites/default/files/resource/NIR%20Uzb_eng_26_06_2024%20%D1%84%D0%B8%D0%BD%D0%B0%D0%BB.pdf) gives national gas factors: 33.99 TJ per million m³ and 15.3 tC/TJ (Table 3.2.1.3). These two no longer need a placeholder.
+The [2024 inventory in English](https://unfccc.int/sites/default/files/resource/NIR%20Uzb_eng_26_06_2024%20%D1%84%D0%B8%D0%BD%D0%B0%D0%BB.pdf) covers 1990–2021. Table 3.2.1.3 (p. 36) gives a nationally approved heat content for natural gas, 33.99 TJ per million m³, and uses the IPCC default carbon content, 15.3 tC/TJ. The heat content no longer needs a placeholder.
 
-I could reach only the opening part of the newer [1990–2023 inventory](https://unfccc.int/sites/default/files/resource/Eng_NID%201990-2023%20Final.pdf), because the UN site blocks automated downloads. Its forest, livestock and clinker factors are still unread.
+The newest one found, [1990–2022 in Russian](https://unfccc.int/sites/default/files/resource/NIR_BTR_kadastrGHG_Uzbekistan_0.pdf), uses AR5 warming potentials: methane 28, N2O 265 (Table 1.7, p. 31). Only its first 36 pages could be read, because the UN site blocks downloads. Its cement, livestock and forest factors are still unread.
+
+**Correction, 25 December 2026:** an earlier version of this report cited a "1990–2023 inventory" as Uzbekistan's. That file is the Kyrgyz Republic's. No number was taken from it.
 
 ### Resolution 234
 

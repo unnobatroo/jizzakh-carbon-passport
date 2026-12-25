@@ -1,0 +1,20 @@
+sector,activity_type,gas,value,unit,uncertainty_pct,is_placeholder_default,source_ref,notes,valid_from
+stationary_energy,natural_gas_heat_content,,33.99,TJ/mln_m3,,false,"Uzbekistan inventory 1990-2021 (January 2024), Table 3.2.1.3, p. 36","Nationally approved, State Committee on Statistics Resolution 11 of 4 April 2020",1990
+stationary_energy,natural_gas,CO2,56.1,t/TJ,,true,"IPCC default 15.3 tC/TJ x 44/12, as used in Uzbekistan inventory 1990-2021, Table 3.2.1.3, p. 36",placeholder_ipcc_default,1990
+stationary_energy,natural_gas_buildings,CH4_fossil,0.005,t/TJ,,true,"IPCC 2006 Vol. 2 Table 2.5, read through the UK emission factor review (Defra, cat07/1501271257)","placeholder_ipcc_default; primary table not read, uncertainty not stated in the review",1990
+stationary_energy,natural_gas_buildings,N2O,0.0001,t/TJ,,true,"IPCC 2006 Vol. 2 Table 2.5, read through the UK emission factor review (Defra, cat07/1501271257)","placeholder_ipcc_default; primary table not read, uncertainty not stated in the review",1990
+stationary_energy,natural_gas_industry,CH4_fossil,0.001,t/TJ,,true,"IPCC 2006 Vol. 2 Table 2.3, read through the UK emission factor review (Defra, cat07/1501271257)","placeholder_ipcc_default; primary table not read, uncertainty not stated in the review",1990
+stationary_energy,natural_gas_industry,N2O,0.0001,t/TJ,,true,"IPCC 2006 Vol. 2 Table 2.3, read through the UK emission factor review (Defra, cat07/1501271257)","placeholder_ipcc_default; primary table not read, uncertainty not stated in the review",1990
+stationary_energy,grid_electricity,CO2,0.569,t/MWh,15,true,"CERR for UNDP, cement baseline (2026), credited there to the IEA's 2024 edition","Not an IPCC value. Equals the UN baseline of 2013, so possibly outdated. Range is CERR's upper bound for Scope 2. Replace with the Center's annual factor",1990
+ippu,clinker,CO2,0.5273,t/t_clinker,7,true,"CERR for UNDP, cement baseline (2026), default factor","CERR's plant values run 0.5154-0.5463. Range is CERR's upper bound for process emissions",1990
+afolu,enteric_dairy_cattle,CH4,0.068,t/head/yr,50,true,"IPCC 2006 Vol. 4 Ch. 10 Table 10.11, Asia","placeholder_ipcc_default; the Eastern Europe row gives 0.099. Range borrowed from Table 10.10, Table 10.11 states none in the text read",1990
+afolu,enteric_other_cattle,CH4,0.047,t/head/yr,50,true,"IPCC 2006 Vol. 4 Ch. 10 Table 10.11, Asia","placeholder_ipcc_default; the Eastern Europe row gives 0.058. Range borrowed from Table 10.10, Table 10.11 states none in the text read",1990
+afolu,enteric_sheep,CH4,0.005,t/head/yr,50,true,"IPCC 2006 Vol. 4 Ch. 10 Table 10.10, developing countries","placeholder_ipcc_default; stated range 30-50%",1990
+afolu,enteric_goats,CH4,0.005,t/head/yr,50,true,"IPCC 2006 Vol. 4 Ch. 10 Table 10.10, developing countries","placeholder_ipcc_default; stated range 30-50%",1990
+afolu,enteric_horses,CH4,0.018,t/head/yr,50,true,"IPCC 2006 Vol. 4 Ch. 10 Table 10.10, developing countries","placeholder_ipcc_default; stated range 30-50%",1990
+afolu,managed_soils_direct,N2O,0.005,t_N2O-N/t_N,120,true,"IPCC 2019 Refinement Vol. 4 Ch. 11 Table 11.1, dry climates","placeholder_ipcc_default; range 0.000-0.011. Multiply by 44/28 for N2O. Irrigated fields may behave like the wet-climate row (0.016)",1990
+lulucf,orchard_growth,,2.1,tC/ha/yr,75,true,"IPCC 2006 Vol. 4 Ch. 5 Table 5.1, temperate perennial crops",placeholder_ipcc_default,1990
+lulucf,orchard_mature_stock,,63,tC/ha,75,true,"IPCC 2006 Vol. 4 Ch. 5 Table 5.1, temperate perennial crops",placeholder_ipcc_default,1990
+lulucf,forest_growth_above_ground,,3.0,t_dm/ha/yr,100,true,"IPCC Good Practice Guidance for LULUCF (2003) Table 3A.1.5, temperate coniferous","placeholder_ipcc_default; range 0.5-6.0. Probably too high for dry juniper, so a local rate is needed before this is published",1990
+lulucf,forest_root_to_shoot,,0.46,t/t,91,true,"IPCC Good Practice Guidance for LULUCF (2003) Table 3A.1.8, conifers under 50 t/ha","placeholder_ipcc_default; range is 2 standard deviations (0.21)",1990
+lulucf,biomass_carbon_fraction,,0.47,tC/t_dm,,true,"IPCC 2006 Vol. 4 Ch. 4 Table 4.3, default",placeholder_ipcc_default,1990

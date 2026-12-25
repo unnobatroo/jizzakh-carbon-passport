@@ -1,0 +1,9 @@
+gwp_ar_version,gas,gwp100,source_ref
+AR5,CO2,1,"Uzbekistan inventory 1990-2022, Table 1.7, p. 31"
+AR5,CH4,28,"Uzbekistan inventory 1990-2022, Table 1.7, p. 31"
+AR5,CH4_fossil,28,"Uzbekistan inventory 1990-2022, Table 1.7, p. 31 (one methane value for all sources)"
+AR5,N2O,265,"Uzbekistan inventory 1990-2022, Table 1.7, p. 31"
+AR6,CO2,1,"GHG Protocol, Global Warming Potential Values, August 2024"
+AR6,CH4,27.0,"GHG Protocol, Global Warming Potential Values, August 2024 (non-fossil)"
+AR6,CH4_fossil,29.8,"GHG Protocol, Global Warming Potential Values, August 2024 (fossil)"
+AR6,N2O,273,"GHG Protocol, Global Warming Potential Values, August 2024"

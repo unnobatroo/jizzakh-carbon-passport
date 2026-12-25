@@ -1,0 +1,12 @@
+# The database only. The API, tiles and map join in phase 3.
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: jcp
+      POSTGRES_PASSWORD: jcp
+      POSTGRES_DB: jcp
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: ["db:/var/lib/postgresql/data"]
+volumes:
+  db:
