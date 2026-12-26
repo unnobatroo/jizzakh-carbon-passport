@@ -1,0 +1,24 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["fra1"],
+  "services": {
+    "api": {
+      "root": ".",
+      "framework": "fastapi",
+      "entrypoint": "api.main:app",
+      "buildCommand": "if [ -n \"$OWNER_DATABASE_URL\" ]; then DATABASE_URL=$OWNER_DATABASE_URL uv run --no-dev sh db/prepare.sh; fi",
+      "functions": {
+        "api/main.py": { "maxDuration": 60, "excludeFiles": "{.claude/**,discovery/**,tests/**,web/public/**,web/node_modules/**,web/dist/**}" }
+      }
+    },
+    "web": {
+      "root": "web",
+      "framework": "vite",
+      "headers": [{ "source": "/tiles/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] }]
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": { "service": "api" } },
+    { "source": "/(.*)", "destination": { "service": "web" } }
+  ]
+}

@@ -78,7 +78,6 @@ function Page({ run, areas, districts, plants }: Inventory) {
       <main>
         <div className="map">
           <DistrictMap {...{ districts, areas, plants, metric, year }} selected={code} onSelect={(next) => onArea(next === code ? REGION : next)} />
-          <p className="shown" aria-live="polite"><i style={{ background: metric.colour }} />{metric.title}, {year}</p>
         </div>
         <Story {...{ areas, area, plants, year, onArea, onYear, perPerson }} onPerPerson={setPerPerson} onPart={(part, isOpen) => setOpenPart((was) => (isOpen ? part : was === part ? "" : was))} />
       </main>

@@ -34,6 +34,7 @@ It reconstructs district history from open data, books cement plants as separate
 - Steps in a series caused by data or by a plant are marked, so nobody reads them as policy.
 - All runs so far are unpublished drafts, and the page must say so.
 - District values other than cement are shares of regional totals.
+- Anyone can repeat the calculation from the Excel workbook the page offers.
 
 ## Brand Commitments
 

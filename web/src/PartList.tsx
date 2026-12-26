@@ -9,19 +9,20 @@ type Props = { parts: Slice[]; components: Component[]; year: number; onToggle?:
 /** Parts of one figure, the largest first. Each opens to its calculations. */
 export function PartList({ parts, components, year, onToggle }: Props) {
   const whole = parts.reduce((sum, p) => sum + Math.abs(p.tco2e), 0);
-  const largest = Math.abs(parts[0]?.tco2e ?? 1);
   return parts.map(({ scope, part, tco2e }) => {
-    const { name, about, icon: Icon, colour } = PARTS[part]!;
+    const { name, about, icon: Icon, colour, isLight } = PARTS[part]!;
     return (
       <details key={part} className="part" name={scope} onToggle={(e) => onToggle?.(part, e.currentTarget.open)}>
         <summary>
-          <span className="badge" style={{ background: colour }}><Icon size={18} aria-hidden /></span>
+          <span className={isLight ? "badge light" : "badge"} style={{ background: colour }}><Icon size={18} aria-hidden /></span>
           <span className="name">{name}<small>{scope === "scope_2" && part === "cement" ? "мельницы и печи заводов" : about}</small></span>
           <span className="amount"><b>{mass(Math.abs(tco2e))}</b><small>{percent(Math.abs(tco2e) / whole)}</small></span>
           <ChevronDown size={18} aria-hidden className="chevron" />
-          <span className="bar"><i style={{ width: `${(100 * Math.abs(tco2e)) / largest}%`, background: colour }} /></span>
+          <span className="bar"><i style={{ width: `${(100 * Math.abs(tco2e)) / whole}%`, background: colour }} /></span>
         </summary>
-        {components.filter((c) => c.scope === scope && partOf(c) === part && c.tco2e !== 0).map((c) => <Formula key={c.subsector} component={c} year={year} />)}
+        <div className="formulas">
+          {components.filter((c) => c.scope === scope && partOf(c) === part && c.tco2e !== 0).map((c, i) => <Formula key={c.subsector} component={c} year={year} group={`${scope} ${part}`} isOpen={i === 0} />)}
+        </div>
       </details>
     );
   });

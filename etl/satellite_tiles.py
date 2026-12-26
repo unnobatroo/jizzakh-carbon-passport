@@ -29,7 +29,7 @@ SEASON = "2025-05-01/2025-06-05"  # mountains and fields still green
 DAYS = ["2025-05-13", "2025-05-15", "2025-05-16", "2025-05-22", "2025-06-02"]  # chosen by eye: clear, and their colours match
 TILES = Path(__file__).parents[1] / "web" / "public" / "tiles"
 BOX = (65.9, 38.85, 69.6, 41.65)  # DistrictMap.tsx keeps the view inside it
-SIZE, ZOOMS = 1024, range(6, 11)  # zoom 10 in 1024 px tiles is 29 m a pixel: sharp for one district on a high-density screen
+SIZE, ZOOMS = 2048, range(6, 11)  # zoom 10 in 2048 px tiles is 15 m a pixel, close to the satellite's own 10 m
 EDGE = 20037508.342789244  # half the width of the web Mercator square, in metres
 
 
@@ -65,7 +65,7 @@ def address(scene: dict) -> str:
 def read(scene: dict, shape: tuple[int, int], transform) -> tuple[tuple[slice, slice], np.ndarray] | None:
     """One scene and its place in the picture. None when the archive lacks it."""
     try:
-        with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR"), rasterio.open(address(scene), overview_level=0) as source:
+        with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR"), rasterio.open(address(scene)) as source:
             window = window_from_bounds(*transform_bounds(source.crs, 3857, *source.bounds), transform).round_offsets().round_lengths()
             rows = slice(max(0, window.row_off), min(shape[0], window.row_off + window.height))
             columns = slice(max(0, window.col_off), min(shape[1], window.col_off + window.width))
@@ -107,7 +107,7 @@ def quieten_surroundings(picture: Image.Image, transform) -> Image.Image:
     """Everything outside the region goes soft and dark, so the eye stays on the region."""
     outlines = [transform_geom(4326, 3857, shape) for shape in boundaries.polygons().values()]
     inside = Image.fromarray(rasterize([(o, 255) for o in outlines], (picture.height, picture.width), transform=transform, dtype="uint8"))
-    small = picture.resize((picture.width // 8, picture.height // 8), Image.Resampling.BOX).filter(ImageFilter.GaussianBlur(3))
+    small = picture.resize((picture.width // 16, picture.height // 16), Image.Resampling.BOX).filter(ImageFilter.GaussianBlur(3))
     grey = small.convert("L").convert("RGB")
     around = Image.blend(Image.blend(small, grey, 0.35), Image.new("RGB", small.size, "#21201c"), 0.5).resize(picture.size, Image.Resampling.BICUBIC)
     return Image.composite(picture, around, inside)

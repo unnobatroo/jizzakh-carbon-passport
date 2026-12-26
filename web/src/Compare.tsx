@@ -13,7 +13,7 @@ export function Compare({ areas, metric, year, selected, onSelect }: Props) {
         <li key={unit.code}>
           <button type="button" aria-pressed={unit.code === selected} onClick={() => onSelect(unit.code)}>
             <span>{shortName(unit)}</span>
-            <span className="bar"><i style={{ width: `${(100 * value) / rows[0]!.value}%` }} /></span>
+            <span className="bar"><i style={{ width: `${(100 * value) / rows[0]!.value}%`, background: metric.colour }} /></span>
             <b>{metric.label(value)}</b>
           </button>
         </li>

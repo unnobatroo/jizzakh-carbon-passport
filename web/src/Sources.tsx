@@ -20,10 +20,10 @@ export function Sources({ passport }: { passport: Passport }) {
               <a href={url} target="_blank" rel="noreferrer">{title} <ExternalLink size={15} aria-label="откроется в новой вкладке" /></a>
               <p><Icon size={16} aria-hidden /> {about}</p>
               <small>{by}{copied && `. Копия от ${day(copied)}`}</small>
-              {parts.length > 0 && <ul className="chips" aria-label="Где использован">{parts.map((p) => <li key={p}><i style={{ background: PARTS[p]!.colour }} />{PARTS[p]!.name}</li>)}</ul>}
               {cites.length > 0 && (
                 <details>
                   <summary>Что взяли: {cites.length} <ChevronDown size={16} aria-hidden className="chevron" /></summary>
+                  {parts.length > 0 && <ul className="chips" aria-label="Где использован">{parts.map((p) => <li key={p}><i style={{ background: PARTS[p]!.colour }} />{PARTS[p]!.name}</li>)}</ul>}
                   <Places cites={cites} />
                 </details>
               )}

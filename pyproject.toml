@@ -10,6 +10,7 @@ dependencies = [
     "rasterio>=1.4",
     "sqlalchemy>=2.0",
     "uvicorn>=0.30",
+    "xlsxwriter>=3.3.7",
 ]
 
 [dependency-groups]

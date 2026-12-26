@@ -1,9 +1,9 @@
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Download } from "lucide-react";
 import type { ReactNode } from "react";
 import { type Area, type AreaYear, type Figure, type Passport, type Plant, REGION } from "./api";
 import { Compare, ranked } from "./Compare";
 import { areaName, change, mass, number, percent } from "./format";
-import { PER_PERSON, TOTAL } from "./metrics";
+import { EMITTED, PER_PERSON, TOTAL, TREES } from "./metrics";
 import { biggestFirst, PARTS } from "./parts";
 import { PartList } from "./PartList";
 import { Sources } from "./Sources";
@@ -64,8 +64,8 @@ export function Story({ areas, area, plants, year, perPerson, onArea, onYear, on
       <section id="trees">
         <h2>Деревья забрали {mass(removed)}, это {percent(removed / emitted)} выбросов</h2>
         <div className="balance" role="img" aria-label={`Выбросы ${mass(emitted)}, поглощение ${mass(removed)}`}>
-          <i style={{ width: "100%", background: "var(--sand-12)" }} /><span>{mass(emitted)} выброшено</span>
-          <i style={{ width: `${(100 * removed) / emitted}%`, background: "var(--jade-9)" }} /><span>{mass(removed)} поглощено</span>
+          <i style={{ width: "100%", background: EMITTED }} /><span>{mass(emitted)} выброшено</span>
+          <i style={{ width: `${(100 * removed) / emitted}%`, background: TREES.colour }} /><span>{mass(removed)} поглощено</span>
         </div>
         <p>Чистый баланс: <b>{mass(net)}</b>. {between(now.net_territorial_tco2e)}</p>
         <p>Хлопок, пшеница и люцерна в счёт не идут. Всё, что они взяли за сезон, возвращается в воздух после уборки.</p>
@@ -87,6 +87,12 @@ export function Story({ areas, area, plants, year, perPerson, onArea, onYear, on
       </section>
 
       <Trust passport={passport} now={now} />
+
+      <section id="check">
+        <h2>Проверьте расчёт сами</h2>
+        <p>В книге Excel есть все районы, годы и газы. Каждый итог там — формула, рядом стоит число из паспорта. Поменяйте любое исходное число, и всё пересчитается.</p>
+        <a className="button" href="/api/v1/workbook.xlsx" download><Download size={18} aria-hidden /> Скачать расчёт, Excel, 0,5 МБ</a>
+      </section>
 
       <section id="sources" tabIndex={-1}>
         <div className="lead"><Tortoise pose="read" /><div><h2>Источники</h2><p>Номера те же, что рядом с цифрами. Процент показывает, какая часть прямых выбросов посчитана по этому источнику.</p></div></div>

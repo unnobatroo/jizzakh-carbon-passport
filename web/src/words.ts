@@ -1,31 +1,12 @@
 /** Russian wording for the codes and English notes that the API stores. */
 import type { Note, Plant } from "./api";
 import { whole } from "./format";
+import names from "./names.json";
 
-const ANIMALS: Record<string, string> = { dairy_cattle: "Коровы", other_cattle: "Остальной крупный скот", sheep: "Овцы и козы", horses: "Лошади" };
-const PROCESSES = { enteric: "пищеварение", manure_on_soils: "навоз на полях", manure: "хранение навоза" };
-
-const NAMES: Record<string, string> = {
-  natural_gas: "Природный газ",
-  gas_distribution_leaks: "Утечки из газовых сетей",
-  lpg: "Газ в баллонах",
-  road: "Автомобили",
-  fertiliser: "Азотные удобрения",
-  household_landfill: "Бытовые свалки",
-  household_wastewater: "Бытовые стоки",
-  forest: "Арчовый лес",
-  orchards: "Сады",
-  annual_cropland: "Однолетние посевы",
-  grid_electricity: "Электроэнергия из сети",
-  cement_process: "CO₂ из известняка",
-  cement_fuel: "Топливо для печи",
-  cement_electricity: "Электроэнергия цементных заводов",
-};
-/** enteric_dairy_cattle becomes «Коровы: пищеварение». */
-export function componentName(subsector: string): string {
-  const [, process, animal] = subsector.match(/^(enteric|manure_on_soils|manure)_(.+)$/) ?? [];
-  return process && animal ? `${ANIMALS[animal]}: ${PROCESSES[process as keyof typeof PROCESSES]}` : (NAMES[subsector] ?? subsector);
-}
+/** The workbook uses the same names. */
+export const componentName = (subsector: string): string => names.components[subsector as keyof typeof names.components] ?? subsector;
+export const stepName = (step: string): string => names.steps[step as keyof typeof names.steps] ?? step;
+export const unitName = (unit: string): string => names.units[unit as keyof typeof names.units] ?? unit;
 
 /** What is counted, in the case that follows a number. */
 export function inputName(subsector: string, unit: string): string {
@@ -34,29 +15,14 @@ export function inputName(subsector: string, unit: string): string {
   return names[unit] ?? unit;
 }
 
-/** «61 кг CH₄ на корову» from 0.061 t/head/yr. */
-export function factorUnit(subsector: string, unit: string, gas: string): string {
+/** What a factor is for: «на корову» from t/head/yr. */
+export function perUnit(subsector: string, unit: string): string {
   const per: Record<string, string> = { "t/TJ": "ТДж", "t/mln_m3": "млн м³", "t/MWh": "МВт·ч" };
   const animal = subsector.endsWith("dairy_cattle") ? "корову" : subsector.endsWith("sheep") ? "овцу или козу" : subsector.endsWith("horses") ? "лошадь" : "голову";
-  return `${gasName(gas)} на ${per[unit] ?? animal}`;
+  return `на ${per[unit] ?? animal}`;
 }
 const GASES: Record<string, string> = { CH4: "CH₄", CH4_fossil: "CH₄", CO2: "CO₂", N2O: "N₂O", CO2e: "CO₂-экв." };
 export const gasName = (gas: string) => GASES[gas] ?? gas;
-
-/** For figures that one multiplication does not give. */
-export function stepsOf(subsector: string, year: number): string {
-  if (subsector.startsWith("cement")) return year === 2025 ? "Завод сам сообщил эту цифру в опросе." : "Выпуск цемента × показатели завода из опроса 2025 года.";
-  if (subsector.startsWith("manure_on_soils")) return "Азот в навозе за год × доля, которая уходит в воздух как N₂O.";
-  const steps: Record<string, string> = {
-    orchards: "Каждая посадка считается по возрасту: 2,1 т углерода с гектара в год, пока не накопится 63 т. Углерод × 44/12 = CO₂.",
-    forest: "0,146 т углерода с гектара в год минус потери леса. Углерод × 44/12 = CO₂.",
-    road: "Выбросы транспорта всей страны × доля области в легковых машинах.",
-    household_landfill: "Выбросы свалок страны на одного жителя × число жителей.",
-    household_wastewater: "Выбросы стоков страны на одного жителя × число жителей.",
-    fertiliser: "Азот удобрений по стране × доля области в орошаемых посевах × доля, которая уходит в воздух как N₂O.",
-  };
-  return steps[subsector] ?? "";
-}
 
 /** How a regional total is shared between districts, by the API's `shared_by`. */
 export function sharedBy(rule: string): string {

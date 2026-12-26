@@ -3,13 +3,19 @@ import type { Unit } from "./api";
 const round = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 });
 const tenths = new Intl.NumberFormat("ru-RU", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const significant = new Intl.NumberFormat("ru-RU", { maximumSignificantDigits: 3 });
+const fourDigits = new Intl.NumberFormat("ru-RU", { maximumSignificantDigits: 4 });
 const minus = (s: string) => s.replace("-", "−");
 
 /** Whole from 100 up, one decimal below. */
 export const number = (v: number) => minus((Math.abs(v) >= 100 ? round : tenths).format(v));
 /** For factors, which can be very small. */
 export const precise = (v: number) => minus(significant.format(v));
+/** For the working of a figure: enough digits to multiply it out. */
+export const exact = (v: number) => (Math.abs(v) >= 1000 ? whole(v) : minus(fourDigits.format(v)));
 export const whole = (v: number) => minus(round.format(v));
+
+/** Four digits at every size, so that a reader can multiply it out. */
+export const exactPercent = (share: number) => `${fourDigits.format(100 * share)}%`;
 
 /** Tonnes in the unit a person would say. */
 export function mass(tonnes: number): string {
