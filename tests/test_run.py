@@ -71,7 +71,7 @@ def test_every_unit_has_every_year_and_the_region_is_the_sum(run):
         assert districts == pytest.approx(region)
         assert lowest > 0
         assert in_order
-        assert exclusions >= 15
+        assert exclusions >= 14
 
 
 def test_regional_gas_is_counted_once(run):
@@ -135,8 +135,8 @@ def test_regional_totals_match_a_calculation_with_units(run):
 def test_rows_can_be_recomputed_from_their_activity(run):
     conn, run_id = run
     without = conn.execute("SELECT DISTINCT subsector FROM activity_observations WHERE inventory_run_id = %s AND missing_reason IS NULL "
-                           "AND num_nonnulls(activity_value, activity_unit) < 2", [run_id]).fetchall()
-    assert without == [("annual_cropland",)]  # zero on any area, as its source_ref says
+                           "AND num_nonnulls(activity_value, activity_unit) < 2 ORDER BY 1", [run_id]).fetchall()
+    assert without == [("annual_cropland",), ("solar_power",)]  # both zero by nature, as their source_ref says
     checked, wrong = conn.execute(
         "SELECT count(*), count(*) FILTER (WHERE abs(o.mass_t - o.activity_value * f.value) > 1e-9 * o.mass_t) "
         "FROM activity_observations o JOIN emission_factors f ON f.id = o.emission_factor_id WHERE o.inventory_run_id = %s "
@@ -154,6 +154,34 @@ def test_kiln_is_zero_before_it_opened_and_the_grinding_plant_has_no_kiln_co2(ru
     assert kilns[cement.HUAXIN, 2025, "cement_process"] == 792_900
     assert kilns[cement.AMMC, 2025, "cement_process"] == kilns[cement.AMMC, 2025, "cement_fuel"] == 0
     assert kilns[cement.AMMC, 2015, "cement_process"] > 0  # its kiln ran from 2014 to mid-2024
+
+
+def test_jizzax_sement_starts_in_2024_and_the_range_covers_both_ways_to_scale_it(run):
+    conn, run_id = run
+    rows = {(y, s): (m, m * (1 - low / 100), m * (1 + high / 100)) for y, s, m, low, high in conn.execute(
+        "SELECT year, o.subsector, mass_t, uncertainty_low_pct, uncertainty_high_pct FROM activity_observations o JOIN point_sources p "
+        "ON p.id = point_source_id WHERE inventory_run_id = %s AND name = %s AND scope = 'scope_1'", [run_id, cement.JIZZAX])}
+    kiln = ("cement_process", "cement_fuel")
+    assert all(rows[y, s][0] == 0 for y in range(2015, 2024) for s in kiln)
+    assert sum(rows[2025, s][0] for s in kiln) == pytest.approx(496_900)
+    assert sum(rows[2024, s][0] for s in kiln) == pytest.approx(496_900 * 12 / 49, rel=1e-3)
+    assert sum(rows[2024, s][2] for s in kiln) > 496_900 * 5 / 12  # five months of twelve
+
+
+def test_each_year_uses_its_own_grid_factor_and_plant_power_stays_inside_the_region(run):
+    conn, run_id = run
+    region = siat.load("electricity").region
+    totals = dict(conn.execute("SELECT year, sum(mass_t) FROM activity_observations WHERE inventory_run_id = %s AND scope = 'scope_2' GROUP BY 1", [run_id]))
+    for year, factor in ((2019, 0.569), (2023, 0.569), (2024, 0.494), (2025, 0.456)):
+        assert totals[year] == pytest.approx(region[year] * 1000 * factor)
+
+
+def test_sites_stand_in_the_district_they_are_listed_under(run):
+    conn, _ = run
+    wrong = conn.execute(
+        "SELECT p.name FROM point_sources p JOIN spatial_unit_versions v ON v.spatial_unit_id = p.reporting_district_id "
+        "WHERE assignment_basis = 'map_position' AND NOT ST_Covers(v.geom, p.geom)").fetchall()
+    assert wrong == []
 
 
 def test_greenness_is_stored_from_2019_and_changes_no_total(run, monkeypatch):
@@ -199,7 +227,7 @@ def test_api_passport_adds_up_and_names_what_is_missing(client):
         assert p["run"]["is_published"] is False
         [road] = [c["tco2e"] for c in p["components"] if c["subsector"] == "road"]
         assert p["possible_overlaps"][0]["up_to_tco2e"] == pytest.approx(0.5258 * road)
-        assert "cement_jizzakh_cement_mcj" in {e["subsector"] for e in p["exclusions"]}
+        assert "lime_glass_bricks" in {e["subsector"] for e in p["exclusions"]}
 
 
 def test_api_shows_a_calculation_that_gives_the_figure(client):
@@ -224,7 +252,10 @@ def test_parts_of_the_rings_add_up_and_greenness_stays_out(client):
     for unit in client.get("/api/v1/passports").json()["units"]:
         for y in unit["years"]:
             for scope, figure in (("scope_1", "gross_scope1_tco2e"), ("scope_2", "gross_scope2_tco2e"), ("lulucf", "lulucf_net_flux_tco2e")):
-                assert sum(p["tco2e"] for p in y["parts"] if p["scope"] == scope) == pytest.approx(y[figure]["value"], abs=1e-6)
+                parts, f = [p for p in y["parts"] if p["scope"] == scope], y[figure]
+                assert sum(p["tco2e"] for p in parts) == pytest.approx(f["value"], abs=1e-6)
+                for side in ("low", "high"):  # parts are independent, so their half-widths add in quadrature to the figure's
+                    assert sum((p[side] - p["tco2e"]) ** 2 for p in parts) ** 0.5 == pytest.approx(abs(f[side] - f["value"]), abs=1e-6)
             assert (y["ndvi_p90"] is None) == (y["year"] < 2019)
 
 
@@ -248,3 +279,10 @@ def test_map_endpoints_agree_with_the_passports(client):
     plants = {p["name"]: p for p in client.get("/api/v1/point-sources").json()}
     assert plants[cement.HUAXIN]["years"][0]["scope1_tco2e"] == 0
     assert plants[cement.HUAXIN]["years"][-1]["scope1_tco2e"] == pytest.approx(1_422_600)
+    assert ("kiln_opened", 2024, 2024) in notes[AMMC_DISTRICT]
+    assert [y["year"] for y in plants[cement.DAL]["years"]] == [2025]
+    for p in plants.values():  # no figure means a reason and no years, never a zero; solar is a real zero
+        assert (p["missing_reason"] is None) == bool(p["years"]) == (p["kind"] in ("cement", "solar")), p["name"]
+        if p["kind"] == "solar":
+            assert all(y["scope1_tco2e"] == y["scope2_tco2e"] == 0 for y in p["years"])
+    assert {y["year"]: y["t_per_mwh"] for y in overview["grid_factor"]} == dict.fromkeys(range(2015, 2024), 0.569) | {2024: 0.494, 2025: 0.456}

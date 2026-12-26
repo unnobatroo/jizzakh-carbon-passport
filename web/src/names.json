@@ -25,7 +25,8 @@
     "grid_electricity": "Электричество из сети",
     "cement_process": "Известняк",
     "cement_fuel": "Топливо печи",
-    "cement_electricity": "Электричество цементных заводов"
+    "cement_electricity": "Электричество цементных заводов",
+    "solar_power": "Солнечная электростанция"
   },
   "steps": {
     "gas_released": "Отпуск газа",
@@ -66,6 +67,7 @@
     "share_of_year": "Доля года в работе",
     "surveyed_cement_process": "CO₂ известняка по опросу",
     "surveyed_cement_fuel": "CO₂ топлива по опросу",
+    "survey_grid_factor": "CO₂ сети в опросе",
     "surveyed_cement_electricity": "CO₂ электричества по опросу",
     "clinker_ratio": "Клинкер в цементе",
     "process_per_clinker": "CO₂ на тонну клинкера",

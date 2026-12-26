@@ -294,7 +294,7 @@ def test_publishing_freezes_the_run(conn):
 def test_a_national_factor_replaces_a_placeholder_without_code_changes(conn):
     assert load_factors(conn, 2025)["grid_electricity", "CO2"]["is_placeholder_default"]
     conn.execute("INSERT INTO emission_factors (sector, activity_type, gas, value, unit, is_placeholder_default, source_ref, "
-                 "valid_from, version) VALUES ('stationary_energy', 'grid_electricity', 'CO2', 0.5, 't/MWh', false, 'test', 2024, 2)")
+                 "valid_from, version) VALUES ('stationary_energy', 'grid_electricity', 'CO2', 0.5, 't/MWh', false, 'test', 2024, 3)")
     assert load_factors(conn, 2025)["grid_electricity", "CO2"]["value"] == 0.5
     assert load_factors(conn, 2023)["grid_electricity", "CO2"]["value"] == 0.569
 

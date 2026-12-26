@@ -116,7 +116,8 @@ export function DistrictMap({ districts, areas, plants, metric, year, selected, 
         );
       })}
       {plants.map((plant) => {
-        const now = plant.years.find((y) => y.year === year)!;
+        const now = plant.years.find((y) => y.year === year);
+        if (plant.kind !== "cement" || !now) return null;
         return (
           <Marker key={plant.name} longitude={plant.lon} latitude={plant.lat} anchor="bottom" style={{ zIndex: plant.name === pinned ? 3 : 1 }}>
             <Info about={plantName(plant.name)} className={`plant${now.scope1_tco2e > 0 ? "" : " idle"}${plant.name === pinned ? " pinned" : ""}`} trigger={<><Factory size={14} aria-hidden />{(!isRegion || pinned === plant.name) && <span>{plantName(plant.name)}</span>}</>}>

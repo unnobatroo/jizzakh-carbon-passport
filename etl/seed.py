@@ -19,20 +19,6 @@ NAMES = {
     "1708235": "Forish", "1708237": "Yangiobod", "1708401": "Jizzakh city",
 }
 
-GEM = "Global Energy Monitor wiki (start year, exact position)"
-CLIMATE_TRACE = "Climate TRACE v5.14.0 (asset id)"
-PLANTS = [
-    # name, physical district, basis, lon, lat, legal name, taxpayer number, activity code, start year, external ids, source.
-    # Both are Category 1 (Resolution 234, Annex 1, item 41) and both have their office in Zafarobod.
-    # Boundary maps disagree about Huaxin (Zafarobod or Forish). Its own impact assessment gives the site as Zafarobod.
-    ("Huaxin Cement Jizzakh", "1708225", "site_address", 67.690016, 40.305860, "Huaxin Cement Jizzakh LLC", None, None, 2020,
-     {"climate_trace": 42547279}, f"{GEM}; {CLIMATE_TRACE}; district from its impact assessment"),
-    # Its office is in Zafarobod, as the specification says, but its position is in Forish on every boundary set tested.
-    # The Center has yet to confirm.
-    ("Jizzakh Cement Plant (AMMC-built)", "1708235", "map_position", 67.594571, 40.350577, "JIZZAKH CEMENT PLANT LLC", "309789522",
-     "23510", 2014, {"climate_trace": 42547314}, f"{GEM}; {CLIMATE_TRACE}; legal details: orginfo.uz"),
-]
-
 
 def _read(path: str) -> list[dict]:
     with open(ROOT / path, encoding="utf-8", newline="") as f:
@@ -74,14 +60,15 @@ def seed(conn: psycopg.Connection) -> None:
             conn.execute(
                 "INSERT INTO admin_crosswalk SELECT id, %s, %s, %s FROM spatial_units WHERE unit_type = 'district' AND code = %s "
                 "ON CONFLICT DO NOTHING", [scheme, external_id, remark, row["soato"]])
-    for name, district, basis, lon, lat, legal, stir, ifut, start, ids, source in PLANTS:
+    # `kind` says what a site is. Sites without a figure carry the reason in every run: see SITES in etl/run.py.
+    for row in _read("db/seeds/point_sources.csv"):
         conn.execute(
             "INSERT INTO point_sources (name, sector, subsector, reporting_district_id, assignment_basis, geom, legal_name, stir, ifut, "
-            "legal_district_id, eia_category, commissioning_year, external_ids, source_ref) SELECT %s, 'ippu', 'cement', id, %s, "
-            "ST_SetSRID(ST_MakePoint(%s, %s), 4326), %s, %s, %s, (SELECT id FROM spatial_units WHERE code = '1708225'), 1, %s, %s, %s "
-            "FROM spatial_units "
-            "WHERE unit_type = 'district' AND code = %s ON CONFLICT DO NOTHING",
-            [name, basis, lon, lat, legal, stir, ifut, start, json.dumps(ids), source, district])
+            "legal_district_id, eia_category, commissioning_year, external_ids, source_ref) SELECT %(name)s, %(sector)s, %(kind)s, id, "
+            "%(basis)s, ST_SetSRID(ST_MakePoint(%(lon)s, %(lat)s), 4326), %(legal_name)s, %(stir)s, %(ifut)s, "
+            "(SELECT id FROM spatial_units WHERE unit_type = 'district' AND code = %(legal_district)s), %(eia_category)s, "
+            "%(commissioning_year)s, coalesce(%(external_ids)s::jsonb, '{}'), %(source_ref)s FROM spatial_units "
+            "WHERE unit_type = 'district' AND code = %(district)s ON CONFLICT DO NOTHING", row)
 
 
 def load_factors(conn: psycopg.Connection, year: int) -> dict[tuple[str, str | None], dict]:

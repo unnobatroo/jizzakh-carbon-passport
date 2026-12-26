@@ -88,7 +88,7 @@ def build(conn: psycopg.Connection, run: dict) -> bytes:
     rows = cur.execute(ROWS, {"id": run["id"], "ar": run["gwp_ar_version"]}).fetchall()
     years, codes = sorted({r["year"] for r in rows}), sorted({r["code"] for r in rows})
     area = {r["code"]: r["area"] for r in rows}
-    factors = load_factors(conn, years[-1])
+    factors = {year: load_factors(conn, year) for year in years}
 
     out = io.BytesIO()
     book = xlsxwriter.Workbook(out, {"in_memory": True})
@@ -109,7 +109,7 @@ def build(conn: psycopg.Connection, run: dict) -> bytes:
     steps = sheet("Шаги", Показатель=38, Газ=12, Год=7, Где=26, Для_чего=22, Действие=12, Что=46, Число=18, Единица=18, Год_числа=10, Источник=70, Результат=20)
     shares = sheet("Доли", Год=7, Район=24, **{"Жители,_тыс.": 14, "Жильё_с_газом,_%": 14, "Посевы,_га": 14, "Сады,_га": 14, "Молоко,_тыс._т": 14,
                    "Скот_на_мясо,_тыс._т": 14, "Жители_с_газом": 14, "Жители_без_газа": 14}, **{f"Доля_{title}": 14 for title in SHARE_TITLES.values()})
-    rates = sheet("Коэффициенты", Код=32, Газ=16, Число=14, Единица=18, Стандартное_значение_МГЭИК=16, Источник=110)
+    rates = sheet("Коэффициенты", Код=32, Газ=16, Число=14, Единица=18, С_года=8, Стандартное_значение_МГЭИК=16, Источник=110)
     files = sheet("Источники", Файл=28, Ссылка=80, Лицензия=60, Загружен=22, **{"SHA-256": 68})
 
     # ---------------------------------------------------------------- the shares of districts
@@ -132,11 +132,11 @@ def build(conn: psycopg.Connection, run: dict) -> bytes:
 
     # ---------------------------------------------------------------- factors and warming potentials
     rate_at = {}
-    for (activity, gas), f in factors.items():
-        rate_at[f["id"]] = (rates.ref(rates.add(activity, GASES.get(gas, ""), float(f["value"]), f["unit"], "да" if f["is_placeholder_default"] else "", f["source_ref"]), 2), f["value"])
+    for (activity, gas), f in sorted({f["id"]: (key, f) for of_year in factors.values() for key, f in of_year.items()}.values(), key=lambda x: x[1]["id"]):
+        rate_at[f["id"]] = (rates.ref(rates.add(activity, GASES.get(gas, ""), float(f["value"]), f["unit"], f["valid_from"], "да" if f["is_placeholder_default"] else "", f["source_ref"]), 2), f["value"])
     warming_at = {}
     for g in cur.execute("SELECT gas, gwp100 FROM gwp_values WHERE gwp_ar_version = %s ORDER BY gas", [run["gwp_ar_version"]]).fetchall():
-        warming_at[g["gas"]] = (rates.ref(rates.add("Потенциал глобального потепления, 100 лет", GASES[g["gas"]], float(g["gwp100"]), "раз сильнее CO₂", "", f"МГЭИК, {run['gwp_ar_version']}"), 2), g["gwp100"])
+        warming_at[g["gas"]] = (rates.ref(rates.add("Потенциал глобального потепления, 100 лет", GASES[g["gas"]], float(g["gwp100"]), "раз сильнее CO₂", None, "", f"МГЭИК, {run['gwp_ar_version']}"), 2), g["gwp100"])
 
     # ---------------------------------------------------------------- the steps, once for every total
     step_at = {}
@@ -159,7 +159,7 @@ def build(conn: psycopg.Connection, run: dict) -> bytes:
 
     for r in rows:
         year, subsector, gas = r["year"], r["subsector"], r["gas"]
-        w = workings.working(factors, subsector, gas, year, r["code"], r["plant"])
+        w = workings.working(factors[year], subsector, gas, year, r["code"], r["plant"])
         where = r["plant"] or (area[r["code"]] if subsector == "forest" else "вся область")
         share = share_at[r["allocation_method"], year, r["code"]] if r["allocation_method"] else 1.0
         gwp = 1.0 if gas in ("CO2", "CO2e") else warming_at[gas]

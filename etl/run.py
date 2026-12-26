@@ -8,7 +8,7 @@ import argparse
 import csv
 import io
 import os
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
@@ -39,7 +39,14 @@ Scaled from the country: road transport, landfills, wastewater and fertiliser co
 scaled to Jizzakh, with 2022 rates held for 2023-2025.
 
 Cement: plant survey for 2025, earlier years from satellite evidence. Kiln gas is subtracted from SIAT's total in every year a
-kiln burned gas.
+kiln burned gas. Jizzax sement in Forish opened in August 2024; 2024 is scaled by its hot nights in satellite data (12 against 49 in
+2025). The survey filled its figures and Dal Teknik's with default rates. Dal Teknik has no figure before 2025.
+
+Electricity: 0.569 t CO2 per MWh to 2023, then CO2 of the country's power plants (Climate TRACE) over generation (Ember): 0.494 in
+2024 and 0.456 in 2025. Placeholder until an official yearly factor. Ember's own intensity is life cycle and is not used.
+
+Forest stock: 20.7 tC per hectare, from the national inventory's 29 m3 of wood per hectare. Its Table 6.10 gives 71.4, which two
+satellite biomass maps contradict (18 to 30).
 
 District values: shares of regional totals. Ranges marked 'judgement' in the sources are the compiler's own.
 
@@ -49,8 +56,9 @@ in 2025. SIAT's own note suggests that it does; the 2022 energy balance fits bet
 ranges do not cover it.
 
 Orchard growth: 2.1 tC per hectare a year up to 63, the IPCC 2006 values the national inventory uses, so the two stay comparable. The
-IPCC's 2019 values for apple-type orchards are about five times lower. With them the region's land-use removals in 2025 would be
-28 kt CO2, not 102. The ranges do not cover this either."""
+IPCC's 2019 values for apple-type orchards are about five times lower. With them and 24% for roots, orchards would take up 24 kt CO2
+in 2025, not 94, which is the low end of the range. The uptake is probably overstated: 63 tC is three times the 20.7 of the region's
+juniper forest, and clearing hidden by new planting is not seen. Orchards standing in 2010 count as mature and take up nothing."""
 
 # Error from sharing a regional total between districts, in percent. No source states these: they are judgement.
 SHARE = {
@@ -75,13 +83,19 @@ NOT_INCLUDED = [
     ("scope_1", "transportation", "rail_and_pipelines", "CO2", "no regional figures"),
     ("scope_1", "waste", "industrial_landfill", "CH4", "national total sits mostly at mines outside Jizzakh; no regional split"),
     ("scope_1", "waste", "industrial_wastewater", "CH4", "no regional figures"),
-    ("scope_1", "ippu", "lime_glass_bricks", "CO2", "no plant list with output yet"),
+    ("scope_1", "ippu", "lime_glass_bricks", "CO2", "known sites are on the map; none publishes output or fuel"),
     ("scope_1", "ippu", "fluorinated_gases", "HFC", "no regional figures"),
     ("scope_1", "afolu", "poultry_pigs_donkeys", "CH4", "regional head counts are not published"),
     ("scope_1", "afolu", "rice_and_crop_residues", "CH4", "no regional figures; crop residues are 0.2% of soil N2O nationally"),
     ("lulucf", "afolu", "saxaul_and_shrubs", "CO2", "growth rates exist, but no reliable map of where they grow"),
     ("lulucf", "afolu", "soil_carbon", "CO2", "no measurements for these soils"),
 ]
+
+# Plants and sites without a figure, by the kind in point_sources.subsector: the gap above that each one belongs to.
+SITES = {"lime": "lime_glass_bricks", "glass": "lime_glass_bricks", "bricks": "lime_glass_bricks", "heat": "lime_glass_bricks",
+         "vehicles": "industry_other_than_cement", "compressor": "gas_transmission_leaks", "dump": "dump_sites"}
+DUMPS = ("scope_1", "waste", "dump_sites", "CH4",
+         "the methane is in household landfill, shared by population; how much belongs to this dump is unknown")
 
 
 @dataclass
@@ -95,12 +109,12 @@ class Rows:
         self.rows.append(row)
 
     def shared(self, totals: Mapping[int, float], weights: Callable[[int], dict[str, float]], share: str,
-               low_high: tuple[float, float], *, activity: tuple[Mapping[int, float], str], breaks: tuple[int, ...] = (), gas: str,
+               low_high: tuple[float, float], *, years: Iterable[int] | None = None, activity: tuple[Mapping[int, float], str], breaks: tuple[int, ...] = (), gas: str,
                **row) -> None:
         """One regional total a year, split between districts. The activity behind it (figures, unit) is split the same way."""
         pct, how = SHARE[share]
         key = "emissions_tco2e" if gas == "CO2e" else "mass_t"
-        for year in self.years:
+        for year in years or self.years:
             behind = allocate(activity[0][year], weights(year))
             for code, value in allocate(totals[year], weights(year)).items():
                 self.add(district=code, year=year, gas=gas, activity_value=behind[code], activity_unit=activity[1], uncertainty_low_pct=low_high[0], uncertainty_high_pct=low_high[1],
@@ -160,9 +174,9 @@ def build(conn: psycopg.Connection, tag: str) -> int:
     boundaries.load(conn, ids[boundaries.FILE])
     t = {name: siat.load(name) for name in siat.TABLES}
     snap = {name: ids[siat.file_name(name)] for name in siat.TABLES}
-    # Factors in this run do not change between 2015 and 2025; a factor with narrower validity needs a yearly lookup.
-    factors = load_factors(conn, YEARS[-1])
-    if any(f["valid_from"] > YEARS[0] for f in factors.values()):
+    # Only the grid factor changes between 2015 and 2025; any other factor with narrower validity needs a yearly lookup too.
+    factors, grid = load_factors(conn, YEARS[-1]), {y: load_factors(conn, y)["grid_electricity", "CO2"] for y in YEARS}
+    if any(f["valid_from"] > YEARS[0] for key, f in factors.items() if key != ("grid_electricity", "CO2")):
         raise ValueError("a factor starts inside the run's years: look factors up by year")
 
     def f(activity: str, gas: str | None = None) -> float:
@@ -187,8 +201,7 @@ def build(conn: psycopg.Connection, tag: str) -> int:
     def by_lpg(year): return {c: n * (100 - share_by["gas_access"](year)[c]) for c, n in by_population(year).items()}
 
     # ---------------------------------------------------------------- energy
-    grid = f("grid_electricity", "CO2")
-    kilns = cement.load(YEARS, f("natural_gas_heat_content"), f("natural_gas", "CO2"), grid)
+    kilns = cement.load(YEARS, f("natural_gas_heat_content"), f("natural_gas", "CO2"), {y: g["value"] for y, g in grid.items()})
     # Kiln gas is booked at the kiln, so it leaves the total that is shared between homes.
     gas = {y: t["gas"].region[y] - sum(k.gas_mcm for k in kilns if k.year == y) for y in YEARS}
     heat = times(gas, f("natural_gas_heat_content"))
@@ -204,15 +217,17 @@ def build(conn: psycopg.Connection, tag: str) -> int:
                    subsector="lpg", emission_factor_id=fid("lpg", species), gpc_sector="stationary_energy",
                    snapshot_id=snap["lpg"], source_ref="SIAT 3729, liquefied gas supplied to consumers")
 
-    kiln_gwh = {y: sum(k.co2_t for k in kilns if k.year == y and k.scope == "scope_2") / grid / 1000 for y in YEARS}
+    kiln_gwh = {y: sum(k.co2_t for k in kilns if k.year == y and k.scope == "scope_2") / grid[y]["value"] / 1000 for y in YEARS}
     power = {y: Estimate(v, 5, 5) for y, v in t["electricity"].region.items()}
     # SIAT starts in 2016. One year back by population, with 15% yearly error taken by judgement.
     first = min(power)
     power |= {2015: surrogate_backcast(first, power[first], {y: t["population"].region[y] for y in (2015, first)}, 15)[2015]}
     mwh = {y: (power[y].value - kiln_gwh[y]) * 1000 for y in YEARS}
-    out.shared(times(mwh, grid), by_population, "population", activity=(mwh, "MWh"), low_high=combine_pct((10, 10), u("grid_electricity", "CO2")), gas="CO2", subsector="grid_electricity", scope="scope_2",
-               gpc_sector="stationary_energy", emission_factor_id=fid("grid_electricity", "CO2"), snapshot_id=snap["electricity"],
-               source_ref="SIAT 2684 less the two cement plants; 2015 carried back by population")
+    for y, g in grid.items():
+        out.shared(times(mwh, g["value"]), by_population, "population", years=[y], activity=(mwh, "MWh"),
+                   low_high=combine_pct((10, 10), (g["uncertainty_low_pct"], g["uncertainty_high_pct"])), gas="CO2", subsector="grid_electricity",
+                   scope="scope_2", gpc_sector="stationary_energy", emission_factor_id=g["id"], snapshot_id=snap["electricity"],
+                   source_ref="SIAT 2684 less the cement plants; 2015 carried back by population")
 
     # ---------------------------------------------------------------- transport and waste, scaled from the country
     country, region = t["population"].country, t["population"].region
@@ -286,10 +301,19 @@ def build(conn: psycopg.Connection, tag: str) -> int:
                 out.add(district=code, year=year, scope=scope, gpc_sector=sector, subsector=subsector, gas=species,
                         missing_reason=reason, data_tier=1, source_ref="not estimated")
 
-            for subsector, reason, where in cement.NOT_INCLUDED:
-                if where is None or code in where:
-                    out.add(district=code, year=year, gpc_sector="ippu", subsector=subsector, gas="CO2", missing_reason=reason,
-                            data_tier=1, source_ref=cement.SOURCE)
+    gaps = {gap[2]: gap for gap in (*NOT_INCLUDED, DUMPS)}
+    for name, kind in conn.execute("SELECT name, subsector FROM point_sources WHERE subsector <> 'cement'").fetchall():
+        for year in YEARS:
+            if kind == "solar":
+                out.add(plant=name, year=year, gpc_sector="stationary_energy", subsector="solar_power", gas="CO2", mass_t=0, data_tier=1,
+                        uncertainty_low_pct=0, uncertainty_high_pct=0, source_ref="Burns no fuel. Its power is in the grid factor")
+                continue
+            scope, sector, subsector, species, reason = gaps[SITES[kind]]
+            out.add(plant=name, year=year, scope=scope, gpc_sector=sector, subsector=subsector, gas=species, missing_reason=reason,
+                    data_tier=1, source_ref="not estimated")
+    for year in range(YEARS[0], cement.SURVEY_YEAR):
+        out.add(plant=cement.DAL, year=year, gpc_sector="ippu", subsector="cement_dal_teknik_zomin", gas="CO2",
+                missing_reason=cement.DAL_BEFORE_SURVEY, data_tier=1, source_ref=cement.SOURCE)
 
     for k in kilns:
         low, high = k.range_pct
