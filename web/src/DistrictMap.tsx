@@ -5,7 +5,7 @@ import * as maplibregl from "maplibre-gl";
 import type { ExpressionSpecification, StyleSpecification } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { type Area, type Districts, type Plant, REGION } from "./api";
+import { type Area, type Districts, type Plant, REGION, type Scope } from "./api";
 import { mass, shortName } from "./format";
 import { Info } from "./Info";
 import { biggestFirst, type Metric, PARTS } from "./parts";
@@ -83,8 +83,8 @@ export function DistrictMap({ districts, areas, plants, metric, year, selected, 
   const isOnMap = (e: MapLayerMouseEvent) => e.originalEvent.target === e.target.getCanvas(); // labels and plants answer for themselves
   const code = (e: MapLayerMouseEvent) => (e.features?.[0]?.properties.code as string | undefined) ?? "";
   const isRegion = selected === REGION;
-  const valueOf = (a: Area) => Math.max(0, metric.value(a.years.find((y) => y.year === year)!));
-  const strength = areas.flatMap((a) => [a.unit.code, tint(valueOf(a) / largest)]);
+  const valueOf = (a: Area) => metric.value(a.years.find((y) => y.year === year)!);
+  const strength = areas.flatMap((a) => [a.unit.code, tint(Math.max(0, valueOf(a)) / largest)]);
   const kilnsHere = plants.filter((p) => p.kind === "cement" && p.district_code === selected).length; // two names side by side would overlap
   const shown = areas.find((a) => a.unit.code === (hovered || selected))!;
 
@@ -113,23 +113,23 @@ export function DistrictMap({ districts, areas, plants, metric, year, selected, 
                 if (code === selected || (!isRegion && code === JIZZAKH_CITY)) return null; // the caption names it, and towns need the room
         return (
           <Marker key={code} longitude={lon} latitude={lat} offset={isRegion ? NUDGE[code] : undefined} style={{ zIndex: code === hovered ? 2 : undefined }}>
-            <button type="button" className="district" aria-label={`${shortName(area.unit)}, ${metric.label(valueOf(area))}`} data-hovered={code === hovered || undefined} onPointerEnter={() => setHovered(code)} onPointerLeave={() => setHovered("")} onFocus={() => setHovered(code)} onBlur={() => setHovered("")} onClick={() => onSelect(code)}>
+            <button type="button" className="district" aria-label={`${shortName(area.unit)}, ${metric.label(valueOf(area))}`} data-hovered={code === hovered || undefined} onPointerEnter={() => setHovered(code)} onPointerLeave={() => setHovered("")} onFocus={() => setHovered(code)} onBlur={() => setHovered("")} onClick={() => { setHovered(""); onSelect(code); }}>
               {shortName(area.unit)}
             </button>
           </Marker>
         );
       })}
       {plants.map((plant) => (
-        <Marker key={plant.name} longitude={plant.lon} latitude={plant.lat} anchor={plant.years.length ? "bottom" : "center"} style={{ zIndex: plant.name === pinned ? 3 : plant.years.length ? 1 : 0 }}>
+        <Marker key={plant.name} longitude={plant.lon} latitude={plant.lat} anchor={plant.kind === "cement" ? "bottom" : "center"} style={{ zIndex: plant.name === pinned ? 3 : plant.kind === "cement" ? 1 : 0 }}>
           {plant.missing_reason || plant.kind === "solar" ? <Site site={plant} isClose={!isRegion} /> : <Kiln plant={plant} year={year} isPinned={plant.name === pinned} isNamed={plant.name === pinned || (plant.district_code === selected && kilnsHere === 1)} />}
         </Marker>
       ))}
       <div className="shown" aria-live="polite">
         <span><metric.icon size={16} aria-hidden /> {metric.title}, {year}</span>
-        <b>{shortName(shown.unit)} <em>{metric.label(metric.value(shown.years.find((y) => y.year === year)!))}</em></b>
+        <b>{shortName(shown.unit)} <em>{metric.label(valueOf(shown))}</em></b>
         {isRegion && !hovered && <small>0 <i style={{ background: `linear-gradient(to right, ${[0, 0.1, 0.4, 1].map((v) => `color-mix(in srgb, ${metric.colour} ${100 * tint(v)}%, #b5a99a) ${100 * v}%`)})` }} /> {metric.label(largest)}</small>}
         {isRegion && !hovered && <small><i className="ring" /> {t("место без оценки выбросов", "place without an estimate")}</small>}
-        {hovered && <Parts of={shown} year={year} />}
+        {hovered && <Parts of={shown} year={year} scope={metric.key === "electricity" ? "scope_2" : metric.key === "trees" ? "lulucf" : "scope_1"} />}
       </div>
       <ScaleControl position="bottom-left" />
       <AttributionControl compact={false} position="bottom-right" />
@@ -167,13 +167,13 @@ function Site({ site, isClose }: { site: Plant; isClose: boolean }) {
   );
 }
 
-/** What the district under the pointer emits, without opening it. */
-function Parts({ of, year }: { of: Area; year: number }) {
-  const parts = biggestFirst(of.years.find((y) => y.year === year)!, "scope_1");
+/** What the figure of the district under the pointer is made of, without opening it. Uptake is positive here, as in the caption. */
+function Parts({ of, year, scope }: { of: Area; year: number; scope: Scope }) {
+  const parts = biggestFirst(of.years.find((y) => y.year === year)!, scope);
   return (
     <>
       <Mix parts={parts} />
-      <ul>{parts.map(({ part, tco2e }) => { const { icon: Icon, ink, name } = PARTS[part]!; return <li key={part}><Icon size={14} color={ink} aria-hidden /> {name} <b>{mass(tco2e)}</b></li>; })}</ul>
+      <ul>{parts.map(({ part, tco2e }) => { const { icon: Icon, ink, name } = PARTS[part]!; return <li key={part}><Icon size={14} color={ink} aria-hidden /> {name} <b>{mass(scope === "lulucf" ? -tco2e : tco2e)}</b></li>; })}</ul>
     </>
   );
 }

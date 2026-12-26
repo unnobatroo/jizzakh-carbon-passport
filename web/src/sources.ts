@@ -48,7 +48,7 @@ export function shareCites(rule: string): Cite[] {
   if (rule.startsWith("livestock")) return [table(4783)];
   if (rule.startsWith("milk")) return [table(4781)];
   if (rule.startsWith("fruit")) return [table(2043)];
-  if (rule.startsWith("sown")) return [table(2760)];
+  if (rule.startsWith("sown")) return [table(2038), table(2039), table(2041), table(351)];
   return rule.includes("gas") ? [table(246), table(1243)] : [table(246)];
 }
 
@@ -56,7 +56,7 @@ export function shareCites(rule: string): Cite[] {
 function placeOf(reference: string): string {
   const [, kind, id] = reference.match(/(Table|section) ([\d.]+\d)/) ?? [];
   const [, first] = reference.match(/pp?\. ([\d-]+)/) ?? [];
-  if (LANG === "en") return id && !reference.includes("p. 182") ? `${kind} ${id}` : "section 6.3.1"; // the 29 m³/ha of p. 182
+  if (LANG === "en") return reference.includes("p. 182") ? "section 6.3.1" : id ? `${kind} ${id}` : ""; // the 29 m³/ha of p. 182
   return [id && `${kind === "Table" ? "табл." : "раздел"} ${id}`, first && `с. ${first.replace("-", "–")}`].filter(Boolean).join(", ");
 }
 /** A factor of 0.061 t reads better as 61 kg. */
@@ -66,7 +66,7 @@ export const kilograms = (tonnes: number) => (tonnes < 1 ? `${precise(tonnes * 1
 const EARLIER = "https://unfccc.int/sites/default/files/resource/NIR%20Uzb_eng_26_06_2024%20%D1%84%D0%B8%D0%BD%D0%B0%D0%BB.pdf";
 const reference = (ref: string) => {
   if (ref.startsWith("Climate TRACE")) return { source: "grid", place: t("CO₂ электростанций ÷ выработка", "CO₂ of power plants ÷ generation") };
-  if (ref.startsWith("CERR/UNDP")) return { source: "cement", place: t("табл. 4.2, значение по умолчанию", "Table 4.2, default value") };
+  if (ref.startsWith("CERR/UNDP")) return { source: "cement", place: ref.includes("default") ? t("табл. 4.2, значение по умолчанию", "Table 4.2, default value") : t("табл. 4.2", "Table 4.2") };
   if (ref.startsWith("CERR")) return { source: "cement", place: t("по данным МЭА, 2024", "from the IEA, 2024") };
   const isEarlier = ref.includes("1990-2021");
   return { source: "inventory", place: `${isEarlier ? t("издание 1990–2021, ", "1990–2021 edition, ") : ""}${placeOf(ref)}`, url: isEarlier ? t(undefined, EARLIER) : undefined };

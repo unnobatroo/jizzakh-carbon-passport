@@ -7,7 +7,7 @@ const tenths = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 1, maximum
 const hundredths = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const significant = new Intl.NumberFormat(LOCALE, { maximumSignificantDigits: 3 });
 const fourDigits = new Intl.NumberFormat(LOCALE, { maximumSignificantDigits: 4 });
-const minus = (s: string) => s.replace("-", "−");
+const minus = (s: string) => s.replace(/^-(?=0([.,]0+)?$)/, "").replace("-", "−");
 
 /** Whole from 100 up, one decimal below. */
 export const number = (v: number) => minus((Math.abs(v) >= 100 ? round : tenths).format(v));

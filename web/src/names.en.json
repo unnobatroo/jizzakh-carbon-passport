@@ -261,14 +261,14 @@
     {
       "part": "orchards",
       "name": "Orchards",
-      "formula": "(young orchards × growth − cleared × carbon stock) × 44/12",
+      "formula": "(cleared × carbon stock − young orchards × growth) × 44/12",
       "basis": "IPCC 2006, vol. 4, eq. 2.7, Tier 1. Default factors.",
       "own": "The age of orchards is inferred from changes in their area since 2010."
     },
     {
       "part": "forest",
       "name": "Forest",
-      "formula": "(forest × growth − lost × carbon stock) × 44/12",
+      "formula": "(lost × carbon stock − (forest − lost) × growth) × 44/12",
       "basis": "IPCC 2006, vol. 4, eq. 2.7, 2.9 and 2.14, Tier 1. National growth rate.",
       "own": "Area and losses come from satellite maps."
     },

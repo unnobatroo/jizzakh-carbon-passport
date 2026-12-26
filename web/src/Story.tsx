@@ -6,11 +6,12 @@ import { Compare, ranked } from "./Compare";
 import { areaName, change, LOCALE, mass, number, people, percent, range, whole } from "./format";
 import { Findings } from "./Findings";
 import { Heading } from "./Heading";
+import { Draft } from "./Info";
 import { Method } from "./Method";
 import { EMITTED } from "./metrics";
 import { biggestFirst, type Metric, PARTS } from "./parts";
 import { Mix, PartList } from "./PartList";
-import { Sources } from "./Sources";
+import { SourceList } from "./SourceList";
 import { Tortoise } from "./Tortoise";
 import { Timeline } from "./Timeline";
 import { usePassport } from "./usePassport";
@@ -19,12 +20,12 @@ import { YearColumns } from "./YearColumns";
 import { LANG, t } from "./lang";
 
 type Props = {
-  areas: Area[]; area: Area; plants: Plant[]; grid: GridFactor[]; metric: Metric; year: number; pinned: string;
+  areas: Area[]; area: Area; plants: Plant[]; grid: GridFactor[]; metric: Metric; year: number; pinned: string; isDraft: boolean;
   onArea: (code: string) => void; onYear: (year: number) => void; onPin: (plant: string, year: number) => void; onLayer: Dispatch<SetStateAction<string>>;
 };
 
 /** One passport, a subject to a section: the total, how it changed, where, and how far to trust it. */
-export function Story({ areas, area, plants, grid, metric, year, pinned, onArea, onYear, onPin, onLayer }: Props) {
+export function Story({ areas, area, plants, grid, metric, year, pinned, isDraft, onArea, onYear, onPin, onLayer }: Props) {
   const { passport, failed, isOld, retry } = usePassport(area.unit.code, year);
   const now = area.years.find((y) => y.year === year)!;
   const region = areas.find((a) => a.unit.code === REGION)!.years.find((y) => y.year === year)!;
@@ -38,7 +39,7 @@ export function Story({ areas, area, plants, grid, metric, year, pinned, onArea,
   return (
     <div className="story" aria-busy={isOld}>
       <section id="total">
-        <p className="where"><MapPin size={16} aria-hidden /> {areaName(area.unit)}, {year}{t(" год", "")} {isKnown && <small>{people(emitted / now.tco2e_per_capita!)}, {whole(emitted / now.tco2e_per_km2!)} {t("км²", "km²")}</small>}</p>
+        <p className="where"><MapPin size={16} aria-hidden /> {areaName(area.unit)}, {year}{t(" год", "")} {isDraft && <Draft />} {isKnown && <small>{people(emitted / now.tco2e_per_capita!)}, {whole(emitted / now.tco2e_per_km2!)} {t("км²", "km²")}</small>}</p>
         <div className="answer">
           <h1>{mass(emitted)} <small>{t("CO₂-экв.", "CO₂e")}</small></h1>
           <p>{t("Прямые выбросы", "Direct emissions")}<br /><small>{t("диапазон", "range")} {range(now.gross_scope1_tco2e)}</small></p>
@@ -92,16 +93,16 @@ export function Story({ areas, area, plants, grid, metric, year, pinned, onArea,
 
       <Method />
 
-      <section id="check">
+      {!window.SNAPSHOT && <section id="check">
         <Heading icon={FileSpreadsheet} title={t("Расчёт в Excel", "Calculation in Excel")} />
         <p>{t("Все районы и годы, с формулами.", "All districts and years, with formulas.")}</p>
         <a className="button" href={`/api/v1/workbook.xlsx?lang=${LANG}`} download><Download size={16} aria-hidden /> {t("Скачать, 0,5 МБ", "Download, 0.5 MB")}</a>
-      </section>
+      </section>}
 
       <section id="sources" tabIndex={-1}>
         <Tortoise pose="read" />
         <Heading icon={BookOpen} title={t("Источники", "Sources")} />
-        {passport && <Sources passport={passport} />}
+        {passport && <SourceList passport={passport} />}
       </section>
     </div>
   );
@@ -122,7 +123,7 @@ const More = ({ title, children }: { title: string; children: ReactNode }) => (
 function place(areas: Area[], { unit }: Area, metric: Metric, year: number): string {
   const rows = ranked(areas, metric, year);
   const own = rows.findIndex((r) => r.unit.code === unit.code);
-  return rows[own]!.value > 0 ? t(`${own + 1}-е место из ${rows.length}`, `No. ${own + 1} of ${rows.length}`) : t("здесь нет", "none here");
+  return rows[own]!.value !== 0 ? t(`${own + 1}-е место из ${rows.length}`, `No. ${own + 1} of ${rows.length}`) : t("здесь нет", "none here");
 }
 
 function Change({ area, year, open, onYear }: Pick<Props, "area" | "year" | "onYear"> & { open: string }) {

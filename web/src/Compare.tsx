@@ -16,7 +16,7 @@ export function Compare({ areas, metric, year, selected, onSelect }: Props) {
         <li key={unit.code}>
           <button type="button" aria-pressed={unit.code === selected} onClick={() => onSelect(unit.code)}>
             <span>{shortName(unit)}</span>
-            <span className="track"><span style={{ width: `${(100 * value) / rows[0]!.value}%` }}>{isMixed ? <Mix parts={partsOf(now, "scope_1")} /> : <Mix parts={only} colour={metric.colour} />}</span></span>
+            <span className="track"><span style={{ width: `${Math.max(0, (100 * value) / Math.max(1e-9, rows[0]!.value))}%` }}>{isMixed ? <Mix parts={partsOf(now, "scope_1")} /> : <Mix parts={only} colour={metric.colour} />}</span></span>
             <b>{metric.label(value)}</b>
           </button>
         </li>
@@ -28,5 +28,5 @@ export function Compare({ areas, metric, year, selected, onSelect }: Props) {
 export const ranked = (areas: Area[], metric: Metric, year: number): { unit: Area["unit"]; now: AreaYear; value: number }[] =>
   areas.filter((a) => a.unit.code !== REGION).map(({ unit, years }) => {
     const now = years.find((y) => y.year === year)!;
-    return { unit, now, value: Math.max(0, metric.value(now)) };
+    return { unit, now, value: metric.value(now) };
   }).sort((a, b) => b.value - a.value);

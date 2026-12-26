@@ -1,7 +1,7 @@
 import { ChevronDown } from "lucide-react";
 import type { Component, Slice } from "./api";
 import { Formula, OnlyFormula } from "./Formula";
-import { mass, percent } from "./format";
+import { change, mass, percent } from "./format";
 import { groupsOf } from "./groups";
 import { PARTS, partOf } from "./parts";
 
@@ -9,6 +9,7 @@ type Props = { parts: Slice[]; components: Component[]; year: number; onToggle?:
 
 /** Parts of one figure, the largest first. Each opens to its calculations. */
 export function PartList({ parts, components, year, onToggle }: Props) {
+  const isMixed = parts.some((p) => p.tco2e > 0) && parts.some((p) => p.tco2e < 0); // orchards cleared while the forest grows: no shares of a whole
   const whole = parts.reduce((sum, p) => sum + Math.abs(p.tco2e), 0);
   return (
     <div className="parts">
@@ -20,8 +21,8 @@ export function PartList({ parts, components, year, onToggle }: Props) {
             <summary>
               <Icon size={16} color={ink} aria-hidden />
               <span className="name">{name}</span>
-              <b>{mass(Math.abs(tco2e))}</b>
-              <span className="share">{percent(Math.abs(tco2e) / whole)}</span>
+              <b>{scope === "lulucf" && tco2e > 0 ? change(tco2e) : isMixed ? mass(tco2e) : mass(Math.abs(tco2e))}</b>
+              <span className="share">{!isMixed && percent(Math.abs(tco2e) / whole)}</span>
               <ChevronDown size={16} aria-hidden className="chevron" />
             </summary>
             <div className="formulas">

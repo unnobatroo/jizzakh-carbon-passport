@@ -356,7 +356,8 @@ def passport(conn: Conn, code: Code, year: int = 2025, run: RunTag = "latest") -
     for component in components:
         for c in component["calculations"]:
             steps = workings.working(factors, component["subsector"], c["gas"], year, code if unit["unit_type"] == "district" else None, c["plant"])
-            if steps:
+            region_activity = c["region_activity"] if c["shared_by"] else None
+            if steps and workings.still_give(steps, component["subsector"], c["activity_value"], region_activity, c["tco2e"], c["gwp100"]):
                 c |= {"quantity": [asdict(s) for s in steps.quantity], "rate": [asdict(s) for s in steps.rate]}
     road = sum(c["tco2e"] for c in components if c["subsector"] == "road")
     overlap = {"subsector": "road", "up_to_tco2e": road * factors["road_cng_share", None]["value"],
@@ -409,7 +410,11 @@ def point_sources(conn: Conn, run: RunTag = "latest") -> list[PointSource]:
 def workbook_file(conn: Conn, run: RunTag = "latest", lang: workbook.Lang = "ru") -> Response:
     """The whole calculation in Excel, in Russian or English, as live formulas over the numbers the sources print."""
     found = _run(conn, run)
-    return Response(workbook.build(conn, found, lang), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    try:
+        book = workbook.build(conn, found, lang)
+    except workbook.OutdatedRun as error:
+        raise HTTPException(409, f"run '{error}' rests on earlier factors or sources: its workbook can no longer be made") from error
+    return Response(book, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     headers={"Content-Disposition": f'attachment; filename="jizzakh-carbon-passport-{found["version_tag"]}-{lang}.xlsx"'})
 
 

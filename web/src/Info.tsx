@@ -1,6 +1,7 @@
 import { Popover } from "@base-ui/react/popover";
 import { Info as InfoIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { t } from "./lang";
 
 type Props = { about: string; children: ReactNode; trigger?: ReactNode; className?: string };
 
@@ -22,3 +23,8 @@ export function Info({ about, children, trigger, className = "info" }: Props) {
     </Popover.Root>
   );
 }
+
+/** In the header, or on a narrow screen, where the header is full, beside the first figure. */
+export const Draft = () => (
+  <Info about={t("Что значит «черновик»", "What “draft” means")} className="draft" trigger={t("Черновик", "Draft")}><p>{t("Цифры ещё не утверждены.", "The figures are not approved yet.")}</p></Info>
+);
