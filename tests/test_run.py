@@ -32,6 +32,8 @@ def test_siat_years_follow_the_header_not_the_position():
 
 def test_the_latest_quarter_stands_for_its_year():
     assert siat.parse(table("2026-Q4,2026-Q3", "1708,R,4,3")).region == {2026: 4}
+    assert siat.parse(table("2026-Q3,2026-Q4", "1708,R,3,0.0")).region == {2026: 3}  # not published yet
+    assert siat.parse(table("2026,2026-Q1", "1708,R,9,2")).region == {2026: 9}
 
 
 def test_zomin_and_zarbdor_are_rebuilt_on_todays_boundaries():

@@ -251,6 +251,8 @@ def build(conn: psycopg.Connection, run: dict, lang: Lang = "ru") -> bytes:
         year, subsector, gas = r["year"], r["subsector"], r["gas"]
         w = workings.working(factors[year], subsector, gas, year, r["code"], r["plant"])
         where = r["plant"] or (area[r["code"]] if subsector == "forest" else t("вся область", "whole region"))
+        if r["allocation_method"] and (r["allocation_method"], year, r["code"]) not in share_at:
+            raise OutdatedRun(run["version_tag"])
         share = share_at[r["allocation_method"], year, r["code"]] if r["allocation_method"] else 1.0
         gwp = 1.0 if gas in ("CO2", "CO2e") else warming_at[gas]
         unit = r["activity_unit"]
