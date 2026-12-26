@@ -56,6 +56,7 @@ A [plant survey](https://www.undp.org/sites/g/files/zskgke326/files/2026-09/ghg_
 
 - **Correction:** an earlier version of this report gave the 496.9 kt to the AMMC-built plant. The survey says that plant only ground cement in 2025.
 - **One name or two plants?** Every "MCJ" value equals a survey default (clinker ratio 0.82, 80 kWh/t, 0.5273 t CO2/t clinker), so the plant sent in no data. The survey's own text names only Huaxin and the Jizzakh Cement Plant in the region. A trade directory, a business directory and the industry association's member list show no such company. It may be a duplicate entry.
+- **Corrected 26 December 2026:** it is very probably a real plant. Satellite pictures show a cement works in Forish (40.3843, 67.4390) finished in 2024 and hot at night on 49 dates in 2025. The owner is inferred, not confirmed. See [document 05](../docs/05-gap-closing-and-procurement.md#22-cement-and-lime).
 - **Fuel:** the survey names coal as the main fuel of 22 plants, with Kizilkumcement the only gas-fired one. Heat use confirms it here: Huaxin's fuel CO2 is 103 t per TJ, against 56 for gas and about 96 for coal. So 2025 kiln fuel does not overlap with SIAT gas.
 - **Not given:** coordinates, districts, start years, per-plant fuel tonnages or earlier years.
 - **Sums that do not add up:** Huaxin's stated total (1,455.8 kt) is 57 kt below its own parts (1,512.9 kt). The regional table gives Jizzakh 2,229.7 kt, but its four plants total 1,999.7 kt.
