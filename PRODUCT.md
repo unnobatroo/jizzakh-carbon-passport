@@ -38,7 +38,7 @@ It reconstructs district history from open data, books cement plants as separate
 
 ## Brand Commitments
 
-- A real Sentinel-2 map (`etl/satellite_tiles.py`) stays in view beside a column of cards. Each card answers one question, its heading is the answer, and the map shows that card's figure.
+- A real Sentinel-2 map (`etl/satellite_tiles.py`) stays in view beside a column of cards. Each card answers one question, its heading is the answer, and a list on the map chooses among nine figures. Pointing at a district shows what its emissions are made of.
 - The interface is in plain Russian, with terms from the national inventory.
 - Every number carries a small numbered source, and the last card lists the sources under the same numbers.
 - Golos Text, self-hosted, because Schibsted Grotesk has no Cyrillic. Lucide icons. Radix colours: each colour means one source of emissions, everything else is ink.

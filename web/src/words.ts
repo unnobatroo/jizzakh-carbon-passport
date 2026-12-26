@@ -8,11 +8,16 @@ export const componentName = (subsector: string): string => names.components[sub
 export const stepName = (step: string): string => names.steps[step as keyof typeof names.steps] ?? step;
 export const unitName = (unit: string): string => names.units[unit as keyof typeof names.units] ?? unit;
 
-/** What is counted, in the case that follows a number. */
-export function inputName(subsector: string, unit: string): string {
-  if (unit === "head") return subsector.endsWith("dairy_cattle") ? "коров" : subsector.endsWith("sheep") ? "овец и коз" : subsector.endsWith("horses") ? "лошадей" : "голов скота";
-  const names: Record<string, string> = { TJ: "ТДж тепла", mln_m3: "млн м³ газа", MWh: "МВт·ч", ha: subsector === "forest" ? "га леса" : "га садов", people: "жителей", "private cars": "машин", "t N": "т азота", "t cement": "т цемента" };
-  return names[unit] ?? unit;
+const ANIMALS: Record<string, string> = { dairy_cattle: "Коровы", other_cattle: "Остальной крупный скот", sheep: "Овцы и козы", horses: "Лошади" };
+/** The animal a component counts, if it counts one. */
+export const animalName = (subsector: string): string | undefined => Object.entries(ANIMALS).find(([key]) => /^(enteric|manure)/.test(subsector) && subsector.endsWith(key))?.[1];
+
+/** What the counted thing does. Empty when the row's name already says it. */
+export function processName(subsector: string): string {
+  if (subsector.startsWith("enteric")) return "Пищеварение";
+  if (subsector.startsWith("manure_on_soils")) return "Навоз на полях";
+  if (subsector.startsWith("manure")) return "Навоз в хранилищах";
+  return ({ cement_process: "Известняк", cement_fuel: "Топливо печи", cement_electricity: "Электроэнергия" } as Record<string, string>)[subsector] ?? "";
 }
 
 /** What a factor is for: «на корову» from t/head/yr. */

@@ -24,7 +24,7 @@ export function mass(tonnes: number): string {
   if (size >= 1000) return `${number(tonnes / 1000)}\u00a0тыс.\u00a0т`;
   return `${whole(tonnes)}\u00a0т`;
 }
-export const percent = (share: number) => (share > 0 && share < 0.001 ? "меньше 0,1%" : `${(share < 0.1 ? tenths : round).format(100 * share)}%`);
+export const percent = (share: number) => (share > 0 && share < 0.001 ? "<0,1%" : `${(share < 0.1 ? tenths : round).format(100 * share)}%`);
 export const change = (tonnes: number) => `${tonnes > 0 ? "+" : ""}${mass(tonnes)}`;
 
 /** «Зафарабадский район», «Джизак», «Джизакская область». */

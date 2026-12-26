@@ -5,8 +5,7 @@ RUN npm ci
 COPY web .
 RUN npm run build
 
-# not slim: rasterio needs libexpat, which slim leaves out
-FROM python:3.12
+FROM python:3.12-slim
 RUN pip install --no-cache-dir uv
 WORKDIR /app
 COPY pyproject.toml uv.lock ./

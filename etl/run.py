@@ -350,7 +350,7 @@ def table(conn: psycopg.Connection, run_id: int, year: int) -> str:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--refresh", action="store_true", help="download every source again first (about a minute)")
+    parser.add_argument("--refresh", action="store_true", help="download every source again first (about a minute, needs --group satellite)")
     parser.add_argument("--tag", default=f"baseline-{datetime.now(UTC):%Y%m%d-%H%M%S}")
     parser.add_argument("--if-missing", action="store_true", help="do nothing when a run with this tag exists")
     args = parser.parse_args()

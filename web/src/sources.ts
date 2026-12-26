@@ -14,6 +14,7 @@ export const SOURCES: Source[] = [
   { id: "kilns", title: "Спутниковые снимки цементных печей", by: "Landsat 8 и 9 (USGS), Sentinel-2 (Copernicus), Climate TRACE", about: "По теплу и кучам угля видно, когда печь работала и на чём", icon: Satellite, url: "https://planetarycomputer.microsoft.com/" },
   { id: "forest", title: "Карты леса", by: "Hansen, Мэрилендский университет; ESA WorldCover", about: "Где стоит лес и где его не стало", icon: TreePine, url: "https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13/download.html" },
   { id: "land", title: "Снимки Sentinel-2 и карта земного покрова", by: "Copernicus; Esri и Impact Observatory", about: "Фон карты и показатели зелени", icon: Satellite, url: "https://developers.google.com/earth-engine/datasets/catalog/COPERNICUS_S2_SR_HARMONIZED" },
+  { id: "osm", title: "OpenStreetMap", by: "Участники OpenStreetMap, ODbL; плитки OpenFreeMap и OpenMapTiles", about: "Дороги, города, озёра и заповедники на карте", icon: MapIcon, url: "https://www.openstreetmap.org/copyright" },
   { id: "borders", title: "Границы районов", by: "OCHA и ФАО, 2026, CC BY-IGO", about: "До официальных границ из кадастра", icon: MapIcon, url: "https://data.humdata.org/dataset/cod-ab-uzb" },
 ];
 export const sourceNumber = (id: string) => SOURCES.findIndex((s) => s.id === id) + 1;

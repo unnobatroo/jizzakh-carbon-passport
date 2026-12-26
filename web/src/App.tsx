@@ -4,10 +4,10 @@ import { type Area, type Districts, get, type Overview, type Plant, REGION, type
 import { DistrictMap } from "./DistrictMap";
 import { areaName } from "./format";
 import { Info } from "./Info";
-import { ELECTRICITY, partMetric, PER_PERSON, TOTAL, TREES } from "./metrics";
+import { Layers } from "./Layers";
+import { METRICS } from "./metrics";
 import { Story } from "./Story";
 import { Tortoise } from "./Tortoise";
-import { useActiveSection } from "./useActiveSection";
 
 type Inventory = { run: Run; areas: Area[]; districts: Districts; plants: Plant[] };
 
@@ -25,10 +25,25 @@ export function App() {
   };
   useEffect(load, []);
   if (failed)
-    return <main className="message" role="alert"><Tortoise pose="lost" /><h1>Данные не загрузились</h1><p>Сервер не ответил. Проверьте, что он запущен и в базе есть хотя бы один расчёт.</p><button type="button" onClick={load}>Попробовать ещё раз</button></main>;
-  if (!inventory) return <main className="message" aria-busy="true"><p>Загружаем данные…</p></main>;
+    return <main className="message" role="alert"><Tortoise pose="lost" /><h1>Данные не загрузились</h1><p>Сервер не ответил. Попробуйте ещё раз через минуту.</p><button type="button" onClick={load}>Попробовать ещё раз</button></main>;
+  if (!inventory) return <Loading />;
   return <Page {...inventory} />;
 }
+
+/** The page's own layout, still empty, so nothing jumps when the figures arrive. */
+const Loading = () => (
+  <>
+    <header className="top"><strong>Углеродный паспорт</strong><i className="blank" /><i className="blank" /></header>
+    <main className="page loading" aria-busy="true">
+      <div className="map" />
+      <div className="story">
+        <p className="sr-only" role="status">Загружаем данные…</p>
+        <section><i /><i /><i /><i /><i /><i /><i /><i /></section>
+        <section><i /><i /></section>
+      </div>
+    </main>
+  </>
+);
 
 type View = { code: string; year: number };
 
@@ -44,9 +59,7 @@ function viewFromAddress(areas: Area[]): View {
 
 function Page({ run, areas, districts, plants }: Inventory) {
   const [{ code, year }, setView] = useState(() => viewFromAddress(areas));
-  const [openPart, setOpenPart] = useState("");
-  const [perPerson, setPerPerson] = useState(false);
-  const section = useActiveSection();
+  const [layer, setLayer] = useState("total");
   useEffect(() => {
     if (!window.SNAPSHOT) history.replaceState(null, "", `?area=${code}&year=${year}${location.hash}`);
   }, [code, year]);
@@ -54,13 +67,7 @@ function Page({ run, areas, districts, plants }: Inventory) {
   const area = areas.find((a) => a.unit.code === code)!;
   const onArea = (next: string) => setView((v) => ({ ...v, code: next }));
   const onYear = (next: number) => setView((v) => ({ ...v, year: next }));
-  const metrics: Record<string, typeof TOTAL> = {
-    parts: openPart ? partMetric(openPart) : TOTAL,
-    districts: perPerson ? PER_PERSON : TOTAL,
-    trees: TREES,
-    electricity: ELECTRICITY,
-  };
-  const metric = metrics[section] ?? TOTAL;
+  const metric = METRICS.find((m) => m.key === layer)!;
 
   return (
     <>
@@ -75,11 +82,12 @@ function Page({ run, areas, districts, plants }: Inventory) {
         </select>
         <a href="#sources"><BookOpen size={18} aria-hidden /> Источники</a>
       </header>
-      <main>
+      <main className="page">
         <div className="map">
           <DistrictMap {...{ districts, areas, plants, metric, year }} selected={code} onSelect={(next) => onArea(next === code ? REGION : next)} />
+          <Layers chosen={layer} onChoose={setLayer} />
         </div>
-        <Story {...{ areas, area, plants, year, onArea, onYear, perPerson }} onPerPerson={setPerPerson} onPart={(part, isOpen) => setOpenPart((was) => (isOpen ? part : was === part ? "" : was))} />
+        <Story {...{ areas, area, plants, metric, year, onArea, onYear }} onLayer={setLayer} />
       </main>
     </>
   );

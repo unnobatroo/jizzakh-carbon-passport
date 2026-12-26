@@ -1,6 +1,6 @@
 """The map's background: real Sentinel-2 scenes cut into tiles, sharp inside the region and quiet around it. Never an input to a figure.
 
-`uv run --with pillow python -m etl.satellite_tiles` rebuilds web/public/tiles/. The search uses Microsoft's Planetary Computer,
+`uv run --group satellite python -m etl.satellite_tiles` rebuilds web/public/tiles/. The search uses Microsoft's Planetary Computer,
 the pixels come from the open Sentinel-2 archive on AWS.
 """
 
@@ -29,7 +29,7 @@ SEASON = "2025-05-01/2025-06-05"  # mountains and fields still green
 DAYS = ["2025-05-13", "2025-05-15", "2025-05-16", "2025-05-22", "2025-06-02"]  # chosen by eye: clear, and their colours match
 TILES = Path(__file__).parents[1] / "web" / "public" / "tiles"
 BOX = (65.9, 38.85, 69.6, 41.65)  # DistrictMap.tsx keeps the view inside it
-SIZE, ZOOMS = 2048, range(6, 11)  # zoom 10 in 2048 px tiles is 15 m a pixel, close to the satellite's own 10 m
+SIZE, ZOOMS = 2048, range(5, 11)  # zoom 10 in 2048 px tiles is 15 m a pixel, close to the satellite's own 10 m
 EDGE = 20037508.342789244  # half the width of the web Mercator square, in metres
 
 

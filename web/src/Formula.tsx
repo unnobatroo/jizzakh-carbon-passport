@@ -1,108 +1,129 @@
 import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
-import type { Calculation, Component, Step } from "./api";
+import type { Calculation, Step } from "./api";
 import { Cite } from "./Cite";
 import { exact, exactPercent, mass, whole } from "./format";
-import { type Cite as Origin, factorCites, inputCites, kilograms, shareCites, stepCites, warmingCite } from "./sources";
-import { componentName, gasName, inputName, perUnit, plantName, sharedBy, stepName, unitName } from "./words";
+import { amountOf, type Group, heatOf, inSoldUnits, type Item, perOne, unitOf, withoutHeat } from "./groups";
+import { type Cite as Origin, factorCites, inputCites, shareCites, stepCites, warmingCite } from "./sources";
+import { gasName, sharedBy, stepName, unitName } from "./words";
 
-type Props = { component: Component; year: number; group: string; isOpen: boolean };
-
-/** The working behind one figure: how much there is here, then what each gas adds. One of a group is open at a time. */
-export function Formula({ component, year, group, isOpen }: Props) {
-  const byPlant = [...Map.groupBy(component.calculations.filter((c) => c.tco2e !== 0), (c) => c.plant)];
+/** One row of a part: an equation that reads left to right, and opens to where its two numbers come from. */
+export function Formula({ group, exclusive, year }: { group: Group; exclusive: string; year: number }) {
+  const { name, items, amount, unit, tco2e } = group;
+  const [figure, counted] = amountOf(amount, unit);
   return (
-    <details className="formula" name={group} open={isOpen}>
-      <summary><span className="name">{componentName(component.subsector)}</span> <b>{mass(Math.abs(component.tco2e))}</b> <ChevronDown size={16} aria-hidden className="chevron" /></summary>
-      {byPlant.map(([plant, calculations]) => (
-        <section key={plant}>
-          {plant && <h3>{plantName(plant)}</h3>}
-          <Working component={component} calculations={calculations} year={year} />
-        </section>
-      ))}
+    <details className="formula" name={exclusive}>
+      <summary>
+        <span className="name">{name}</span>
+        <span className="count">{figure} <small>{counted}</small></span>
+        <span className="each"><i>×</i> {perOne(tco2e / amount, unit)}<small>{unitOf(unit).per}</small></span>
+        <span className="sum"><i>=</i> <b>{mass(Math.abs(tco2e))}</b></span>
+        <ChevronDown size={16} aria-hidden className="chevron" />
+      </summary>
+      <div className="origins">
+        {items[0]!.component.subsector === "forest" ? <Origins title="Как получилось"><Steps {...items[0]!} steps={[...items[0]!.calculation.quantity, ...items[0]!.calculation.rate]} year={year} /></Origins> : <><Count group={group} year={year} /><Each group={group} year={year} /></>}
+      </div>
     </details>
   );
 }
 
-function Working({ component, calculations, year }: { component: Component; calculations: Calculation[]; year: number }) {
-  const { subsector } = component;
-  const [first] = calculations;
-  const byFactor = calculations.filter((c) => c.factor);
-  if (!byFactor.length && !first!.rate.length) {
-    return <dl className="ledger"><Line name="Завод сообщил в опросе" cites={inputCites(component)}><b>{mass(first!.tco2e)}</b> CO₂</Line></dl>;
-  }
+const Origins = ({ title, children }: { title: string; children: ReactNode }) => <section><h3>{title}</h3><dl className="ledger">{children}</dl></section>;
+
+/** Where the count comes from: a regional figure, and this district's share of it. */
+function Count({ group: { items, amount, unit }, year }: { group: Group; year: number }) {
+  const { component, calculation } = items[0]!;
+  const { region_activity, shared_by } = calculation;
+  const region = region_activity === null ? null : inSoldUnits(calculation, region_activity);
+  const isShared = region !== null && shared_by !== null && amount < region * 0.9999;
+  const steps = withoutHeat(calculation);
+  const show = (v: number) => { const [figure, of] = amountOf(v, unit); return <><b>{figure}</b> {of}</>; };
   return (
-    <>
-      <Quantity calculation={first!} component={component} year={year} />
-      {byFactor.length > 0 && <Gases calculations={byFactor} subsector={subsector} />}
-      {calculations.filter((c) => c.rate.length).map((c) => (
-        <dl key={c.gas} className="ledger">
-          <Steps steps={c.rate} subsector={subsector} year={year} continues />
-          {isStronger(c) && c.gas !== "CO2e" && !c.rate.some((s) => s.unit === "t CO2e") && <Line name={`${gasName(c.gas)} сильнее CO₂`} cites={[warmingCite(c.gas, c.gwp100!)]}>× <b>{whole(c.gwp100!)}</b></Line>}
-          <Line name={c.gas === "CO2" ? "CO₂" : `${gasName(c.gas)} в пересчёте на CO₂`} isResult>= <b>{mass(c.tco2e)}</b></Line>
-        </dl>
-      ))}
-    </>
+    <Origins title={`Откуда ${amountOf(amount, unit).join(" ")}`}>
+      <Steps component={component} steps={steps} year={year} />
+      {steps.length !== 1 && <Line name={isShared || shared_by ? "В области" : "За год"} cites={steps.length ? [] : inputCites(component)} isResult={steps.length > 0}>{steps.length > 0 && "= "}{show(isShared ? region : amount)}</Line>}
+      {isShared && <Line name="Доля района" note={sharedBy(shared_by)} cites={shareCites(shared_by)}>× <b>{exactPercent(amount / region)}</b></Line>}
+      {isShared && <Line name="В районе" isResult>= {show(amount)}</Line>}
+    </Origins>
+  );
+}
+
+/** What one unit gives: a line for each process and gas, adding up to the figure in the equation. */
+function Each({ group: { items, amount, unit, tco2e }, year }: { group: Group; year: number }) {
+  const { one } = unitOf(unit);
+  const [only] = items;
+  if (items.length === 1 && only!.calculation.rate.length) {
+    return (
+      <Origins title={`Сколько на ${one}`}>
+        <Steps {...only!} steps={only!.calculation.rate} year={year} />
+        <Warming {...only!} />
+        <Line name="На единицу" isResult>= <b>{perOne(tco2e / amount, unit)}</b> CO₂-экв.</Line>
+      </Origins>
+    );
+  }
+  const largest = [...items].sort((a, b) => Math.abs(b.calculation.tco2e) - Math.abs(a.calculation.tco2e));
+  return (
+    <section>
+      <h3>Сколько на {one}</h3>
+      <div className="gases">
+        {largest.map((item) => <Gas key={item.component.subsector + item.calculation.gas} item={item} amount={amount} unit={unit} isSmall={item.calculation.tco2e < tco2e * 0.01} year={year} />)}
+        <p className="gas total"><span>Всего</span><b>{perOne(tco2e / amount, unit)}</b></p>
+      </div>
+    </section>
   );
 }
 
 const isStronger = ({ gwp100 }: Calculation) => (gwp100 ?? 1) > 1;
 
-/** The counted quantity: the region's, this district's share of it, and what that makes. */
-function Quantity({ calculation, component: { subsector, ...component }, year }: { calculation: Calculation; component: Component; year: number }) {
-  const { activity_value: here, activity_unit, region_activity: region, shared_by, quantity, plant } = calculation;
-  if (!here || !activity_unit) return null;
-  const amount = (v: number) => <><b>{exact(v)}</b> {inputName(subsector, activity_unit)}</>;
-  const isShared = region && shared_by && here < region * 0.9999;
-  // Forest is worked out in carbon, straight from the steps.
-  const total = subsector === "forest" ? null : amount(isShared ? region : here);
-  const place = plant ? "За год" : isShared || shared_by ? "В области" : "Здесь";
+function Gas({ item, amount, unit, isSmall, year }: { item: Item; amount: number; unit: string; isSmall: boolean; year: number }) {
+  const { component, calculation: c, label } = item;
+  const heat = heatOf(c);
+  const steps = heat ? [heat] : c.rate;
+  const cites = c.factor ? factorCites(component.subsector, c) : steps.length ? [] : inputCites(component);
+  const isWarming = isStronger(c) && c.gas !== "CO2e";
+  const line = (
+    <>
+      <span><Named name={label || gasName(c.gas)} cites={steps.length ? [] : cites} />{steps.length > 0 && <ChevronDown size={14} aria-hidden className="chevron" />}</span>
+      <b>{perOne(c.tco2e / amount, unit)}</b>
+      {(label || isWarming) && <small>{label && gasName(c.gas)} {isWarming && `${perOne(c.tco2e / c.gwp100! / amount, unit)} × ${whole(c.gwp100!)}`}</small>}
+    </>
+  );
+  const className = isSmall ? "gas small" : "gas";
+  if (!steps.length) return <p className={className}>{line}</p>;
   return (
-    <dl className="ledger">
-      <Steps steps={quantity} subsector={subsector} year={year} />
-      {total && quantity.length !== 1 && <Line name={place} cites={quantity.length ? [] : inputCites({ subsector, ...component })} isResult={quantity.length > 0}>{quantity.length > 0 && "= "}{total}</Line>}
-      {isShared && (
-        <>
-          <Line name="Доля района" note={sharedBy(shared_by)} cites={shareCites(shared_by)}>× <b>{exactPercent(here / region)}</b></Line>
-          <Line name="В районе" isResult>= {amount(here)}</Line>
-        </>
-      )}
-    </dl>
+    <details>
+      <summary className={className}>{line}</summary>
+      <dl className="ledger">
+        <Steps component={component} steps={steps} year={year} />
+        {c.factor && <Line name={`${gasName(c.gas)} на единицу тепла`} cites={cites}>× <b>{exact(c.factor.value * 1000)}</b> кг/ТДж</Line>}
+        <Warming calculation={c} />
+      </dl>
+    </details>
   );
 }
+
+const Warming = ({ calculation: c }: Pick<Item, "calculation">) =>
+  isStronger(c) && c.gas !== "CO2e" && !c.rate.some((s) => s.unit === "t CO2e") && <Line name={`${gasName(c.gas)} сильнее CO₂`} cites={[warmingCite(c.gas, c.gwp100!)]}>× <b>{whole(c.gwp100!)}</b></Line>;
 
 const SIGNS = { x: "×", "/": "÷", "+": "+", "-": "−", min: "≤" };
 
 /** Every number on its own line. A year is named when it is not the year on the page. */
-const Steps = ({ steps, subsector, year, continues }: { steps: Step[]; subsector: string; year: number; continues?: boolean }) =>
+const Steps = ({ steps, component, year }: Pick<Item, "component"> & { steps: Step[]; year: number }) =>
   steps.map((s, i) => (
-    <Line key={i} name={stepName(s.name)} note={s.year === year ? undefined : `за ${s.year} год`} cites={stepCites(s, subsector)}>
-      {(i > 0 || continues) && SIGNS[s.op]} <b>{exact(s.value)}</b> {unitName(s.unit)}
+    <Line key={i} name={stepName(s.name)} note={s.year === year ? undefined : `за ${s.year} год`} cites={stepCites(s, component.subsector)}>
+      {i > 0 && SIGNS[s.op]} <b>{exact(s.value)}</b> {unitName(s.unit)}
     </Line>
   ));
+
+/** Keeps the source number on the line of the last word. */
+const Named = ({ name, cites }: { name: string; cites: Origin[] }) => {
+  const last = name.lastIndexOf(" ") + 1;
+  return <>{name.slice(0, last)}<span className="keep">{name.slice(last)}<Cite cites={cites} /></span></>;
+};
 
 type LineProps = { name: string; note?: string; cites?: Origin[]; isResult?: boolean; children: ReactNode };
 const Line = ({ name, note, cites = [], isResult, children }: LineProps) => (
   <div className={isResult ? "result" : undefined}>
-    <dt>{name}<Cite cites={cites} />{note && <small>{note}</small>}</dt>
+    <dt><Named name={name} cites={cites} />{note && <small>{note}</small>}</dt>
     <dd>{children}</dd>
   </div>
 );
-
-function Gases({ calculations, subsector }: { calculations: Calculation[]; subsector: string }) {
-  return (
-    <table>
-      <thead><tr><th scope="col">Газ</th><th scope="col">{perUnit(subsector, calculations[0]!.factor!.unit)}</th><th scope="col">сильнее CO₂</th><th scope="col">CO₂-экв.</th></tr></thead>
-      <tbody>
-        {calculations.map((c) => (
-          <tr key={c.gas}>
-            <th scope="row">{gasName(c.gas)}<Cite cites={[...factorCites(subsector, c), ...(isStronger(c) ? [warmingCite(c.gas, c.gwp100!)] : [])]} /></th>
-            <td>{kilograms(c.factor!.value)}</td>
-            <td>{isStronger(c) && <>× {whole(c.gwp100!)}</>}</td>
-            <td><b>{mass(c.tco2e)}</b></td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}

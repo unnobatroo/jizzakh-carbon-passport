@@ -47,9 +47,9 @@ uv run pytest                                     # uses its own temporary datab
 uv run discovery/sanity_check.py --odiac          # Zafarobod against Zomin, live data, about a minute
 ```
 
-`etl.run --refresh` downloads every source again first. Set `DATABASE_URL` to use another server.
+`uv run --group satellite python -m etl.run --refresh` downloads every source again first. Set `DATABASE_URL` to use another server.
 
-The satellite tiles under the map are stored in `web/public/tiles/`. `uv run --with pillow python -m etl.satellite_tiles` rebuilds them from open Sentinel-2 scenes at about 15 m a pixel. It needs about 5 GB of memory and up to half an hour.
+Roads, towns, lakes and parks on the map load from OpenFreeMap (OpenStreetMap data), and the map works without them. The satellite tiles are stored in `web/public/tiles/`. `uv run --group satellite python -m etl.satellite_tiles` rebuilds them from open Sentinel-2 scenes at about 15 m a pixel. It needs about 5 GB of memory and up to half an hour.
 
 The interface is in Russian. Its words live in `web/src/words.ts`, `web/src/parts.ts` and `web/src/names.json`, which the workbook shares, and its source list in `web/src/sources.ts`.
 
