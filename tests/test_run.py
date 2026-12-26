@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.main import app, connection
-from etl import cement, greenness, siat, snapshots
+from etl import cement, greenness, land_cover, siat, snapshots
 from etl import seed as seeds
 from etl.run import build, national
 from etl.seed import REGION, load_factors
@@ -176,6 +176,23 @@ def test_jizzax_sement_starts_in_2024_and_the_range_covers_both_ways_to_scale_it
     assert sum(rows[2025, s][0] for s in kiln) == pytest.approx(496_900)
     assert sum(rows[2024, s][0] for s in kiln) == pytest.approx(496_900 * 12 / 49, rel=1e-3)
     assert sum(rows[2024, s][2] for s in kiln) > 496_900 * 5 / 12  # five months of twelve
+
+
+def test_ammc_carries_the_range_of_the_default_rates_it_uses(run):
+    conn, run_id = run
+    ranges = dict(conn.execute("SELECT year, uncertainty_low_pct FROM activity_observations o JOIN point_sources p ON p.id = point_source_id "
+                               "WHERE inventory_run_id = %s AND name = %s AND o.subsector = 'cement_electricity'", [run_id, cement.AMMC]))
+    assert ranges[2020] == pytest.approx((15**2 + 60**2 + 30**2) ** 0.5)
+    assert ranges[2025] == pytest.approx(15)  # surveyed
+
+
+def test_lost_forest_stops_growing(run):
+    conn, run_id = run
+    areas = dict(conn.execute("SELECT year, sum(activity_value) FROM activity_observations WHERE inventory_run_id = %s AND subsector = 'forest' "
+                              "GROUP BY 1", [run_id]))
+    woods = land_cover.forest().values()
+    assert areas[2015] == pytest.approx(sum(w["mask"] - sum(w[f"loss_{y}"] for y in range(2001, 2015)) for w in woods))
+    assert areas[2023] - areas[2022] == pytest.approx(-sum(w["loss_2022"] for w in woods))
 
 
 def test_each_year_uses_its_own_grid_factor_and_plant_power_stays_inside_the_region(run):
