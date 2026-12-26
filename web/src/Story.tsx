@@ -1,11 +1,12 @@
 import { BookOpen, ChartColumn, ChevronDown, Download, FileSpreadsheet, Gauge, type LucideIcon, MapPin, Scale, TreePine, User, Zap } from "lucide-react";
-import type { Dispatch, ReactNode, SetStateAction } from "react";
+import { type Dispatch, type ReactNode, type SetStateAction, useState } from "react";
 import { Advice } from "./Advice";
 import { type Area, type AreaYear, type GridFactor, type Passport, type Plant, REGION, type Slice } from "./api";
 import { Compare, ranked } from "./Compare";
-import { areaName, change, mass, number, people, percent, range, whole } from "./format";
+import { areaName, change, LOCALE, mass, number, people, percent, range, whole } from "./format";
 import { Findings } from "./Findings";
 import { Heading } from "./Heading";
+import { Method } from "./Method";
 import { EMITTED } from "./metrics";
 import { biggestFirst, type Metric, PARTS } from "./parts";
 import { Mix, PartList } from "./PartList";
@@ -15,6 +16,7 @@ import { Timeline } from "./Timeline";
 import { usePassport } from "./usePassport";
 import { GAPS } from "./words";
 import { YearColumns } from "./YearColumns";
+import { LANG, t } from "./lang";
 
 type Props = {
   areas: Area[]; area: Area; plants: Plant[]; grid: GridFactor[]; metric: Metric; year: number; pinned: string;
@@ -26,6 +28,8 @@ export function Story({ areas, area, plants, grid, metric, year, pinned, onArea,
   const { passport, failed, isOld, retry } = usePassport(area.unit.code, year);
   const now = area.years.find((y) => y.year === year)!;
   const region = areas.find((a) => a.unit.code === REGION)!.years.find((y) => y.year === year)!;
+  const [pointed, setPointed] = useState("");
+  const lit = pointed || metric.key;
   const isRegion = area.unit.code === REGION;
   const [emitted, electricity, land, net] = [now.gross_scope1_tco2e.value ?? 0, now.gross_scope2_tco2e.value ?? 0, now.lulucf_net_flux_tco2e.value ?? 0, now.net_territorial_tco2e.value ?? 0];
   const parts = biggestFirst(now, "scope_1");
@@ -36,72 +40,76 @@ export function Story({ areas, area, plants, grid, metric, year, pinned, onArea,
   return (
     <div className="story" aria-busy={isOld}>
       <section id="total">
-        <p className="where"><MapPin size={16} aria-hidden /> {areaName(area.unit)}, {year} год {isKnown && <small>{people(emitted / now.tco2e_per_capita!)}, {whole(emitted / now.tco2e_per_km2!)} км²</small>}</p>
+        <p className="where"><MapPin size={16} aria-hidden /> {areaName(area.unit)}, {year}{t(" год", "")} {isKnown && <small>{people(emitted / now.tco2e_per_capita!)}, {whole(emitted / now.tco2e_per_km2!)} {t("км²", "km²")}</small>}</p>
         <div className="answer">
-          <h1>{mass(emitted)} <small>CO₂-экв.</small></h1>
-          <p>Прямые выбросы<br /><small>диапазон {range(now.gross_scope1_tco2e)}</small></p>
+          <h1>{mass(emitted)} <small>{t("CO₂-экв.", "CO₂e")}</small></h1>
+          <p>{t("Прямые выбросы", "Direct emissions")}<br /><small>{t("диапазон", "range")} {range(now.gross_scope1_tco2e)}</small></p>
         </div>
-        <Mix parts={parts} />
-        {failed && <p role="alert">Расчёты не загрузились. <button type="button" onClick={retry}>Повторить</button></p>}
-        <PartList parts={parts} components={components} year={year} onToggle={(part, isOpen) => onLayer((was) => (isOpen ? part : was === part ? "total" : was))} />
+        <Mix parts={parts} lit={lit} />
+        {failed && <p role="alert">{t("Расчёты не загрузились.", "The calculations did not load.")} <button type="button" onClick={retry}>{t("Повторить", "Try again")}</button></p>}
+        <PartList parts={parts} components={components} year={year} onToggle={(part, isOpen) => onLayer((was) => (isOpen ? part : was === part ? "total" : was))} onPoint={setPointed} />
         <dl className="facts">
-          <Fact icon={User} name="На жителя" value={`${number(now.tco2e_per_capita ?? 0)} т`} note={isRegion ? "" : `в области ${number(region.tco2e_per_capita ?? 0)} т`} onShow={() => onLayer("person")} />
-          <Fact icon={TreePine} name="Поглощение" value={mass(land)} note={`${percent(removed / emitted)} выбросов`} onShow={() => onLayer("trees")} />
-          <Fact icon={Scale} name="Чистый баланс" value={mass(net)} note="" />
-          <Fact icon={Zap} name="Электричество" value={mass(electricity)} note="не входит в сумму" onShow={() => onLayer("electricity")} />
+          <Fact icon={User} name={t("На жителя", "Per person")} value={mass1(now.tco2e_per_capita)} note={isRegion ? "" : `${t("в области", "region:")} ${mass1(region.tco2e_per_capita)}`} onShow={() => onLayer("person")} />
+          <Fact icon={TreePine} name={t("Поглощение", "Uptake")} value={mass(land)} note={`${percent(removed / emitted)} ${t("выбросов", "of emissions")}`} onShow={() => onLayer("trees")} />
+          <Fact icon={Scale} name={t("Чистый баланс", "Net balance")} value={mass(net)} note="" />
+          <Fact icon={Zap} name={t("Электричество", "Electricity")} value={mass(electricity)} note={t("не входит в сумму", "not in the total")} onShow={() => onLayer("electricity")} />
         </dl>
       </section>
 
       {isRegion && <Findings region={area} {...{ plants, grid, pinned, onPin }} />}
-      <Change area={area} year={year} onYear={onYear} />
+      <Change area={area} year={year} lit={lit} onYear={onYear} />
       <Timeline {...{ area, plants, pinned, onPin }} />
 
       <section id="districts">
-        <Heading icon={metric.icon} title={`${metric.title} по районам`}>{!isRegion && place(areas, area, metric, year)}</Heading>
+        <Heading icon={metric.icon} title={t(`${metric.title} по районам`, `${metric.title} by district`)}>{!isRegion && place(areas, area, metric, year)}</Heading>
         <Compare areas={areas} metric={metric} year={year} selected={area.unit.code} onSelect={onArea} />
       </section>
 
       <section id="trees">
-        <Heading icon={TreePine} title="Поглощение">{mass(land)}</Heading>
-        <div className="balance" role="img" aria-label={`Выбросы ${mass(emitted)}, поглощение ${mass(removed)}`}>
-          <span>Выбросы</span><i style={{ width: "100%", background: EMITTED }} />
-          <span>Поглощение</span><i style={{ width: `${(100 * removed) / emitted}%`, background: PARTS.orchards!.colour }} />
+        <Heading icon={TreePine} title={t("Поглощение", "Uptake")}>{mass(land)}</Heading>
+        <div className="balance" role="img" aria-label={`${t("Выбросы", "Emissions")} ${mass(emitted)}, ${t("поглощение", "uptake")} ${mass(removed)}`}>
+          <span>{t("Выбросы", "Emissions")}</span><i style={{ width: "100%", background: EMITTED }} />
+          <span>{t("Поглощение", "Uptake")}</span><i style={{ width: `${(100 * removed) / emitted}%`, background: PARTS.orchards!.colour }} />
         </div>
-        <p>Чистый баланс: <b>{mass(net)}</b>, диапазон {range(now.net_territorial_tco2e)}.</p>
+        <p>{t("Чистый баланс", "Net balance")}: <b>{mass(net)}</b>, {t("диапазон", "range")} {range(now.net_territorial_tco2e)}.</p>
         <PartList parts={biggestFirst(now, "lulucf")} components={components} year={year} />
-        <p>Поглощение садов, вероятно, завышено. В расчёте коэффициент МГЭИК 2006 года, как в кадастре. С коэффициентом 2019 года сады области поглотили бы в 2025 году около 24 тыс. т.</p>
-        <More title="Зелёный покров">
+        <p>{t("Поглощение садов, вероятно, завышено. В расчёте коэффициент МГЭИК 2006 года, как в кадастре. С коэффициентом 2019 года сады области поглотили бы в 2025 году около 24 тыс. т.", "Orchard uptake is probably overstated. The calculation uses the IPCC factor of 2006, as the national inventory does. With the 2019 factor, the region’s orchards would have taken up about 24 kt in 2025.")}</p>
+        <More title={t("Зелёный покров", "Green cover")}>
           <dl className="rows">
-            <div><dt>Доля зелёного покрова с посевами</dt><dd>{now.vegetation_cover_pct === null ? "карты нет до 2017 года" : percent(now.vegetation_cover_pct / 100)}</dd></div>
-            <div><dt>Индекс NDVI в пик сезона</dt><dd>{now.ndvi_p90 === null ? "нет данных до 2019 года" : now.ndvi_p90.toLocaleString("ru-RU", { maximumFractionDigits: 2 })}</dd></div>
-            <div><dt>Запас углерода в лесу</dt><dd>{now.biomass_stock_tc === null ? "карты нет до 2017 года" : mass(now.biomass_stock_tc)}</dd></div>
+            <div><dt>{t("Доля зелёного покрова с посевами", "Green cover, crops included")}</dt><dd>{now.vegetation_cover_pct === null ? t("карты нет до 2017 года", "no map before 2017") : percent(now.vegetation_cover_pct / 100)}</dd></div>
+            <div><dt>{t("Индекс NDVI в пик сезона", "NDVI at the peak of the season")}</dt><dd>{now.ndvi_p90 === null ? t("нет данных до 2019 года", "no data before 2019") : now.ndvi_p90.toLocaleString(LOCALE, { maximumFractionDigits: 2 })}</dd></div>
+            <div><dt>{t("Запас углерода в лесу", "Carbon stock in forests")}</dt><dd>{now.biomass_stock_tc === null ? t("карты нет до 2017 года", "no map before 2017") : mass(now.biomass_stock_tc)}</dd></div>
           </dl>
         </More>
       </section>
 
       <section id="electricity">
-        <Heading icon={Zap} title="Электричество">{mass(electricity)}</Heading>
-        <p>Не входит в сумму. Диапазон {range(now.gross_scope2_tco2e)}.</p>
+        <Heading icon={Zap} title={t("Электричество", "Electricity")}>{mass(electricity)}</Heading>
+        <p>{t("Не входит в сумму. Диапазон", "Not in the total. Range")} {range(now.gross_scope2_tco2e)}.</p>
         <PartList parts={biggestFirst(now, "scope_2")} components={components} year={year} />
       </section>
 
       <Trust {...{ passport, now }} plants={plants.filter((p) => isRegion || p.district_code === area.unit.code)} />
       <Advice />
 
+      <Method />
+
       <section id="check">
-        <Heading icon={FileSpreadsheet} title="Расчёт в Excel" />
-        <p>Все районы и годы, с формулами.</p>
-        <a className="button" href="/api/v1/workbook.xlsx" download><Download size={16} aria-hidden /> Скачать, 0,5 МБ</a>
+        <Heading icon={FileSpreadsheet} title={t("Расчёт в Excel", "Calculation in Excel")} />
+        <p>{t("Все районы и годы, с формулами.", "All districts and years, with formulas.")}</p>
+        <a className="button" href={`/api/v1/workbook.xlsx?lang=${LANG}`} download><Download size={16} aria-hidden /> {t("Скачать, 0,5 МБ", "Download, 0.5 MB")}</a>
       </section>
 
       <section id="sources" tabIndex={-1}>
         <Tortoise pose="read" />
-        <Heading icon={BookOpen} title="Источники" />
+        <Heading icon={BookOpen} title={t("Источники", "Sources")} />
         {passport && <Sources passport={passport} />}
       </section>
     </div>
   );
 }
+
+const mass1 = (tonnes: number | null) => `${number(tonnes ?? 0)}\u00a0${t("т", "t")}`;
 
 /** A figure kept apart from the total. Its name puts it on the map. */
 const Fact = ({ icon: Icon, name, value, note, onShow }: { icon: LucideIcon; name: string; value: string; note: string; onShow?: () => void }) => (
@@ -116,10 +124,10 @@ const More = ({ title, children }: { title: string; children: ReactNode }) => (
 function place(areas: Area[], { unit }: Area, metric: Metric, year: number): string {
   const rows = ranked(areas, metric, year);
   const own = rows.findIndex((r) => r.unit.code === unit.code);
-  return rows[own]!.value > 0 ? `${own + 1}-е место из ${rows.length}` : "здесь нет";
+  return rows[own]!.value > 0 ? t(`${own + 1}-е место из ${rows.length}`, `No. ${own + 1} of ${rows.length}`) : t("здесь нет", "none here");
 }
 
-function Change({ area, year, onYear }: Pick<Props, "area" | "year" | "onYear">) {
+function Change({ area, year, lit, onYear }: Pick<Props, "area" | "year" | "onYear"> & { lit: string }) {
   const [first, last] = [area.years[0]!, area.years.at(-1)!];
   const total = (y: typeof first) => y.gross_scope1_tco2e.value ?? 0;
   const share = total(last) / total(first) - 1;
@@ -127,9 +135,9 @@ function Change({ area, year, onYear }: Pick<Props, "area" | "year" | "onYear">)
   const moved = Object.keys(PARTS).map((part) => ({ part, by: amount(last, part) - amount(first, part) })).sort((a, b) => Math.abs(b.by) - Math.abs(a.by)).slice(0, 2);
   return (
     <section id="years">
-      <Heading icon={ChartColumn} title="Выбросы по годам">{share > 0 ? "+" : "−"}{percent(Math.abs(share))} с {first.year} года</Heading>
-      <p>Главные изменения: {moved.map(({ part, by }) => `${PARTS[part]!.name.toLowerCase()} ${change(by)}`).join(", ")}.</p>
-      <YearColumns area={area} year={year} onYear={onYear} />
+      <Heading icon={ChartColumn} title={t("Выбросы по годам", "Emissions by year")}>{share > 0 ? "+" : "−"}{percent(Math.abs(share))} {t(`с ${first.year} года`, `since ${first.year}`)}</Heading>
+      <p>{t("Главные изменения", "Largest changes")}: {moved.map(({ part, by }) => `${PARTS[part]!.name.toLowerCase()} ${change(by)}`).join(", ")}.</p>
+      <YearColumns area={area} year={year} lit={lit} onYear={onYear} />
     </section>
   );
 }
@@ -146,8 +154,8 @@ function Trust({ passport, now, plants }: { passport?: Passport; now: AreaYear; 
   return (
     <section id="trust">
       <Tortoise pose="search" />
-      <Heading icon={Gauge} title="Точность">{surveyed > 0 ? `${percent(surveyed)} по данным заводов` : "только оценки"}</Heading>
-      <p>{surveyed > 0 && "Остальное оценено."} Чем шире полоса, тем меньше точность.</p>
+      <Heading icon={Gauge} title={t("Точность", "Accuracy")}>{surveyed > 0 ? t(`${percent(surveyed)} по данным заводов`, `${percent(surveyed)} from plant data`) : t("только оценки", "estimates only")}</Heading>
+      <p>{surveyed > 0 && t("Остальное оценено.", "The rest is estimated.")} {t("Чем шире полоса, тем меньше точность.", "The wider the bar, the less certain the figure.")}</p>
       <ul className="spread">
         {parts.map(({ part, tco2e, low, high }) => {
           const { icon: Icon, ink, colour, name } = PARTS[part]!;
@@ -161,13 +169,13 @@ function Trust({ passport, now, plants }: { passport?: Passport; now: AreaYear; 
           );
         })}
       </ul>
-      <More title={`Не учтено: ${passport.exclusions.length}`}>
-        <p>Нет данных по области: {gaps.filter(([, why]) => !why).map(([name]) => name.toLowerCase()).join(", ")}.</p>
+      <More title={`${t("Не учтено", "Not counted")}: ${passport.exclusions.length}`}>
+        <p>{t("Нет данных по области", "No data for the region")}: {gaps.filter(([, why]) => !why).map(([name]) => name.toLowerCase()).join(", ")}.</p>
         <dl className="table">{gaps.filter(([, why]) => why).map(([name, why]) => <div key={name}><dt>{name}</dt><dd>{why}</dd></div>)}</dl>
       </More>
       {overlap && overlap.up_to_tco2e > 0 && (
-        <More title={`Возможный двойной счёт: до ${mass(overlap.up_to_tco2e)}`}>
-          <p>Топливо машин на газе учтено в «Транспорте» и, возможно, ещё раз в «Газе». Ничего не вычтено.</p>
+        <More title={`${t("Возможный двойной счёт: до", "Possible double counting: up to")} ${mass(overlap.up_to_tco2e)}`}>
+          <p>{t("Топливо машин на газе учтено в «Транспорте» и, возможно, ещё раз в «Газе». Ничего не вычтено.", "Fuel of gas-powered cars is counted in Transport and possibly again in Gas. Nothing is subtracted.")}</p>
         </More>
       )}
     </section>

@@ -1,9 +1,11 @@
 """The steps shown to readers give the run's tonnes, and the workbook adds up to its passports."""
 
+import csv
 import io
 import json
 import re
 import zipfile
+from pathlib import Path
 
 import pytest
 
@@ -49,14 +51,24 @@ def test_the_steps_give_every_row_of_the_run(run):
     assert checked > 4000
 
 
-def test_the_workbook_agrees_with_the_passports(run):
+@pytest.mark.parametrize("lang", ["ru", "en"])
+def test_the_workbook_agrees_with_the_passports(run, lang):
     """Only the stored results are read here; the formulas themselves were recalculated in LibreOffice when this was written."""
     conn, run_id = run
     columns = ("id", "version_tag", "created_at", "gwp_ar_version")
     found = dict(zip(columns, conn.execute(f"SELECT {', '.join(columns)} FROM inventory_runs WHERE id = %s", [run_id]).fetchone(), strict=True))
-    book = zipfile.ZipFile(io.BytesIO(workbook.build(conn, found)))
-    sheet = book.read("xl/worksheets/sheet3.xml").decode()  # «Расчёт»: A year, L tonnes of CO2e
+    book = zipfile.ZipFile(io.BytesIO(workbook.build(conn, found, lang)))
+    sheet = book.read("xl/worksheets/sheet4.xml").decode()  # «Расчёт», Calculation: A year, L tonnes of CO2e
     total = sum(float(v) for v in re.findall(r'<c r="L\d+"[^>]*><f>[^<]*</f><v>([^<]+)</v>', sheet))
     stored = conn.execute("SELECT sum(gross_scope1_tco2e + gross_scope2_tco2e + lulucf_net_flux_tco2e) FROM passport_values p "
                           "JOIN spatial_units u ON u.id = p.spatial_unit_id WHERE inventory_run_id = %s AND unit_type = 'region'", [run_id]).fetchone()[0]
     assert total == pytest.approx(stored)
+
+
+def test_both_languages_name_the_same_things():
+    ru, en = workbook.NAMES["ru"], workbook.NAMES["en"]
+    assert ru.keys() == en.keys()
+    assert all(ru[k].keys() == en[k].keys() for k in ru if k != "method")
+    assert [(m["part"], bool(m["own"])) for m in ru["method"]] == [(m["part"], bool(m["own"])) for m in en["method"]]
+    refs = {row["source_ref"] for row in csv.DictReader(Path("db/seeds/emission_factors.csv").read_text().splitlines())}
+    assert not [c for c in map(workbook.citation, refs) if re.search(r"\b(Table|section|range|over|inventory|p)\b", c)]

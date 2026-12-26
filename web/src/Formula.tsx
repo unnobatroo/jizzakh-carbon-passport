@@ -6,6 +6,7 @@ import { exact, exactPercent, mass, whole } from "./format";
 import { amountOf, type Group, heatOf, inSoldUnits, type Item, perOne, unitOf, withoutHeat } from "./groups";
 import { type Cite as Origin, factorCites, inputCites, shareCites, stepCites, warmingCite } from "./sources";
 import { gasName, sharedBy, stepName, unitName } from "./words";
+import { t } from "./lang";
 
 type Props = { group: Group; year: number };
 
@@ -56,15 +57,15 @@ function Count({ group: { items, amount, unit }, year }: Props) {
   const isShared = region !== null && shared_by !== null && amount < region * 0.9999;
   const steps = withoutHeat(calculation);
   const cites = steps.length ? steps.flatMap((s) => stepCites(s, component.subsector)) : inputCites(component);
-  if (!isShared && steps.length < 2) return <h3 className="single"><Named name="Количество" cites={cites} /></h3>;
+  if (!isShared && steps.length < 2) return <h3 className="single"><Named name={t("Количество", "Amount")} cites={cites} /></h3>;
   const [figure, counted] = amountOf(region ?? 0, unit);
   return (
     <section>
-      <h3>Количество</h3>
+      <h3>{t("Количество", "Amount")}</h3>
       <dl className="ledger">
         {steps.length > 1 && <Steps component={component} steps={steps} year={year} />}
-        {isShared && <Line name="В области" cites={steps.length > 1 ? [] : cites} isResult={steps.length > 1}>{steps.length > 1 && "= "}<b>{figure}</b> {counted}</Line>}
-        {isShared && <Line name="Доля района" note={sharedBy(shared_by)} cites={shareCites(shared_by)}>× <b>{exactPercent(amount / region)}</b></Line>}
+        {isShared && <Line name={t("В области", "In the region")} cites={steps.length > 1 ? [] : cites} isResult={steps.length > 1}>{steps.length > 1 && "= "}<b>{figure}</b> {counted}</Line>}
+        {isShared && <Line name={t("Доля района", "District’s share")} note={sharedBy(shared_by)} cites={shareCites(shared_by)}>× <b>{exactPercent(amount / region)}</b></Line>}
       </dl>
     </section>
   );
@@ -77,7 +78,7 @@ function Each({ group: { items, amount, unit, tco2e }, year }: Props) {
   const largest = [...items].sort((a, b) => Math.abs(b.calculation.tco2e) - Math.abs(a.calculation.tco2e));
   return (
     <section>
-      <h3>На {unitOf(unit).one}</h3>
+      <h3>{t("На", "Per")} {unitOf(unit).one}</h3>
       {isSteps
         ? <dl className="ledger"><Steps {...only!} steps={only!.calculation.rate} year={year} /><Warming {...only!} /></dl>
         : <div className="gases">{largest.map((item) => <Gas key={item.component.subsector + item.calculation.gas} item={item} amount={amount} unit={unit} isSmall={item.calculation.tco2e < tco2e * 0.01} year={year} />)}</div>}
@@ -107,7 +108,7 @@ function Gas({ item, amount, unit, isSmall, year }: { item: Item; amount: number
       <summary className={className}>{line}</summary>
       <dl className="ledger">
         <Steps component={component} steps={steps} year={year} />
-        {c.factor && <Line name={`${gasName(c.gas)} на ТДж`} cites={cites}>× <b>{exact(c.factor.value * 1000)}</b> кг</Line>}
+        {c.factor && <Line name={`${gasName(c.gas)} ${t("на ТДж", "per TJ")}`} cites={cites}>× <b>{exact(c.factor.value * 1000)}</b> {t("кг", "kg")}</Line>}
         <Warming calculation={c} />
       </dl>
     </details>
@@ -115,14 +116,14 @@ function Gas({ item, amount, unit, isSmall, year }: { item: Item; amount: number
 }
 
 const Warming = ({ calculation: c }: Pick<Item, "calculation">) =>
-  isStronger(c) && c.gas !== "CO2e" && !c.rate.some((s) => s.unit === "t CO2e") && <Line name={`ПГП ${gasName(c.gas)}`} cites={[warmingCite(c.gas, c.gwp100!)]}>× <b>{whole(c.gwp100!)}</b></Line>;
+  isStronger(c) && c.gas !== "CO2e" && !c.rate.some((s) => s.unit === "t CO2e") && <Line name={`${t("ПГП", "GWP")} ${gasName(c.gas)}`} cites={[warmingCite(c.gas, c.gwp100!)]}>× <b>{whole(c.gwp100!)}</b></Line>;
 
 const SIGNS = { x: "×", "/": "÷", "+": "+", "-": "−", min: "≤" };
 
 /** Every number on its own line. A year is named when it is not the year on the page. Uptake is shown without its minus, like its result. */
 const Steps = ({ steps, component, year }: Pick<Item, "component"> & { steps: Step[]; year: number }) =>
   steps.map((s, i) => (
-    <Line key={i} name={stepName(s.name)} note={s.year === year ? undefined : `за ${s.year} год`} cites={stepCites(s, component.subsector)}>
+    <Line key={i} name={stepName(s.name)} note={s.year === year ? undefined : t(`за ${s.year} год`, `for ${s.year}`)} cites={stepCites(s, component.subsector)}>
       {i > 0 && SIGNS[s.op]} <b>{exact(s.name === "carbon_to_co2" ? Math.abs(s.value) : s.value)}</b> {unitName(s.unit)}
     </Line>
   ));

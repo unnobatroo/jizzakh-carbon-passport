@@ -13,6 +13,7 @@ import { Mix } from "./PartList";
 import { Reference } from "./Reference";
 import { KINDS, siteName } from "./sites";
 import { plantName } from "./words";
+import { t } from "./lang";
 
 maplibregl.setWorkerUrl(workerUrl);
 
@@ -91,7 +92,7 @@ export function DistrictMap({ districts, areas, plants, metric, year, selected, 
     <Map
       ref={map} mapLib={maplibregl} mapStyle={STYLE} initialViewState={{ bounds: boundsOf(selected), fitBoundsOptions: { padding: aroundRegion() } }} maxBounds={BOX} minZoom={5.5} maxZoom={12}
       dragRotate={false} touchPitch={false} cooperativeGestures attributionControl={false} interactiveLayerIds={["districts"]} cursor={hovered ? "pointer" : "grab"}
-      locale={{ "ScaleControl.Kilometers": "км", "ScaleControl.Meters": "м", "NavigationControl.ZoomIn": "Приблизить", "NavigationControl.ZoomOut": "Отдалить", "Map.Title": "Карта районов", "CooperativeGesturesHandler.WindowsHelpText": "Чтобы приблизить карту, прокручивайте с клавишей Ctrl", "CooperativeGesturesHandler.MacHelpText": "Чтобы приблизить карту, прокручивайте с клавишей ⌘", "CooperativeGesturesHandler.MobileHelpText": "Двигайте карту двумя пальцами" }}
+      locale={t<Record<string, string>>({ "ScaleControl.Kilometers": "км", "ScaleControl.Meters": "м", "NavigationControl.ZoomIn": "Приблизить", "NavigationControl.ZoomOut": "Отдалить", "Map.Title": "Карта районов", "CooperativeGesturesHandler.WindowsHelpText": "Чтобы приблизить карту, прокручивайте с клавишей Ctrl", "CooperativeGesturesHandler.MacHelpText": "Чтобы приблизить карту, прокручивайте с клавишей ⌘", "CooperativeGesturesHandler.MobileHelpText": "Двигайте карту двумя пальцами" }, {})}
       onMouseMove={(e) => isOnMap(e) && setHovered(code(e))} onMouseOut={(e) => !(e.originalEvent.relatedTarget as Element | null)?.closest(".district") && setHovered("")} onClick={(e) => isOnMap(e) && code(e) && onSelect(code(e))}
       onResize={() => show(0)} onRender={tidyUp}
       onLoad={(e) => e.target.keyboard.disable()} // arrow keys belong to the page
@@ -127,7 +128,7 @@ export function DistrictMap({ districts, areas, plants, metric, year, selected, 
         <span><metric.icon size={16} aria-hidden /> {metric.title}, {year}</span>
         <b>{shortName(shown.unit)} <em>{metric.label(metric.value(shown.years.find((y) => y.year === year)!))}</em></b>
         {isRegion && !hovered && <small>0 <i style={{ background: `linear-gradient(to right, ${[0, 0.1, 0.4, 1].map((v) => `color-mix(in srgb, ${metric.colour} ${100 * tint(v)}%, #b5a99a) ${100 * v}%`)})` }} /> {metric.label(largest)}</small>}
-        {isRegion && !hovered && <small><i className="ring" /> место без оценки выбросов</small>}
+        {isRegion && !hovered && <small><i className="ring" /> {t("место без оценки выбросов", "place without an estimate")}</small>}
         {hovered && <Parts of={shown} year={year} />}
       </div>
       <ScaleControl position="bottom-left" />
@@ -141,12 +142,12 @@ export function DistrictMap({ districts, areas, plants, metric, year, selected, 
 function Kiln({ plant, year, isPinned, isNamed }: { plant: Plant; year: number; isPinned: boolean; isNamed: boolean }) {
   const now = plant.years.find((y) => y.year === year);
   const name = plantName(plant.name);
-  const state = !now ? `Нет данных за ${year} год` : !now.cement_t ? "Ещё не работал" : now.scope1_tco2e > 0 ? "Печь работает" : "Печь не работает, только помол";
+  const state = !now ? t(`Нет данных за ${year} год`, `No data for ${year}`) : !now.cement_t ? t("Ещё не работал", "Not open yet") : now.scope1_tco2e > 0 ? t("Печь работает", "The kiln is running") : t("Печь не работает, только помол", "The kiln is off, the plant only grinds");
   return (
     <Info about={name} className={`plant${now?.scope1_tco2e ? "" : " idle"}${isPinned ? " pinned" : ""}`} trigger={<><Factory size={14} aria-hidden />{isNamed && <span>{name}</span>}</>}>
       <strong>{name}</strong>
       <p>{state}</p>
-      {now?.cement_t ? <dl className="rows"><div><dt>Цемент</dt><dd>{mass(now.cement_t)}</dd></div><div><dt>Прямые выбросы</dt><dd>{mass(now.scope1_tco2e)}</dd></div></dl> : null}
+      {now?.cement_t ? <dl className="rows"><div><dt>{t("Цемент", "Cement")}</dt><dd>{mass(now.cement_t)}</dd></div><div><dt>{t("Прямые выбросы", "Direct emissions")}</dt><dd>{mass(now.scope1_tco2e)}</dd></div></dl> : null}
     </Info>
   );
 }
@@ -156,12 +157,12 @@ function Site({ site, isClose }: { site: Plant; isClose: boolean }) {
   const { icon: Icon, name, why } = KINDS[site.kind];
   const isClean = site.kind === "solar";
   return (
-    <Info about={`${name}, ${isClean ? "без выбросов" : "выбросы неизвестны"}`} className="site" trigger={isClose ? <span><Icon size={14} aria-hidden /></span> : isClean ? <Icon size={16} aria-hidden /> : <span />}>
+    <Info about={`${name}, ${isClean ? t("без выбросов", "no emissions") : t("выбросы неизвестны", "emissions unknown")}`} className="site" trigger={isClose ? <span><Icon size={14} aria-hidden /></span> : isClean ? <Icon size={16} aria-hidden /> : <span />}>
       <strong>{name}</strong>
       {siteName(site.name) && <small>{siteName(site.name)}</small>}
-      <p><b>{isClean ? "Прямых выбросов нет" : "Выбросы неизвестны"}</b></p>
+      <p><b>{isClean ? t("Прямых выбросов нет", "No direct emissions") : t("Выбросы неизвестны", "Emissions unknown")}</b></p>
       {why && <p>{why}</p>}
-      {site.link && <a href={site.link} target="_blank" rel="noreferrer">Снимки Carbon Mapper <ExternalLink size={14} aria-label="откроется в новой вкладке" /></a>}
+      {site.link && <a href={site.link} target="_blank" rel="noreferrer">{t("Снимки Carbon Mapper", "Carbon Mapper images")} <ExternalLink size={14} aria-label={t("откроется в новой вкладке", "opens in a new tab")} /></a>}
     </Info>
   );
 }
