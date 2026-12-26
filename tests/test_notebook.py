@@ -2,7 +2,6 @@ import importlib.util
 import io
 import json
 import re
-import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -45,15 +44,9 @@ def test_the_notebook_works_out_the_passport(notebook, area, year):
         assert total == pytest.approx(found["passport"][figure]["value"], abs=0.01)
 
 
-def test_the_page_holds_the_notebook_as_it_is_now():
-    page = (ROOT / "web/public/notebook.html").read_text()
-    source = (ROOT / "notebook/passport.py").read_text()
-    code = re.search(r"<marimo-code[^>]*>(.*?)</marimo-code>", page, re.DOTALL)[1]
-    def words(text): return re.sub(r"[\s,]", "", text)  # marimo lays the lines out its own way
-    assert words(urllib.parse.unquote(code)) == words(source), "run sh notebook/export.sh"
-
-
 def test_the_notebook_uses_the_colours_of_the_page():
     parts = (ROOT / "web/src/parts.ts").read_text()
-    for part, colour in re.findall(r'"(\w+)": \(t\([^)]*\), "(#\w{6})"\)', (ROOT / "notebook/passport.py").read_text()):
+    colours = re.findall(r'"(\w+)": \(t\([^)]*\), "(#\w{6})"\)', (ROOT / "notebook/passport.py").read_text())
+    assert len(colours) == 7
+    for part, colour in colours:
         assert part in ("lulucf", "scope_2") or re.search(rf'{part}: .*colour: "{colour}"', parts), part

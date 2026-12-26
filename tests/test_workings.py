@@ -86,5 +86,5 @@ def test_both_languages_name_the_same_things():
     assert ru.keys() == en.keys()
     assert all(ru[k].keys() == en[k].keys() for k in ru if k != "method")
     assert [(m["part"], bool(m["own"])) for m in ru["method"]] == [(m["part"], bool(m["own"])) for m in en["method"]]
-    refs = {row["source_ref"] for row in csv.DictReader(Path("db/seeds/emission_factors.csv").read_text().splitlines())}
+    refs = {row["source_ref"] for row in csv.DictReader(Path("db/seeds/emission_factors.csv").read_text().splitlines())} | {cement.DEFAULT_SOURCE, cement.GRID_SOURCE}
     assert not [c for c in map(workbook.citation, refs) if re.search(r"\b(Table|section|range|over|inventory|p)\b", c)]

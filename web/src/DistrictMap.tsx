@@ -51,9 +51,9 @@ const tint = (share: number) => 0.8 * share ** 0.7;
 /** The caption sits above the region. */
 const aroundRegion = () => (innerWidth <= 960 ? { top: 84, right: 12, bottom: 44, left: 12 } : { top: 128, right: 24, bottom: 32, left: 24 });
 
-type Props = { districts: Districts; areas: Area[]; plants: Plant[]; metric: Metric; ground?: Ground; year: number; selected: string; pinned: string; onSelect: (code: string) => void };
+type Props = { districts: Districts; areas: Area[]; plants: Plant[]; metric: Metric; ground?: Ground; strength: number; year: number; selected: string; pinned: string; onSelect: (code: string) => void };
 
-export function DistrictMap({ districts, areas, plants, metric, ground, year, selected, pinned, onSelect }: Props) {
+export function DistrictMap({ districts, areas, plants, metric, ground, strength, year, selected, pinned, onSelect }: Props) {
   const map = useRef<MapRef>(null);
   const [hovered, setHovered] = useState("");
   const boundsOf = useMemo(() => {
@@ -85,7 +85,7 @@ export function DistrictMap({ districts, areas, plants, metric, ground, year, se
   const code = (e: MapLayerMouseEvent) => (e.features?.[0]?.properties.code as string | undefined) ?? "";
   const isRegion = selected === REGION;
   const valueOf = (a: Area) => metric.value(a.years.find((y) => y.year === year)!);
-  const strength = areas.flatMap((a) => [a.unit.code, tint(Math.max(0, valueOf(a)) / largest)]);
+  const tints = areas.flatMap((a) => [a.unit.code, strength * tint(Math.max(0, valueOf(a)) / largest)]);
   const kilnsHere = plants.filter((p) => p.kind === "cement" && p.district_code === selected).length; // two names side by side would overlap
   const shown = areas.find((a) => a.unit.code === (hovered || selected))!;
 
@@ -103,12 +103,12 @@ export function DistrictMap({ districts, areas, plants, metric, ground, year, se
       </Source>
       {GROUNDS.map(({ key }) => (
         <Source key={key} id={key} type="raster" tiles={[tilesIn(`ground/${key}`)]} tileSize={512} minzoom={5} maxzoom={10} bounds={[...BOX[0], ...BOX[1]]}>
-          <Layer id={key} type="raster" layout={{ visibility: ground?.key === key ? "visible" : "none" }} paint={{ "raster-resampling": "nearest", "raster-opacity": 0.85 }} />
+          <Layer id={key} type="raster" layout={{ visibility: ground?.key === key ? "visible" : "none" }} paint={{ "raster-resampling": "nearest", "raster-opacity": 0.85 * strength }} />
         </Source>
       ))}
       <Source id="districts" type="geojson" data={districts}>
         <Layer id="districts" type="fill" paint={isRegion
-          ? { "fill-color": metric.colour, "fill-opacity": ground ? 0 : ["match", ["get", "code"], ...strength, 0] as unknown as ExpressionSpecification }
+          ? { "fill-color": metric.colour, "fill-opacity": ground ? 0 : ["match", ["get", "code"], ...tints, 0] as unknown as ExpressionSpecification }
           : { "fill-color": "#21201c", "fill-opacity": ["case", ["==", ["get", "code"], selected], 0, 0.45] }} />
         <Layer id="borders" type="line" paint={{ "line-color": "#ffffff", "line-opacity": 0.75, "line-width": 1 }} />
         <Layer id="chosen" type="line" filter={["in", ["get", "code"], ["literal", [selected, hovered]]]} paint={{ "line-color": "#ffffff", "line-width": 3 }} />
@@ -133,7 +133,7 @@ export function DistrictMap({ districts, areas, plants, metric, ground, year, se
       <div className="shown" aria-live="polite">
         {ground ? <GroundKey {...ground} /> : <span><metric.icon size={16} aria-hidden /> {metric.title}, {year}</span>}
         {!ground && <b>{shortName(shown.unit)} <em>{metric.label(valueOf(shown))}</em></b>}
-        {!ground && isRegion && !hovered && <small>0 <i style={{ background: `linear-gradient(to right, ${[0, 0.1, 0.4, 1].map((v) => `color-mix(in srgb, ${metric.colour} ${100 * tint(v)}%, #b5a99a) ${100 * v}%`)})` }} /> {metric.label(largest)}</small>}
+        {!ground && isRegion && !hovered && <small>0 <i style={{ background: `linear-gradient(to right, ${[0, 0.1, 0.4, 1].map((v) => `color-mix(in srgb, ${metric.colour} ${100 * strength * tint(v)}%, #b5a99a) ${100 * v}%`)})` }} /> {metric.label(largest)}</small>}
         {!ground && isRegion && !hovered && <small><i className="ring" /> {t("место без оценки выбросов", "place without an estimate")}</small>}
         {!ground && hovered && <Parts of={shown} year={year} scope={metric.key === "electricity" ? "scope_2" : metric.key === "trees" ? "lulucf" : "scope_1"} />}
       </div>

@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from psycopg.rows import dict_row
 from pydantic import BaseModel
 
-from etl import workbook, workings
+from etl import cement, workbook, workings
 from etl.seed import DEFAULT_DATABASE_URL, load_factors
 
 app = FastAPI(title="Jizzakh carbon passport", version="0.1.0")
@@ -422,7 +422,7 @@ def workbook_file(conn: Conn, run: RunTag = "latest", lang: workbook.Lang = "ru"
 def names(conn: Conn, lang: workbook.Lang = "ru") -> dict[str, Any]:
     """What the site, the workbook and the notebook call each thing, the formulas they show, and where each factor is printed."""
     printed = conn.execute("SELECT DISTINCT source_ref FROM emission_factors").fetchall()
-    return workbook.NAMES[lang] | {"citations": {f["source_ref"]: workbook.citation(f["source_ref"], lang) for f in printed}}
+    return workbook.NAMES[lang] | {"citations": {f["source_ref"]: workbook.citation(f["source_ref"], lang) for f in [*printed, {"source_ref": cement.DEFAULT_SOURCE}, {"source_ref": cement.GRID_SOURCE}]}}
 
 
 @app.get("/api/v1/layers/geojson")

@@ -42,6 +42,12 @@ def _insert_constant(conn: psycopg.Connection, table: str, key: list[str], rows:
             raise ValueError(f"{table} already holds a different row for {row}: add a new version instead")
 
 
+# The components of a run follow a plant's district of today, its published totals do not.
+PUBLISHED_PLANTS = """
+    SELECT DISTINCT p.name, d.district_id FROM point_sources p JOIN point_source_districts d ON d.point_source_id = p.id
+    JOIN activity_observations o ON o.point_source_id = p.id JOIN inventory_runs r ON r.id = o.inventory_run_id WHERE r.is_published"""
+
+
 def seed(conn: psycopg.Connection) -> None:
     _insert_constant(conn, "gwp_values", ["gwp_ar_version", "gas"], _read("db/seeds/gwp_values.csv"))
     _insert_constant(conn, "emission_factors", ["activity_type", "gas", "valid_from", "version"],
@@ -60,8 +66,9 @@ def seed(conn: psycopg.Connection) -> None:
             conn.execute(
                 "INSERT INTO admin_crosswalk SELECT id, %s, %s, %s FROM spatial_units WHERE unit_type = 'district' AND code = %s "
                 "ON CONFLICT DO NOTHING", [scheme, external_id, remark, row["soato"]])
-    # An edited row replaces the loaded one: a plant's district may be corrected, and published passports are frozen.
+    # An edited row replaces the loaded one: a plant's district may be corrected, until a published run rests on it.
     # `kind` says what a site is. Sites without a figure carry the reason in every run: see SITES in etl/run.py.
+    published = conn.execute(PUBLISHED_PLANTS).fetchall()
     for row in _read("db/seeds/point_sources.csv"):
         loaded = conn.execute(
             "INSERT INTO point_sources (name, sector, subsector, reporting_district_id, assignment_basis, geom, legal_name, stir, ifut, "
@@ -76,6 +83,8 @@ def seed(conn: psycopg.Connection) -> None:
             "EXCLUDED.commissioning_year, EXCLUDED.external_ids, EXCLUDED.source_ref)", row).rowcount
         if not loaded:
             raise ValueError(f"{row['name']}: no district with code {row['district']}")
+    if moved := set(published) - set(conn.execute(PUBLISHED_PLANTS)):
+        raise ValueError(f"{', '.join(sorted(name for name, _ in moved))}: a published run counts it in its old district, whose totals are frozen")
 
 
 def load_factors(conn: psycopg.Connection, year: int) -> dict[tuple[str, str | None], dict]:

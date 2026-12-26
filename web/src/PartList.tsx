@@ -1,4 +1,5 @@
 import { ChevronDown } from "lucide-react";
+import type { CSSProperties } from "react";
 import type { Component, Slice } from "./api";
 import { Formula, OnlyFormula } from "./Formula";
 import { change, mass, percent } from "./format";
@@ -37,7 +38,7 @@ export function PartList({ parts, components, year, onToggle }: Props) {
 
 /** What a figure is made of, as one bar. With one part open, the rest go quiet. */
 export const Mix = ({ parts, colour, open }: { parts: Slice[]; colour?: string; open?: string }) => (
-  <span className="mix" aria-hidden="true">{parts.map(({ part, tco2e }) => <i key={part} data-quiet={isQuiet(parts, part, open)} style={{ flexGrow: Math.abs(tco2e), background: colour ?? PARTS[part]!.colour }} />)}</span>
+  <span className="mix" aria-hidden="true" style={{ "--whole": parts.reduce((sum, p) => sum + Math.abs(p.tco2e), 0) } as CSSProperties}>{parts.map(({ part, tco2e }) => <i key={part} data-quiet={isQuiet(parts, part, open)} style={{ width: `calc(100% * ${Math.abs(tco2e)} / var(--whole))`, background: colour ?? PARTS[part]!.colour }} />)}</span>
 );
 
 /** Whether another part of the same bar is the open one. */

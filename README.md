@@ -6,10 +6,24 @@ Greenhouse gas emissions of Jizzakh Region, Uzbekistan, for each of its 13 distr
 
 The figures are a draft, not official statistics. Most are regional totals shared between districts. The page shows a range for each total and lists what is not counted.
 
+## Why it exists
+
+Under [Law No. O‘RQ-1073, Article 9](https://lex.uz/ru/docs/7618153), regional councils approve emissions programmes and monitor them. The national inventory has no split by region, and there is no archive by district. This project builds one from open data.
+
+The method is designed to extend to other regions. The statistics already cover all 14, exact district borders do not yet.
+
+## What changed on 26 December 2026
+
+- A third cement plant, in Forish, was added: +497 kt in 2025.
+- The grid factor now changes by year: 0.569 t CO₂ per MWh to 2023, 0.494 in 2024, 0.456 in 2025.
+- The carbon stock of juniper forest went down from 71.4 to 20.7 t/ha.
+- The ranges of soils, orchards, forest and electricity were worked out again. The figures themselves did not move.
+- Places without an estimate are shown on the map, with the reason.
+
 ## Check a figure
 
 - **On the page:** open any row to see the numbers behind it, each with its source.
-- **In the browser:** "Recalculate in the browser" opens a [marimo](https://marimo.io) notebook where you can change any number.
+- **In the browser:** "Recalculate in the browser" lets you change the numbers and see the totals follow. The same calculation is also a [marimo](https://marimo.io) notebook: with the API running, `uvx marimo edit notebook/passport.py`.
 - **In Excel:** the download holds the whole calculation as live formulas.
 - **From the source files:** `docker compose up` rebuilds everything from [data/snapshots/](data/snapshots/).
 
@@ -65,7 +79,6 @@ Set `DATABASE_URL` to use another server.
 | Source files | `uv run --group satellite python -m etl.run --refresh` |
 | Satellite picture (5 GB of memory, up to half an hour) | `uv run --group satellite python -m etl.satellite_tiles` |
 | Land cover and forest layers | `uv run --group satellite python -m etl.ground_tiles` |
-| Notebook, after a change to it | `sh notebook/export.sh` |
 | Peak greenness, with a Google Earth Engine account | `uv run --env-file .env --group gee python -m etl.greenness` |
 
 For the last one, put `GEE_PROJECT_ID=your-project-id` in `.env` and sign in once with `uv run --group gee earthengine authenticate --auth_mode=localhost`.

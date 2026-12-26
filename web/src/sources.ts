@@ -1,7 +1,7 @@
 export const REPO = "https://github.com/unnobatroo/jizzakh-carbon-passport";
 
 /** Every document and dataset behind the page, and which place in it each number comes from. */
-import { ChartColumn, Factory, FileText, type LucideIcon, Map as MapIcon, Satellite, Scale, TreePine, Zap } from "lucide-react";
+import { ChartColumn, Factory, FileText, type LucideIcon, Map as MapIcon, Satellite, TreePine, Zap } from "lucide-react";
 import type { Calculation, Component, Plant, Step } from "./api";
 import { precise } from "./format";
 import { partOf } from "./parts";
@@ -23,14 +23,11 @@ export const SOURCES: Source[] = [
   { id: "forest", title: t("Карты леса", "Forest maps"), by: t("Hansen, Мэрилендский университет; ESA WorldCover", "Hansen, University of Maryland; ESA WorldCover"), about: t("Площадь леса и потери", "Forest area and losses"), icon: TreePine, url: HANSEN },
   { id: "land", title: t("Sentinel-2 и карта земного покрова", "Sentinel-2 and a land cover map"), by: t("Copernicus; Esri и Impact Observatory", "Copernicus; Esri and Impact Observatory"), about: t("Фон карты, слой земного покрова, зелёный покров", "Map background, land cover layer, green cover"), icon: Satellite, url: `https://developers.google.com/earth-engine/datasets/catalog/COPERNICUS_S2_SR_HARMONIZED?hl=${LANG}` },
   { id: "osm", title: "OpenStreetMap", by: t("Участники OpenStreetMap, ODbL; плитки OpenFreeMap и OpenMapTiles", "OpenStreetMap contributors, ODbL; tiles by OpenFreeMap and OpenMapTiles"), about: t("Дороги, города, озёра, заповедники, свалки, кирпичные заводы", "Roads, towns, lakes, nature reserves, dumps, brick works"), icon: MapIcon, url: `https://www.openstreetmap.org/copyright/${LANG}` },
-  { id: "law", title: t("Закон № ЗРУ-1073", "Law No. O‘RQ-1073"), by: t("Lex.uz, 7 июля 2025", "Lex.uz, 7 July 2025. In Russian"), about: t("Об ограничении выбросов парниковых газов", "On limiting greenhouse gas emissions"), icon: Scale, url: "https://lex.uz/ru/docs/7618153" },
   { id: "borders", title: t("Границы районов", "District boundaries"), by: t("OCHA и ФАО, 2026, CC BY-IGO", "OCHA and FAO, 2026, CC BY-IGO"), about: t("Временные, до границ из кадастра", "Temporary, until the cadastre provides its own"), icon: MapIcon, url: "https://data.humdata.org/dataset/cod-ab-uzb" },
 ];
 
 /** Read beside the figures, never put into them. */
 export const CHECKS: Pick<Source, "title" | "about" | "url">[] = [
-  { title: "Climate TRACE", about: t("где искать заводы", "where to look for plants"), url: "https://climatetrace.org/data" },
-  { title: "NASA FIRMS", about: t("работает ли печь: тепло по ночам", "whether a kiln runs: heat at night"), url: "https://firms.modaps.eosdis.nasa.gov/map/" },
   { title: "CTrees", about: t("запас углерода в лесу", "carbon stock in forests"), url: "https://ctrees.org/" },
   { title: "ESA CCI Biomass", about: t("запас углерода в лесу", "carbon stock in forests"), url: "https://climate.esa.int/en/projects/biomass/" },
 ];

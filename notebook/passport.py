@@ -1,8 +1,7 @@
 """The calculation behind one passport, open to change: edit a number and every tonne that rests on it is worked out again.
 
-It runs in the reader's browser. The numbers come from the passport's own API, the wording from the list the site and the
-workbook share. `sh notebook/export.sh` rebuilds the page the site serves; `uvx marimo edit notebook/passport.py` opens the
-notebook itself, with the API on localhost:8000.
+The site has the same calculation as a page (web/src/Recalculate.tsx). This is it in Python, with the numbers from the API and
+the wording that the site and the workbook share. With the API on localhost:8000: `uvx marimo edit notebook/passport.py`.
 """
 
 import marimo
@@ -96,6 +95,7 @@ def _(area, get, names, t, year):
     passport = get(f"passports/{area.value}?year={year.value}")
     GASES = {"CO2": "CO₂", "CH4": "CH₄", "CH4_fossil": t("CH₄ из топлива", "CH₄ from fuel"), "N2O": "N₂O", "CO2e": "CO₂e"}
     COUNTED = {"people": ("residents", names["steps"]["residents"]), "private cars": ("cars", t("Машины в области", "Cars in the region"))}
+    FACTORS = {("grid_electricity", "CO2"): "grid_factor", ("natural_gas", "CO2"): "gas_factor"}  # the names the plants' rows use for the same numbers
 
     def given(name, title, value, unit, source=""):
         """A number that enters as it is, written like a step."""
@@ -114,11 +114,13 @@ def _(area, get, names, t, year):
         amount, rate, warming = row["quantity"], row["rate"], []
         if not rate and not factor:  # the plant's survey states the tonnes
             amount = [given(title, t("По опросу завода", "Stated in the plant survey"), row["tco2e"], "t CO2")]
+        elif not amount and row["activity_unit"] == "t cement":  # the three rows of a plant count the same cement
+            amount = [given(f"cement {row['plant']}", t("Выпуск цемента", "Cement output"), row["activity_value"], row["activity_unit"], names["files"]["cement_kiln_history"])]
         elif not amount:
             counted = COUNTED.get(row["activity_unit"]) or herd(subject)
             amount = [given(*counted, row["region_activity"] or row["activity_value"], row["activity_unit"])]
         if not rate and factor:
-            name = "grid_factor" if subject == "grid_electricity" else f"{subject} {row['gas']}"
+            name = FACTORS.get((subject, row["gas"]), f"{subject} {row['gas']}")
             rate = [given(name, names["steps"].get(name, t("Коэффициент", "Factor")), factor["value"], factor["unit"], factor["source_ref"])]
         if (row["gwp100"] or 1) != 1 and all(s["unit"] != "t CO2e" for s in rate):
             warming = [given(f"warming {row['gas']}", t("Потенциал потепления", "Warming potential"), row["gwp100"], "", f"{t('МГЭИК', 'IPCC')}, {passport['run']['gwp_ar_version']}")]
@@ -127,7 +129,7 @@ def _(area, get, names, t, year):
             "title": title, "gas": GASES[row["gas"]], "scope": component["scope"], "before": row["tco2e"],
             "part": "cement" if is_direct and row["plant"] else component["gpc_sector"] if is_direct else component["scope"],
             "amount": amount, "factor": rate, "warming": warming,
-            "share": row["activity_value"] / row["region_activity"] if row["region_activity"] else 1.0,
+            "share": row["activity_value"] / row["region_activity"] if row["region_activity"] and passport["unit"]["unit_type"] != "region" else 1.0,
         }
 
     rows = [plan(c, row) for c in passport["components"] for row in c["calculations"] if row["tco2e"]]
@@ -145,7 +147,9 @@ def _(mo, reset, rows):
     def shown(value):
         return float(f"{value:.6g}")
 
-    first = {key(s): s["value"] for row in rows for s in row["amount"] + row["factor"] + row["warming"] if s["unit"] or s["name"] not in ("n_to_n2o", "carbon_to_co2")}
+    # These follow from other rows or bring in another number (lost forest frees its carbon), so changing one alone would mislead.
+    FIXED = {"kiln_gas", "plant_electricity", "forest_lost", "carbon_released"}
+    first = {key(s): s["value"] for row in rows for s in row["amount"] + row["factor"] + row["warming"] if s["name"] not in FIXED and (s["unit"] or s["name"] not in ("n_to_n2o", "carbon_to_co2"))}
     boxes = mo.ui.dictionary({k: mo.ui.number(value=shown(v), full_width=True) for k, v in first.items()})
     return boxes, first, key, shown
 
@@ -194,6 +198,8 @@ def _(after, boxes, escape, key, mass, mo, names, rows, t):
     SIGNS = {"x": "×", "/": "÷", "+": "+", "-": "−", "min": "≤"}
 
     def source(step):
+        if step["name"] in ("kiln_gas", "plant_electricity"):
+            return t("из расчёта заводов, правки там сюда не переносятся", "from the plants’ own rows, does not follow changes made there")
         if stem := (step.get("file") or "").split(".")[0]:
             return names["files"].get(stem) or f"{t('Агентство статистики', 'Statistics Agency')}: {names['tables'][stem.removeprefix('siat_')]}"
         return names["citations"].get(step["source_ref"], step["source_ref"] or "")

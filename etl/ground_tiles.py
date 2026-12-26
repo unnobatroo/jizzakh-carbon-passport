@@ -10,7 +10,9 @@ import numpy as np
 import rasterio
 from PIL import Image
 from rasterio.features import rasterize
-from rasterio.warp import Resampling, reproject, transform_geom
+from rasterio.transform import array_bounds
+from rasterio.warp import Resampling, reproject, transform_bounds, transform_geom
+from rasterio.windows import Window, intersect
 
 from etl import boundaries
 from etl.land_cover import (
@@ -31,13 +33,21 @@ FOLDER = TILES.parent / "ground"
 COLOURS = json.loads((TILES.parents[1] / "src" / "ground.json").read_text())
 
 
-def read(urls: list[str], shape, transform, resampling=Resampling.nearest) -> np.ndarray:
-    """One picture out of neighbouring map sheets."""
+def read(urls: list[str], shape, transform, resampling=Resampling.nearest, only: int | None = None) -> np.ndarray:
+    """One picture out of neighbouring map sheets. With `only`, 1 where that class is and 2 elsewhere, settled before the picture is scaled."""
     out = np.zeros(shape, "uint8")
     with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR"):
         for url in urls:
             with rasterio.open(url) as sheet:
-                reproject(rasterio.band(sheet, 1), out, dst_transform=transform, dst_crs=3857, src_nodata=0, dst_nodata=0,
+                source, given = rasterio.band(sheet, 1), {}
+                if only:
+                    whole = Window(0, 0, sheet.width, sheet.height)
+                    window = sheet.window(*transform_bounds(3857, sheet.crs, *array_bounds(*shape, transform)))
+                    if not intersect(window, whole):
+                        continue
+                    window = window.intersection(whole)
+                    source, given = np.where(sheet.read(1, window=window) == only, 1, 2).astype("u1"), {"src_transform": sheet.window_transform(window), "src_crs": sheet.crs}
+                reproject(source, out, **given, dst_transform=transform, dst_crs=3857, src_nodata=0, dst_nodata=0,
                           resampling=resampling, init_dest_nodata=False, num_threads=4)
     return out
 
@@ -60,7 +70,7 @@ if __name__ == "__main__":
     cut(land, SIZE, FOLDER / "land", Image.Resampling.NEAREST, lossless=True)
 
     canopy, loss = (read([HANSEN.format(layer, t) for t in HANSEN_TILES], shape, transform) for layer in ("treecover2000", "lossyear"))
-    trees = read([WORLDCOVER.format(t) for t in WORLDCOVER_TILES], shape, transform, Resampling.mode) == 10
+    trees = read([WORLDCOVER.format(t) for t in WORLDCOVER_TILES], shape, transform, Resampling.mode, only=10) == 1
     dense = canopy > CANOPY_PCT
     forest = paint({"standing": dense & trees & (loss == 0), "lost": dense & (loss > 0)}, COLOURS["forest"], inside)
     cut(forest, SIZE, FOLDER / "forest", Image.Resampling.NEAREST, lossless=True)

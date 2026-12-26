@@ -1,15 +1,18 @@
-import { BookOpen, FolderGit2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ArrowLeft, FolderGit2, Globe, Menu } from "lucide-react";
+import { type ReactNode, useEffect, useState } from "react";
 import { type Area, type Districts, get, type GridFactor, type Overview, type Plant, REGION, type Run } from "./api";
 import { DistrictMap } from "./DistrictMap";
+import { FAMILIES, SOURCES_FAMILY, useAddressedFamily, useCurrentFamily } from "./Family";
 import { areaName } from "./format";
 import { Draft } from "./Info";
 import { Layers } from "./Layers";
-import { type Ground, GROUNDS } from "./grounds";
+import type { Ground } from "./grounds";
 import { METRICS } from "./metrics";
+import { NUMBER_FAMILIES, Recalculate } from "./Recalculate";
 import { Story } from "./Story";
 import { REPO } from "./sources";
 import { Tortoise } from "./Tortoise";
+import { usePassport } from "./usePassport";
 import { OTHER, langQuery, remember, t } from "./lang";
 
 type Inventory = { run: Run; areas: Area[]; districts: Districts; plants: Plant[]; grid: GridFactor[] };
@@ -30,7 +33,60 @@ export function App() {
   if (failed)
     return <main className="message" role="alert"><Tortoise pose="lost" /><h1>{t("Данные не загрузились", "The data did not load")}</h1><p>{t("Сервер не отвечает. Попробуйте через минуту.", "The server is not answering. Try again in a minute.")}</p><button type="button" onClick={load}>{t("Повторить", "Try again")}</button></main>;
   if (!inventory) return <Loading />;
-  return <Page {...inventory} />;
+  return new URLSearchParams(location.search).get("view") === "recalculate" ? <RecalculatePage {...inventory} /> : <Page {...inventory} />;
+}
+
+/** Beside the name, or in the menu where the name has no room. */
+const Code = () => <a className="code" href={REPO}><FolderGit2 size={16} aria-hidden /> GitHub</a>;
+
+const MAIN = [...FAMILIES, SOURCES_FAMILY];
+
+type TopProps = View & { run: Run; areas: Area[]; view?: string; families: typeof MAIN; cards?: unknown; onArea: (code: string) => void; onYear: (year: number) => void; children?: ReactNode };
+
+/** The bar over every page, with links to that page's own `families`. `children` stands before the name. */
+function Top({ run, areas, code, year, view = "", families, cards, onArea, onYear, children }: TopProps) {
+  const current = useCurrentFamily(families, cards);
+  return (
+    <header className="top">
+      {children}
+      <div className="title"><strong>{t("Углеродный паспорт", "Carbon passport")}</strong>{!run.is_published && <Draft />}<Code /></div>
+      <div className="view">
+        <select aria-label={t("Территория", "Area")} value={code} onChange={(e) => onArea(e.target.value)}>
+          {areas.map(({ unit }) => <option key={unit.code} value={unit.code}>{areaName(unit)}</option>)}
+        </select>
+        <select aria-label={t("Год", "Year")} value={year} onChange={(e) => onYear(Number(e.target.value))}>
+          {areas[0]!.years.map((y) => <option key={y.year}>{y.year}</option>)}
+        </select>
+      </div>
+      <button type="button" className="menu" popoverTarget="menu" aria-label={t("Разделы", "Sections")}><Menu size={18} aria-hidden /></button>
+      <nav id="menu" popover="auto" aria-label={t("Разделы", "Sections")} onClick={(e) => e.currentTarget.hidePopover()}>
+        {families.map(({ id, name }) => <a key={id} href={`#${id}`} aria-current={current === id || undefined}>{name}</a>)}
+        <Code />
+      </nav>
+      {!window.SNAPSHOT && <a className="lang" href={`?${view}area=${code}&year=${year}&lang=${OTHER}`} hrefLang={OTHER} lang={OTHER} aria-label={t("English version", "Русская версия")} onClick={() => remember(OTHER)}><Globe size={16} aria-hidden /> {t("EN", "РУ")}</a>}
+    </header>
+  );
+}
+
+const RECALCULATE = "view=recalculate&";
+
+function RecalculatePage({ run, areas }: Inventory) {
+  const [{ code, year }, setView] = useState(() => viewFromAddress(areas));
+  const { passport, failed, isOld, retry } = usePassport(code, year);
+  useAddressedFamily(!!passport);
+  useEffect(() => history.replaceState(null, "", `?${RECALCULATE}area=${code}&year=${year}${langQuery}${location.hash}`), [code, year]);
+  const now = areas.find((a) => a.unit.code === code)!.years.find((y) => y.year === year)!;
+  return (
+    <>
+      <Top {...{ run, areas, code, year }} view={RECALCULATE} families={NUMBER_FAMILIES} cards={isOld ? undefined : passport} onArea={(next) => setView((v) => ({ ...v, code: next }))} onYear={(next) => setView((v) => ({ ...v, year: next }))}>
+        <a className="back" href={`?area=${code}&year=${year}${langQuery}`}><ArrowLeft size={16} aria-hidden /> <span>{t("К карте", "Back to the map")}</span></a>
+      </Top>
+      {failed
+        ? <main className="message" role="alert"><Tortoise pose="lost" /><h1>{t("Расчёты не загрузились", "The calculations did not load")}</h1><button type="button" onClick={retry}>{t("Повторить", "Try again")}</button></main>
+        : passport && !isOld ? <Recalculate key={`${code} ${year}`} passport={passport} now={now} />
+        : <main className="recalculate story loading" aria-busy="true"><p className="sr-only" role="status">{t("Загружаем данные…", "Loading data…")}</p><section><i /><i /></section><section><i /><i /><i /><i /></section></main>}
+    </>
+  );
 }
 
 /** The page's own layout, still empty, so nothing jumps when the figures arrive. */
@@ -64,6 +120,7 @@ function Page({ run, areas, districts, plants, grid }: Inventory) {
   const [{ code, year }, setView] = useState(() => viewFromAddress(areas));
   const [layer, setLayer] = useState("total");
   const [ground, setGround] = useState<Ground>();
+  const [strength, setStrength] = useState(1);
   const [pinned, setPinned] = useState("");
   useEffect(() => {
     if (!window.SNAPSHOT) history.replaceState(null, "", `?area=${code}&year=${year}${langQuery}${location.hash}`);
@@ -89,23 +146,11 @@ function Page({ run, areas, districts, plants, grid }: Inventory) {
 
   return (
     <>
-      <header className="top">
-        <strong>{t("Углеродный паспорт", "Carbon passport")}</strong>
-        {!run.is_published && <Draft />}
-        <select aria-label={t("Территория", "Area")} value={code} onChange={(e) => onArea(e.target.value)}>
-          {areas.map(({ unit }) => <option key={unit.code} value={unit.code}>{areaName(unit)}</option>)}
-        </select>
-        <select aria-label={t("Год", "Year")} value={year} onChange={(e) => onYear(Number(e.target.value))}>
-          {area.years.map((y) => <option key={y.year}>{y.year}</option>)}
-        </select>
-        <a href="#sources"><BookOpen size={16} aria-hidden /> <span>{t("Источники", "Sources")}</span></a>
-        <a className="repo" href={REPO}><FolderGit2 size={16} aria-hidden /> <span>GitHub</span></a>
-        {!window.SNAPSHOT && <a className="lang" href={`?area=${code}&year=${year}&lang=${OTHER}`} hrefLang={OTHER} lang={OTHER} aria-label={t("English version", "Русская версия")} onClick={() => remember(OTHER)}>{t("EN", "РУ")}</a>}
-      </header>
+      <Top {...{ run, areas, code, year, onArea, onYear }} families={MAIN} />
       <main className="page">
         <div className="map">
-          <DistrictMap {...{ districts, areas, plants, metric, ground, year }} selected={code} pinned={pinned} onSelect={(next) => onArea(next === code ? REGION : next)} />
-          <Layers chosen={ground?.key ?? layer} onChoose={(key) => (METRICS.some((m) => m.key === key) ? onLayer(key) : setGround(GROUNDS.find((g) => g.key === key)))} />
+          <DistrictMap {...{ districts, areas, plants, metric, ground, strength, year }} selected={code} pinned={pinned} onSelect={(next) => onArea(next === code ? REGION : next)} />
+          <Layers {...{ ground, strength }} metric={layer} canFade={!!ground || code === REGION} onMetric={onLayer} onGround={setGround} onStrength={setStrength} />
         </div>
         <Story {...{ areas, area, plants, grid, metric, year, pinned, onArea, onYear, onPin }} isDraft={!run.is_published} onLayer={onLayer} />
       </main>

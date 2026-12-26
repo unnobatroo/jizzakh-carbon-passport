@@ -8,14 +8,14 @@ type Props = { area: Area; year: number; open: string; onYear: (year: number) =>
 
 /** Scope 1 by year. A column shows what the total is made of; the thin line on it, the likely range. Pressing one opens that year. The open year carries its figure, the others are read off the scale. */
 export function YearColumns({ area, year, open, onYear }: Props) {
-  const marks = marksTo(Math.max(...area.years.map((y) => y.gross_scope1_tco2e.high ?? 0)));
+  const marks = marksTo(Math.max(...area.years.map((y) => y.gross_scope1_tco2e.high ?? y.gross_scope1_tco2e.value ?? 0)));
   const top = marks.at(-1)!;
   const { by, unit } = unitFor(top);
   const isShown = area.years.some((y) => partsOf(y, "scope_1").some((p) => p.part === open)); // a year without the open part goes quiet too
   const height = (tonnes: number) => `${(100 * tonnes) / top}%`;
   return (
     <>
-      <small>{unit} {t("CO₂-экв.", "CO₂e")}</small>
+      <small className="caption">{unit} {t("CO₂-экв.", "CO₂e")} <span aria-hidden="true"><u /> {t("диапазон", "range")}</span></small>
       <div className="years" role="group" aria-label={t(`Выбросы по годам, ${unit} CO₂-экв.`, `Emissions by year, ${unit} CO₂e`)} style={lines(marks)}>
         <span><Axis marks={marks} by={by} /><small aria-hidden="true">&nbsp;</small></span>
         {area.years.map((y) => {
@@ -35,7 +35,6 @@ export function YearColumns({ area, year, open, onYear }: Props) {
       </div>
       <ul className="legend" aria-hidden="true">
         {partsOf(area.years.at(-1)!, "scope_1").map((p) => <li key={p.part}><i style={{ background: PARTS[p.part]!.colour }} />{PARTS[p.part]!.name}</li>)}
-        <li><u />{t("диапазон", "range")}</li>
       </ul>
     </>
   );

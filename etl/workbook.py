@@ -40,6 +40,7 @@ CITATIONS = [
      "с. 182: 29 м³ древесины на гектар спелых хвойных, пересчитано по табл. 6.10, с. 187"),
     ("IPCC default 15.3 tC/TJ x 44/12, as used in ", "МГЭИК: 15,3 т C/ТДж × 44/12, по "),
     ("CERR for UNDP, cement baseline (2026), credited there to the IEA's 2024 edition", "CERR для ПРООН, цементная отрасль (2026), со ссылкой на МЭА, 2024"),
+    ("CERR/UNDP cement baseline 2026", "CERR и ПРООН, цементная отрасль (2026)"), ("default for a plant that sent no data", "по умолчанию для завода без данных"),
     ("CERR for UNDP, cement baseline (2026), default factor", "CERR для ПРООН, цементная отрасль (2026), значение по умолчанию"),
     ("CO2 of Uzbek power plants, over Ember yearly generation (CC BY 4.0, file of 1 December 2026)",
      "CO₂ электростанций Узбекистана, делённый на годовую выработку по Ember (CC BY 4.0, файл от 1 декабря 2026)"),

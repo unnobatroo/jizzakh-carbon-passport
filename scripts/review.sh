@@ -5,7 +5,7 @@
 #
 #   scripts/review.sh 9                       a pull request
 #   scripts/review.sh origin/main..my-branch  any two commits
-#   scripts/review.sh --all etl api           whole files as they are on main
+#   scripts/review.sh --all etl api           whole files as they are on main, or on the commit in REF=...
 #   scripts/review.sh --ask FOLDER "..."      talk about a review; it prints its folder
 #
 # MODEL=... picks another model (`agy models`).
@@ -46,10 +46,10 @@ git fetch --quiet origin main
 
 if [ "$target" = --all ]; then
   shift
-  head=$(git rev-parse origin/main)
+  head=$(git rev-parse "${REF:-origin/main}^{commit}")
   git ls-tree -r --name-only "$head" -- "${@:?paths to review}" |
     grep -vE '^(data|\.claude|web/public)/|^\.mcp\.json$|\.lock$|package-lock\.json$|\.(webp|jpg|png|svg|zip)$' | sort >"$work/changed-files.txt"
-  echo "No change: review these files as they stand on main. Any fault counts, old ones too." >"$work/description.md"
+  echo "No change: review these files as they stand. Any fault counts, old ones too." >"$work/description.md"
   job="Read every file in changed-files.txt"
 else
   if [[ $target == *..* ]]; then
@@ -67,7 +67,7 @@ else
   git diff --name-only --diff-filter=d "$base" "$head" -- . "${skip[@]}" | sort >"$work/changed-files.txt"
   job="First read all of changes.diff and every file in changed-files.txt"
 fi
-[ -s "$work/changed-files.txt" ] || { echo "Nothing to review in $target." >&2; exit 1; }
+[ -s "$work/changed-files.txt" ] || [ -s "$work/changes.diff" ] || { echo "Nothing to review in $target." >&2; exit 1; }
 
 git archive "$head" -- . ':!.claude' ':!.mcp.json' ':!web/public' | tar -x -C "$work/code"
 # the rules come from main, so a change can't loosen its own review

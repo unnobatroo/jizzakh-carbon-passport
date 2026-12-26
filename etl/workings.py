@@ -186,7 +186,7 @@ def _plant(factor, stat, subsector: str, year: int, plant: str, p: Mapping[str, 
     in_survey = year == cement.SURVEY_YEAR
     if row is None and not in_survey or in_survey and subsector != "cement_electricity":
         return None
-    default = cement.SOURCE + ", default for a plant that sent no data"
+    default = cement.DEFAULT_SOURCE
     def surveyed(op, name, value, unit): return Step(op, name, value, unit, cement.SURVEY_YEAR, file=cement.SURVEY)
     # The survey turned electricity into CO2 with one factor. It is taken out again, and the year's own factor goes in.
     power = [surveyed("x", "surveyed_cement_electricity", p["electricity_kt"] * 1000, "t CO2"),
