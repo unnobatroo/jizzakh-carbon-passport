@@ -48,7 +48,7 @@ if [ "$target" = --all ]; then
   shift
   head=$(git rev-parse origin/main)
   git ls-tree -r --name-only "$head" -- "${@:?paths to review}" |
-    grep -vE '^(data|\.claude|web/public)/|^\.mcp\.json$|lock|\.(webp|jpg|png|svg|zip)$' | sort >"$work/changed-files.txt"
+    grep -vE '^(data|\.claude|web/public)/|^\.mcp\.json$|\.lock$|package-lock\.json$|\.(webp|jpg|png|svg|zip)$' | sort >"$work/changed-files.txt"
   echo "No change: review these files as they stand on main. Any fault counts, old ones too." >"$work/description.md"
   job="Read every file in changed-files.txt"
 else
@@ -69,9 +69,9 @@ else
 fi
 [ -s "$work/changed-files.txt" ] || { echo "Nothing to review in $target." >&2; exit 1; }
 
-cp "$here/review_rules.md" "$work/AGENTS.md"
 git archive "$head" -- . ':!.claude' ':!.mcp.json' ':!web/public' | tar -x -C "$work/code"
 # the rules come from main, so a change can't loosen its own review
+git show origin/main:scripts/review_rules.md >"$work/AGENTS.md" 2>/dev/null || cp "$here/review_rules.md" "$work/AGENTS.md"
 git archive origin/main CLAUDE.md PRODUCT.md discovery/03-architecture-and-plan.md | tar -x -C "$work/rules"
 
 cat >"$work/settings.json" <<'JSON'

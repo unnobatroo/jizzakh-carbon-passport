@@ -222,17 +222,15 @@ def build(conn: psycopg.Connection, tag: str) -> int:
                    snapshot_id=snap["lpg"], source_ref="SIAT 3729, liquefied gas supplied to consumers")
 
     kiln_gwh = {y: sum(k.co2_t for k in kilns if k.year == y and k.scope == "scope_2") / grid[y]["value"] / 1000 for y in YEARS}
-    power = {y: Estimate(v, 5, 5) for y, v in t["electricity"].region.items()}
-    # SIAT starts in 2016. One year back by population, with 15% yearly error taken by judgement.
+    power = {y: Estimate(v, 10, 10) for y, v in t["electricity"].region.items()}
+    # 10% by judgement. SIAT starts in 2016: one year back by population, with 15% yearly error taken by judgement.
     first = min(power)
     power |= {2015: surrogate_backcast(first, power[first], {y: t["population"].region[y] for y in (2015, first)}, 15)[2015]}
     mwh = {y: (power[y].value - kiln_gwh[y]) * 1000 for y in YEARS}
     for y, g in grid.items():
-        # 10% by judgement for a published year; the year carried back has the wider range of its method.
-        supplied = (10, 10) if power[y].method == "measured" else (power[y].low_pct, power[y].high_pct)
         out.shared(times(mwh, g["value"]), by_population, "population", years=[y], activity=(mwh, "MWh"),
                    series_method="uncalibrated_proxy" if power[y].method == "measured" else power[y].method,
-                   low_high=combine_pct(supplied, (g["uncertainty_low_pct"], g["uncertainty_high_pct"])), gas="CO2", subsector="grid_electricity",
+                   low_high=combine_pct((power[y].low_pct, power[y].high_pct), (g["uncertainty_low_pct"], g["uncertainty_high_pct"])), gas="CO2", subsector="grid_electricity",
                    scope="scope_2", gpc_sector="stationary_energy", emission_factor_id=g["id"], snapshot_id=snap["electricity"],
                    source_ref="SIAT 2684 less the cement plants; 2015 carried back by population")
 
