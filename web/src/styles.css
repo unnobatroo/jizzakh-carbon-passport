@@ -258,6 +258,9 @@ summary:hover .chevron { color: var(--ink); }
 .plot { display: grid; grid-template: auto 1fr / auto minmax(0, 1fr); gap: 0 0.5rem; }
 .plot > small { grid-column: 1 / -1; }
 .plot > :not(small) { margin: 0.75rem 0 1.25rem; }
+/* While another passport loads, the last one keeps its place but not its numbers. */
+.story[aria-busy="true"] :is(.formulas, #trust .more, #sources section) { visibility: hidden; }
+
 .years { display: grid; grid-template-columns: auto repeat(11, minmax(0, 1fr)); height: 12rem; }
 .years > span { display: flex; flex-direction: column; padding-right: 0.5rem; }
 .years > span .axis { flex: 1; }

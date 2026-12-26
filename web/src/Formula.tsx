@@ -63,7 +63,7 @@ function Count({ group: { items, amount, unit }, year }: Props) {
     <section>
       <h3>{t("Количество", "Amount")}</h3>
       <dl className="ledger">
-        {steps.length > 1 && <Steps component={component} steps={steps} year={year} />}
+        {steps.length > 1 && <Steps {...items[0]!} steps={steps} year={year} />}
         {isShared && <Line name={t("В области", "In the region")} cites={steps.length > 1 ? [] : cites} isResult={steps.length > 1}>{steps.length > 1 && "= "}<b>{figure}</b> {counted}</Line>}
         {isShared && <Line name={t("Доля района", "District’s share")} note={sharedBy(shared_by)} cites={shareCites(shared_by)}>× <b>{exactPercent(amount / region)}</b></Line>}
       </dl>
@@ -107,7 +107,7 @@ function Gas({ item, amount, unit, isSmall, year }: { item: Item; amount: number
     <details>
       <summary className={className}>{line}</summary>
       <dl className="ledger">
-        <Steps component={component} steps={steps} year={year} />
+        <Steps {...item} steps={steps} year={year} />
         {c.factor && <Line name={`${gasName(c.gas)} ${t("на ТДж", "per TJ")}`} cites={cites}>× <b>{exact(c.factor.value * 1000)}</b> {t("кг", "kg")}</Line>}
         <Warming calculation={c} />
       </dl>
@@ -121,10 +121,10 @@ const Warming = ({ calculation: c }: Pick<Item, "calculation">) =>
 const SIGNS = { x: "×", "/": "÷", "+": "+", "-": "−", min: "≤" };
 
 /** Every number on its own line. A year is named when it is not the year on the page. Uptake is shown without its minus, like its result. */
-const Steps = ({ steps, component, year }: Pick<Item, "component"> & { steps: Step[]; year: number }) =>
+const Steps = ({ steps, component, calculation, year }: Item & { steps: Step[]; year: number }) =>
   steps.map((s, i) => (
     <Line key={i} name={stepName(s.name)} note={s.year === year ? undefined : t(`за ${s.year} год`, `for ${s.year}`)} cites={stepCites(s, component.subsector)}>
-      {i > 0 && SIGNS[s.op]} <b>{exact(s.name === "carbon_to_co2" ? Math.abs(s.value) : s.value)}</b> {unitName(s.unit)}
+      {i > 0 && SIGNS[s.op]} <b>{exact(s.name === "carbon_to_co2" && calculation.tco2e < 0 ? Math.abs(s.value) : s.value)}</b> {unitName(s.unit)}
     </Line>
   ));
 

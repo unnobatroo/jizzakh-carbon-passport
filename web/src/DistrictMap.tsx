@@ -135,7 +135,7 @@ export function DistrictMap({ districts, areas, plants, metric, ground, strength
         {!ground && <b>{shortName(shown.unit)} <em>{metric.label(valueOf(shown))}</em></b>}
         {!ground && isRegion && !hovered && <small>0 <i style={{ background: `linear-gradient(to right, ${[0, 0.1, 0.4, 1].map((v) => `color-mix(in srgb, ${metric.colour} ${100 * strength * tint(v)}%, #b5a99a) ${100 * v}%`)})` }} /> {metric.label(largest)}</small>}
         {!ground && isRegion && !hovered && <small><i className="ring" /> {t("место без оценки выбросов", "place without an estimate")}</small>}
-        {!ground && hovered && <Parts of={shown} year={year} scope={metric.key === "electricity" ? "scope_2" : metric.key === "trees" ? "lulucf" : "scope_1"} />}
+        {!ground && hovered && COMPOSED.has(metric.key) && <Parts of={shown} year={year} scope={metric.key === "electricity" ? "scope_2" : metric.key === "trees" ? "lulucf" : "scope_1"} />}
       </div>
       <ScaleControl position="bottom-left" />
       <AttributionControl compact={false} position="bottom-right" />
@@ -182,12 +182,15 @@ function Site({ site, isClose }: { site: Plant; isClose: boolean }) {
   );
 }
 
+/** The figures that have parts. The others are parts themselves. */
+const COMPOSED = new Set(["total", "person", "electricity", "trees"]);
+
 /** What the figure of the district under the pointer is made of, without opening it. Uptake is positive here, as in the caption. */
 function Parts({ of, year, scope }: { of: Area; year: number; scope: Scope }) {
   const parts = biggestFirst(of.years.find((y) => y.year === year)!, scope);
   return (
     <>
-      <Mix parts={parts} />
+      {parts.every((p) => p.tco2e < 0 === parts[0]!.tco2e < 0) && <Mix parts={parts} />}
       <ul>{parts.map(({ part, tco2e }) => { const { icon: Icon, ink, name } = PARTS[part]!; return <li key={part}><Icon size={14} color={ink} aria-hidden /> {name} <b>{mass(scope === "lulucf" ? -tco2e : tco2e)}</b></li>; })}</ul>
     </>
   );

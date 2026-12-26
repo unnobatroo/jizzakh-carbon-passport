@@ -230,8 +230,8 @@ def check_climate_trace(stats: dict) -> dict:
     out["implied_ch4_gwp"] = round(co2e / ch4, 2)
     trap(f"CO2e uses GWP {co2e / ch4:.1f} for CH4 (AR6), not the 28 used under AR5: fetch gases separately and convert ourselves")
     cement25 = sum(s.get(2025, 0) for s in out["cement"].values())
-    # CERR/UNDP cement baseline (2026), Table 4.2: process + fuel for the two kiln plants, 2025.
-    survey25 = (792.9 + 629.7 + 280.2 + 216.7) * 1000
+    # CERR/UNDP cement baseline (2026), Table 4.2: process + fuel in 2025 at the two plants Climate TRACE lists: Huaxin, and AMMC, which only ground cement.
+    survey25 = (792.9 + 629.7) * 1000
     trap(f"2025 cement: Climate TRACE {cement25:,.0f} t, plant survey {survey25:,.0f} t ({survey25 / cement25:.1f}x)")
     out["cement_2025"] = {"climate_trace": cement25, "cerr_undp_process_plus_fuel": survey25}
     return out

@@ -399,9 +399,10 @@ def point_sources(conn: Conn, run: RunTag = "latest") -> list[PointSource]:
         "JOIN (SELECT point_source_id, CASE WHEN bool_and(reason IS NOT NULL) THEN max(reason) END AS reason, "
         "      coalesce(jsonb_agg(jsonb_build_object('year', year, 'scope1_tco2e', s1, 'scope2_tco2e', s2, 'cement_t', cement, 'data_tier', tier) "
         "                         ORDER BY year) FILTER (WHERE reason IS NULL), '[]') AS years "
-        "      FROM (SELECT point_source_id, year, max(missing_reason) AS reason, coalesce(sum(mass_t * gwp100) FILTER (WHERE scope = 'scope_1'), 0) AS s1, "
-        "            coalesce(sum(mass_t * gwp100) FILTER (WHERE scope = 'scope_2'), 0) AS s2, max(activity_value) AS cement, min(data_tier) AS tier "
-        "            FROM activity_observations o JOIN gwp_values g ON g.gas = o.gas AND g.gwp_ar_version = %(ar)s "
+        "      FROM (SELECT point_source_id, year, CASE WHEN bool_and(missing_reason IS NOT NULL) THEN max(missing_reason) END AS reason, coalesce(sum(coalesce(mass_t * gwp100, emissions_tco2e)) FILTER (WHERE scope = 'scope_1'), 0) AS s1, "
+        "            coalesce(sum(coalesce(mass_t * gwp100, emissions_tco2e)) FILTER (WHERE scope = 'scope_2'), 0) AS s2, "
+        "            max(activity_value) FILTER (WHERE activity_unit = 't cement') AS cement, min(data_tier) FILTER (WHERE missing_reason IS NULL) AS tier "
+        "            FROM activity_observations o LEFT JOIN gwp_values g ON g.gas = o.gas AND g.gwp_ar_version = %(ar)s "
         "            WHERE inventory_run_id = %(id)s GROUP BY 1, 2) by_year GROUP BY 1) y ON y.point_source_id = p.id "
         "ORDER BY p.name", {"id": (found := _run(conn, run))["id"], "ar": found["gwp_ar_version"]}).fetchall()
 

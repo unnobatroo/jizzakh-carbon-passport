@@ -27,7 +27,7 @@ export const Advice = () => (
             <Icon size={16} color={ink} aria-hidden />
             <div><h3>{title}</h3><p>{text}</p></div>
             <dl>
-              <div><dt className="sr-only">{t("Сейчас", "Now")}</dt><dd><i style={{ width: `${error}%`, background: colour, opacity: 0.4 }} />{label}</dd></div>
+              <div><dt className="sr-only">{t("Сейчас", "Now")}</dt><dd><i style={{ width: `${error}%`, background: colour, opacity: 0.4, maskImage: leak && "linear-gradient(to right, #000 60%, transparent)" /* goes on past the chart */ }} />{label}</dd></div>
               <div><dt className="sr-only">{t("После", "After")}</dt><dd><i style={{ width: `${after}%`, background: colour }} /><b>±{after}%</b></dd></div>
             </dl>
           </li>

@@ -112,8 +112,9 @@ def _(area, get, names, t, year):
         subject, factor = component["subsector"], row["factor"]
         title = names["components"][subject] + (f", {row['plant']}" if row["plant"] else "")
         amount, rate, warming = row["quantity"], row["rate"], []
-        if not rate and not factor:  # the plant's survey states the tonnes
-            amount = [given(title, t("По опросу завода", "Stated in the plant survey"), row["tco2e"], "t CO2")]
+        if not rate and not factor:  # stated tonnes, already in CO2e and already this district's
+            stated = t("По опросу завода", "Stated in the plant survey") if row["plant"] else t("Как в паспорте", "As in the passport")
+            amount = [given(title, stated, row["tco2e"], "t CO2e")]
         elif not amount and row["activity_unit"] == "t cement":  # the three rows of a plant count the same cement
             amount = [given(f"cement {row['plant']}", t("Выпуск цемента", "Cement output"), row["activity_value"], row["activity_unit"], names["files"]["cement_kiln_history"])]
         elif not amount:
@@ -122,14 +123,14 @@ def _(area, get, names, t, year):
         if not rate and factor:
             name = FACTORS.get((subject, row["gas"]), f"{subject} {row['gas']}")
             rate = [given(name, names["steps"].get(name, t("Коэффициент", "Factor")), factor["value"], factor["unit"], factor["source_ref"])]
-        if (row["gwp100"] or 1) != 1 and all(s["unit"] != "t CO2e" for s in rate):
+        if rate and (row["gwp100"] or 1) != 1 and all(s["unit"] != "t CO2e" for s in rate):
             warming = [given(f"warming {row['gas']}", t("Потенциал потепления", "Warming potential"), row["gwp100"], "", f"{t('МГЭИК', 'IPCC')}, {passport['run']['gwp_ar_version']}")]
         is_direct = component["scope"] == "scope_1"
         return {
             "title": title, "gas": GASES[row["gas"]], "scope": component["scope"], "before": row["tco2e"],
-            "part": "cement" if is_direct and row["plant"] else component["gpc_sector"] if is_direct else component["scope"],
+            "part": "cement" if is_direct and subject.startswith("cement") else component["gpc_sector"] if is_direct else component["scope"],
             "amount": amount, "factor": rate, "warming": warming,
-            "share": row["activity_value"] / row["region_activity"] if row["region_activity"] and passport["unit"]["unit_type"] != "region" else 1.0,
+            "share": row["activity_value"] / row["region_activity"] if rate and row["region_activity"] and passport["unit"]["unit_type"] != "region" else 1.0,
         }
 
     rows = [plan(c, row) for c in passport["components"] for row in c["calculations"] if row["tco2e"]]

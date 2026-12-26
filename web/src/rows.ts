@@ -8,7 +8,7 @@ export type Row = { component: Component; calculation: Calculation; amount: Inpu
 /** Constants, and numbers that follow from other rows or bring in another one (lost forest frees its carbon): changing one alone would mislead. */
 const FIXED = new Set(["n_to_n2o", "carbon_to_co2", "kiln_gas", "plant_electricity", "forest_lost", "carbon_released"]);
 /** Counts that some rows state as a step and others take as they stand. */
-const COUNTED = new Set(["cows", "surveyed_cement"]);
+const COUNTED = new Set(["cows", "surveyed_cement", "residents"]);
 /** The names that the plants' rows use for the same factors. */
 const FACTORS: Record<string, string> = { "grid_electricity CO2": "grid_factor", "natural_gas CO2": "gas_factor" };
 

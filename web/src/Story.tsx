@@ -37,6 +37,7 @@ export function Story({ areas, area, plants, grid, metric, year, pinned, isDraft
   const parts = biggestFirst(now, "scope_1");
   const components = passport?.components ?? [];
   const removed = Math.max(0, -land);
+  const uptake = land > 0 ? change(land) : mass(removed);
   const isKnown = now.tco2e_per_capita && now.tco2e_per_km2;
 
   return (
@@ -52,14 +53,14 @@ export function Story({ areas, area, plants, grid, metric, year, pinned, isDraft
         <PartList parts={parts} components={components} year={year} onToggle={(part, isOpen) => onLayer((was) => (isOpen ? part : was === part ? "total" : was))} />
         <dl className="facts">
           <Fact icon={User} name={t("На жителя", "Per person")} value={mass1(now.tco2e_per_capita)} note={isRegion ? "" : `${t("в области", "region:")} ${mass1(region.tco2e_per_capita)}`} onShow={() => onLayer("person")} />
-          <Fact icon={TreePine} name={t("Поглощение", "Uptake")} value={mass(land)} note={`${percent(removed / emitted)} ${t("выбросов", "of emissions")}`} onShow={() => onLayer("trees")} />
+          <Fact icon={TreePine} name={t("Поглощение", "Uptake")} value={change(land)} note={land > 0 ? t("вырубка больше прироста", "more cleared than grown") : `${percent(removed / emitted)} ${t("выбросов", "of emissions")}`} onShow={() => onLayer("trees")} />
           <Fact icon={Scale} name={t("Чистый баланс", "Net balance")} value={mass(net)} note="" />
           <Fact icon={Zap} name={t("Электричество", "Electricity")} value={mass(electricity)} note={t("не входит в сумму", "not in the total")} onShow={() => onLayer("electricity")} />
         </dl>
       </section>
 
       <Family {...FAMILIES[1]!} pose="search">
-        {isRegion && <Findings region={area} {...{ plants, grid, pinned, onPin }} />}
+        {isRegion && <Findings region={area} {...{ plants, grid, year, pinned, onPin }} />}
         <Change area={area} year={year} open={metric.key} onYear={onYear} />
         <Timeline {...{ area, plants, year, pinned, onPin }} />
 
@@ -69,10 +70,10 @@ export function Story({ areas, area, plants, grid, metric, year, pinned, isDraft
         </section>
 
         <section id="trees">
-          <Heading icon={TreePine} title={t("Поглощение", "Uptake")}>{mass(land)}</Heading>
-          <div className="balance" role="img" aria-label={`${t("Выбросы", "Emissions")} ${mass(emitted)}, ${t("поглощение", "uptake")} ${mass(removed)}`}>
+          <Heading icon={TreePine} title={t("Поглощение", "Uptake")}>{change(land)}</Heading>
+          <div className="balance" role="img" aria-label={`${t("Выбросы", "Emissions")} ${mass(emitted)}, ${t("поглощение", "uptake")} ${uptake}`}>
             <span>{t("Выбросы", "Emissions")}</span><i style={{ width: "100%", background: EMITTED }} /><b>{mass(emitted)}</b>
-            <span>{t("Поглощение", "Uptake")}</span><i style={{ width: `${(100 * removed) / emitted}%`, background: PARTS.orchards!.colour }} /><b>{mass(removed)}</b>
+            <span>{t("Поглощение", "Uptake")}</span><i style={{ width: `${(100 * removed) / emitted}%`, background: PARTS.orchards!.colour }} /><b>{uptake}</b>
           </div>
           <p>{t("Чистый баланс", "Net balance")}: <b>{mass(net)}</b>, {t("диапазон", "range")} {range(now.net_territorial_tco2e)}.</p>
           <PartList parts={biggestFirst(now, "lulucf")} components={components} year={year} />

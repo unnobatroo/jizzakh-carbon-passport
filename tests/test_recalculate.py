@@ -25,6 +25,8 @@ def test_the_page_works_out_every_passport(client):  # noqa: F811
         inputs = [i for r in rows for i in r["inputs"]]
         assert len({i["key"] for i in inputs}) == len({(i["key"], i["value"], i["unit"]) for i in inputs}), where
         assert len({i["key"] for i in inputs if i["name"] == "grid_factor"}) == 1, where
+        people = {i["value"]: i["key"] for i in inputs if i["unit"] == "people" and i["name"].startswith("household")}
+        assert all(i["key"] == people[i["value"]] for i in inputs if i["name"] == "residents" and i["value"] in people), where
         for row in rows:
             if row["subsector"] == "grid_electricity":
                 assert row["doubled"] == pytest.approx(2 * row["now"]), where

@@ -48,7 +48,7 @@ if [ "$target" = --all ]; then
   shift
   head=$(git rev-parse "${REF:-origin/main}^{commit}")
   git ls-tree -r --name-only "$head" -- "${@:?paths to review}" |
-    grep -vE '^(data|\.claude|web/public)/|^\.mcp\.json$|\.lock$|package-lock\.json$|\.(webp|jpg|png|svg|zip)$' | sort >"$work/changed-files.txt"
+    { grep -vE '^(data|\.claude|web/public)/|^\.mcp\.json$|\.lock$|package-lock\.json$|\.(webp|jpg|png|svg|zip)$' || true; } | sort >"$work/changed-files.txt"
   echo "No change: review these files as they stand. Any fault counts, old ones too." >"$work/description.md"
   job="Read every file in changed-files.txt"
 else

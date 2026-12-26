@@ -43,7 +43,7 @@ export function Recalculate({ passport, now }: { passport: Passport; now: AreaYe
     const chosen = rows.filter((r) => scopes.includes(r.component.scope));
     const now = sum(chosen);
     const by = now - chosen.reduce((all, r) => all + r.calculation.tco2e, 0);
-    return { value: mass(now), note: hasMoved(by) ? <span className="moved">{change(by)}</span> : note };
+    return { value: signed(scopes[0]!)(now), note: hasMoved(by) ? <span className="moved">{change(by)}</span> : note };
   };
   const isChanged = rows.some((row) => [...row.amount, ...row.rate, ...row.warming].some((input) => valueOf(input) !== input.value));
   const parts = GROUPS.flatMap(({ scope }) => biggestFirst(now, scope).map(({ part }) => ({
@@ -79,11 +79,11 @@ export function Recalculate({ passport, now }: { passport: Passport; now: AreaYe
                     <summary>
                       <Icon size={16} color={ink} aria-hidden />
                       <span className="name">{name}</span>
-                      <Moved now={sum(own)} was={own.reduce((all, r) => all + r.calculation.tco2e, 0)} />
+                      <Moved now={sum(own)} was={own.reduce((all, r) => all + r.calculation.tco2e, 0)} scope={scope} />
                       <ChevronDown size={16} aria-hidden className="chevron" />
                     </summary>
                     <div className="formulas">
-                      {own.map((row, i) => <Editable key={`${row.component.subsector} ${row.calculation.plant} ${row.calculation.gas}`} row={row} now={results.get(row)!} isOpen={isFirst && i === 0} typed={typed} onType={(key, text) => setTyped((was) => ({ ...was, [key]: text }))} />)}
+                      {own.map((row, i) => <Editable key={`${row.component.subsector} ${row.calculation.plant} ${row.calculation.gas}`} row={row} now={results.get(row)!} isOpen={isFirst && i === 0} year={passport.year} typed={typed} valueOf={valueOf} onType={(key, text) => setTyped((was) => ({ ...was, [key]: text }))} />)}
                     </div>
                   </details>
                 );
@@ -104,28 +104,32 @@ export function Recalculate({ passport, now }: { passport: Passport; now: AreaYe
 
 const hasMoved = (by: number) => Math.abs(by) >= 0.5;
 
+/** Land can take up or give off: there a plus is written out. */
+const signed = (scope: Scope) => (scope === "lulucf" ? change : mass);
+
 /** The tonnes now, and how far they moved from the passport. */
-const Moved = ({ now, was }: { now: number; was: number }) => (
-  <b>{mass(now)}{hasMoved(now - was) && <small className="moved">{change(now - was)}</small>}</b>
+const Moved = ({ now, was, scope }: { now: number; was: number; scope: Scope }) => (
+  <b>{signed(scope)(now)}{hasMoved(now - was) && <small className="moved">{change(now - was)}</small>}</b>
 );
 
 const SIGNS = { x: "×", "/": "÷", "+": "+", "-": "−", min: "≤" };
 
-type EditableProps = { row: Row; now: number; isOpen: boolean; typed: Record<string, string>; onType: (key: string, text: string) => void };
+type EditableProps = { row: Row; now: number; isOpen: boolean; year: number; typed: Record<string, string>; valueOf: (input: Input) => number; onType: (key: string, text: string) => void };
 
 /** One row of the calculation: its numbers in order, each in a field, with its source. */
-function Editable({ row, now, isOpen, typed, onType }: EditableProps) {
+function Editable({ row, now, isOpen, year, typed, valueOf, onType }: EditableProps) {
   const { component, calculation, amount, rate, warming, share } = row;
   const { plant, gas, shared_by } = calculation;
   const steps = (inputs: Input[], isFirst = false) => inputs.map((input, i) => {
     const [name, cites] = wordsOf(input, row);
     const { key, value, unit, isFixed, op } = input;
+    const when = input.year === year ? "" : t(`за ${input.year} год`, `for ${input.year}`);
     return (
       <div key={key + op}>
-        <dt><Named name={name} cites={cites} />{input.name === "kiln_gas" || input.name === "plant_electricity" ? <small>{t("из строк заводов, за правками там не следует", "from the plants’ rows, does not follow changes there")}</small> : null}</dt>
+        <dt><Named name={name} cites={cites} />{when && <small>{when}</small>}{input.name === "kiln_gas" || input.name === "plant_electricity" ? <small>{t("из строк заводов, за правками там не следует", "from the plants’ rows, does not follow changes there")}</small> : null}</dt>
         <dd>
           <i>{isFirst && i === 0 ? "" : SIGNS[op]}</i>
-          {isFixed ? <b>{exact(input.name === "carbon_to_co2" ? Math.abs(value) : value)}</b> : <input inputMode="decimal" autoComplete="off" aria-label={name} placeholder={shown(value)} value={typed[key] ?? shown(value)} data-changed={(typed[key] ?? shown(value)) !== shown(value) || undefined} onChange={(e) => { const text = e.target.value.replace(/\s/g, ""); if (isTypable(text)) onType(key, text); }} />}
+          {isFixed ? <b>{exact(value)}</b> : <input inputMode="decimal" autoComplete="off" aria-label={`${name} ${when}`.trim()} placeholder={shown(value)} value={typed[key] ?? shown(value)} data-changed={valueOf(input) !== value || undefined} onChange={(e) => { const text = e.target.value.replace(/\s/g, ""); if (isTypable(text)) onType(key, text); }} />}
           <small>{unitName(unit)}</small>
         </dd>
       </div>
@@ -135,7 +139,7 @@ function Editable({ row, now, isOpen, typed, onType }: EditableProps) {
     <details className="editable" open={isOpen}>
       <summary>
         <span className="name">{componentName(component.subsector)}{plant && `, ${plantName(plant)}`} <small>{gasName(gas)}</small></span>
-        <Moved now={now} was={calculation.tco2e} />
+        <Moved now={now} was={calculation.tco2e} scope={component.scope} />
         <ChevronDown size={16} aria-hidden className="chevron" />
       </summary>
       <dl className="ledger">
