@@ -1,12 +1,12 @@
 # Closing the gaps: evidence, options and costs
 
-Checked 26 December 2026. Nothing here has been added to the inventory. Every "after" figure was worked out on a private test copy or by hand, and waits for approval.
+Checked 26 December 2026. Jalol approved the changes in section 9 the same day. They are in run `baseline-5`; "now" in the tables below means the run before it, `baseline-4`.
 
 Prices carry a mark. **[P]** is a published price that was read on the seller's or a reseller's page, or in a public contract. **[E]** is this project's planning estimate, not a quote. "Quote only" means the seller publishes no price.
 
 ## 1. What matters most
 
-1. **A third cement plant is missing from the totals.** It stands in Forish at 40.3843 N, 67.4390 E. Satellite pictures show bare steppe in 2019 and a finished, working plant from August 2024. It fits the "Jizzakh Cement MCJ" survey entry that the project left out as a possible duplicate. Adding it raises 2025 Scope 1 by 496.9 kt, or 8%.
+1. **A third cement plant is missing from the totals.** It stands in Forish at 40.3843 N, 67.4390 E. Satellite pictures show bare steppe in 2019 and a finished, working plant from August 2024. It is the "Jizzakh Cement MCJ" survey entry that the project left out as a possible duplicate. Adding it raises 2025 Scope 1 by 496.9 kt, or 8%.
 2. **The electricity factor is right up to 2023 and too high after that.** Solar and wind arrived in 2024. A direct-combustion factor gives 0.494 t/MWh for 2024 and 0.456 for 2025, against the flat 0.569. Scope 2 for 2025 falls from 1,265 to about 1,014 kt.
 3. **Ember's published intensity must not be used for Scope 2.** It counts the whole life cycle, including gas leaks upstream. It would raise 2025 Scope 2 to 2,216 kt.
 4. **The widest uncertainty is in farm soils and livestock, and no satellite product narrows it.** Head counts, animal weights and manure practice do.
@@ -18,11 +18,11 @@ Prices carry a mark. **[P]** is a published price that was read on the seller's 
 
 | Change | Scope 1, kt | Scope 2, kt | Land use, kt | Status |
 |---|---:|---:|---:|---|
-| **Now** | **6,234.9** | **1,265.4** | **−102.3** | live |
-| Add the Forish cement plant | +496.9 | 0 for the region | | strong evidence, company name inferred |
-| Add Dal Teknik, Zomin | +11.8 | | | address and site found |
-| Electricity factor 0.456 | | −251.8 | | interim, until the Center has an official one |
-| **After these three** | **6,743.6** | **1,013.6** | **−102.3** | |
+| **Before, `baseline-4`** | **6,234.9** | **1,265.4** | **−102.3** | |
+| Add the Forish cement plant | +496.9 | 0 for the region | | in |
+| Add Dal Teknik, Zomin | +11.8 | | | in |
+| Electricity factor 0.456 | | −251.3 | | in, as a placeholder until the Center has an official one |
+| **After, `baseline-5`** | **6,743.6** | **1,014.1** | **−102.3** | |
 | Net territorial (Scope 1 + land use) | 6,132.6 → 6,641.3 | | | |
 | Scope 1 per person | 4.2 → 4.5 t | | | |
 | *Sensitivity:* 2019 orchard values | | | −28 to −37 | not proposed, see 2.4 |
@@ -47,8 +47,8 @@ By district, the plant takes Forish from 321.5 to about 818 kt. That makes Foris
 | 2021 | 71.5 | 7.1 | 1.150 | 0.666 | 0.580 | 1,178.6 | 1,178.6 | 2,382 |
 | 2022 | 74.9 | 9.0 | 1.124 | 0.566 | 0.565 | 1,152.2 | 1,152.2 | 2,276 |
 | 2023 | 77.2 | 10.3 | 1.108 | – | 0.560 | 1,167.7 | 1,167.7 | 2,275 |
-| 2024 | 81.6 | 16.1 | 1.038 | – | 0.494 | 1,514.2 | 1,314.2 | 2,763 |
-| 2025 | 87.0 | 19.7 | 0.997 | – | 0.456 | 1,265.4 | 1,013.6 | 2,216 |
+| 2024 | 81.6 | 16.1 | 1.038 | – | 0.494 | 1,514.2 | 1,314.6 | 2,763 |
+| 2025 | 87.0 | 19.7 | 0.997 | – | 0.456 | 1,265.4 | 1,014.1 | 2,216 |
 
 - **Generation and mix:** [Ember yearly data](https://ember-energy.org/data/yearly-electricity-data/), CC BY 4.0, file updated 1 December 2026. In 2025: gas 72.1%, hydro 7.2, solar 7.8, wind 4.6, coal 6.6, other fossil 1.7.
 - **Why not Ember's intensity:** its gas factor is 1,272 g/kWh because it includes extraction and transport leaks. Those leaks are other places' Scope 1, or Scope 3 here.
@@ -72,7 +72,11 @@ By district, the plant takes Forish from 321.5 to about 818 kt. That makes Foris
 | [Presidential decree PQ-146](https://lex.uz/docs/6456796), May 2023 | Lists two cement projects in Forish: "Jizzax sement" ($63M, December 2024) and "Jizzax zamin sement" ($87M, June 2024) |
 | CERR/UNDP survey, 2025 | "Jizzakh Cement MCJ": 648.0 kt cement, 280.2 kt process CO2, 216.7 kt fuel CO2, 29.5 kt electricity |
 
-What is still a guess: which of the two companies owns it, and the survey numbers themselves, which are default ratios. For 2024 the plant ran about five months. Scaling by months gives about 207 kt, scaling by hot nights gives about 122 kt.
+**The company is "Jizzax sement" MCHJ.** Jalol confirmed it on 26 December 2026 from the regional government's news ([gov.uz](https://gov.uz/en/jizzax/news/view/57536)) and Xalq so'zi: a $150 million, coal-fired plant of 2 Mt a year, started in August 2024. The site refuses automated reading, so this project has not read the page itself. Three facts agree with it: the survey gives the same 2 Mt capacity, its fuel CO2 is 101 t per TJ, which is coal, and the first hot night was 28 August 2024. The decree's two projects add up to the same $150 million, so both may be this one plant.
+
+**2024:** 12 hot nights against 49 in 2025 give 122 kt, which is the figure in use. Five months of twelve would give 207 kt. A range of ±40% would stop at 170, so the upper side is 70% to include it.
+
+**What is still weak:** the survey filled in its default clinker ratio, heat and power for this plant and for Dal Teknik. Their figures carry an extra ±30% by judgement and count as estimates, not plant data.
 
 A decree of January 2026 ([PQ-35](https://lex.uz/docs/8028084)) lists more to come: another 1 Mt cement plant and lime plants in Forish, and a 1 Mt coal-fired lime plant in Zafarobod planned for December 2026. The plant list needs a check twice a year.
 
@@ -83,7 +87,7 @@ A decree of January 2026 ([PQ-35](https://lex.uz/docs/8028084)) lists more to co
 | Plant | Position | Company details | Category | Confidence |
 |---|---|---|---|---|
 | Dal Teknik Zomin Cement and Lime | 40.1463, 68.5210 | STIR 304404728, registered 3 Nov 2016, Dashtobod, Qurama; code 23610 | I, item 41 (cement); its lime line alone is III, item 167 | High. Directory point, satellite view and railway agree |
-| New Jizzakh Lime Factory | candidate 40.3345, 67.4895 | Probably "Novodjizakskiy izvestkoviy zavod", [STIR 301167899](https://orginfo.uz/en/organization/6a3e3a580c18/), registered 2009, Egizbuloq | III, item 167; possibly II, item 100 (fired building materials) | Medium. The site already worked in 2018 and lies about 38 km from Jizzakh; the industry association says 40 km |
+| New Jizzakh Lime Factory | candidate 40.3345, 67.4895; hot at night in 2018–2021 but not in 2023–2025, so possibly idle | Probably "Novodjizakskiy izvestkoviy zavod", [STIR 301167899](https://orginfo.uz/en/organization/6a3e3a580c18/), registered 2009, Egizbuloq | III, item 167; possibly II, item 100 (fired building materials) | Medium. The site already worked in 2018 and lies about 38 km from Jizzakh; the industry association says 40 km |
 | BYD Uzbekistan Factory | 40.1509, 67.8966 | STIR 310161998, registered 23 Jan 2023 | I, item 3 | High |
 | ADM Jizzakh | 40.2098, 67.9434 | "ADM Jizzakh" LLC, STIR 30705**** (masked), registered address in Sharof Rashidov | I, item 3 | High for the position. The map file puts it in Pakhtakor |
 | MingYuan Silu glass | 40.1517, 67.9032 | STIR 30391**** (masked) | I, item 40, if sheet glass; the clause also speaks of toxic mixtures, so the agency must confirm | Medium, about 100 m |
@@ -117,7 +121,7 @@ From OpenStreetMap data (read through the Overture Maps release of December 2026
 
 - **Zero-emission power:** Bog'don solar, 500 MW (Forish); Gallaorol solar, 220 MW. Useful for the map, not a credit against Scope 2.
 
-These can go on the map as sources without a figure.
+These are map points without a figure. Dumps are not an extra source: their methane is already in the household waste total, and only the split by site is unknown. Global Energy Monitor still lists the Bog'don plant as announced, while OpenStreetMap shows it built, so its start year stays open.
 
 ### 2.4 Orchards
 
@@ -130,7 +134,20 @@ The national inventory (section 6.3.2, pp. 194–196) says it *used* the IPCC 20
 | Same, with roots at 24% (assumed) | −23.8 | −8.9 | −32.4 |
 | Same, with roots at 46% (assumed) | −28.0 | −10.5 | −36.6 |
 
-**Recommendation:** keep the 2006 values, as Jalol decided on 25 December, and show the 2019 result as the low end of the range. A count of trees by planting year in 60 orchards would settle it better than either default.
+**Decision (Jalol, 26 December):** keep the 2006 values and show 2019 with roots as the low end. The ±75% range of the growth rate already reaches it: the low end is −23.4 kt, against −23.8.
+
+**The known weakness.** At 63 tC/ha a mature orchard would hold three times the carbon of the region's juniper forest (20.7). Orchards planted in 2011 already reach 29 tC/ha in the model by 2025. The uptake is probably overstated.
+
+**Mature orchards.** The model already gives them no growth, as the IPCC method asks. All of the −93.7 kt comes from about 12,200 ha planted since 2010. Two things about older orchards can be improved:
+
+| Point | Now | Better | Effect |
+|---|---|---|---|
+| Carbon lost when an orchard is cleared | Full mature stock, 63 tC/ha | Half of it, 31.5. The IPCC uses the average stock when the age is unknown | 2025: none. 2024: −79 → −87 kt. 2020: −38 → −46. 2017: 0 → −13 |
+| Clearing hidden by new planting | Only the net change in area is seen, so replanting is missed | Planted and cleared hectares, separately, from the agriculture department | Unknown. It would lower the uptake |
+
+The first change removes artificial dips but adds uptake, so it moves away from the 2019 result. It is a proposal and is not in the run. Neither fixes the growth rate, which is the real problem.
+
+A count of trees by planting year in 60 orchards would settle it better than either default.
 
 ### 2.5 Forest carbon and soil
 
@@ -183,11 +200,23 @@ Uncertainty is the present range for the regional figure. "Expected" values are 
 | Enteric methane: dairy, other cattle, sheep, goats, horses (5) | 1,528 | ±30% | 2019 factors as a cross-check | Animal register, breed and age | No satellite helps | Weight, milk and feed survey | ±20% | **Fund via grant** (small) |
 | Manure methane (5) and manure N2O (5) | 232 | −38 to +57% | – | Large farms' manure systems | – | Same survey, storage questions | ±35% | **Fund via grant** (same visit) |
 | Nitrogen excreted (5) | in the row below | ±50% | – | Feed protein tables, Livestock Institute | – | Feed samples | ±25% | **Fund via grant** (same visit) |
-| Soil N2O: fertiliser, manure on soils, two indirect ratios (4) | 550 | −100 to +304% | Dry-climate factor 0.005 as a sensitivity | Fertiliser sales by district | – | Gas chambers on irrigated fields, two seasons | ±70% | **Request** sales; chambers only nationally |
+| Soil N2O: fertiliser, manure on soils, two indirect ratios (4) | 550 | −100 to +304% | Show both ends of the 2019 factor: 0.005 dry, 0.016 wet. See the note below | Fertiliser sales by district | – | Gas chambers on irrigated fields, two seasons | ±70% | **Request** sales; chambers only nationally |
 | Orchard growth and mature stock (2) | −94 | ±75% | 2019 values as the low end | Planting-year register | – | 60 orchards | ±25% | **Fund via grant** (small) |
-| Forest stock (1) | indicator | ±82%, about 3 times too high | CTrees or ESA CCI | Forestry Agency plots | Planet or Chloris, section 4 | 40 plots, then drone LiDAR | ±15% | **Do now** |
+| Forest stock (1) | indicator | 20.7, range −35 to +80%; was 71.4 | CTrees or ESA CCI | Forestry Agency plots | Planet or Chloris, section 4 | 40 plots, then drone LiDAR | ±15% | **Do now** |
+
+**Soil N2O, both ends.** The model uses 0.010 kg N2O-N per kg of nitrogen, as the national inventory does. The [2019 Refinement](https://www.ipcc-nggip.iges.or.jp/public/2019rf/pdf/4_Volume4/19R_V4_Ch11_Soils_N2O_CO2.pdf), Table 11.1, splits it:
+
+| Climate | Factor | Fertiliser N2O in 2025 |
+|---|---:|---:|
+| Dry, all nitrogen | 0.005 (0–0.011) | 34 kt |
+| In use | 0.010 | 55 kt |
+| Wet, synthetic fertiliser | 0.016 (0.013–0.019) | 80 kt |
+
+The IPCC sorts climates by rain against evaporation, so on paper all of Jizzakh is dry. It does not move irrigated land to the wet row. Using 0.016 for irrigated fields is this project's upper case, because water is what drives the gas. For manure the wet value is 0.006, so both ends lie below 0.010.
 
 ### 3.2 The 16 excluded items
+
+Run `baseline-5` books the first two rows.
 
 | Item | Size, kt | Free fix | Uzbek source | Measurement | Verdict |
 |---|---:|---|---|---|---|
@@ -314,7 +343,7 @@ Letters to send, all national in scope:
 | Uztransgaz | Inspection of the Gallaorol compressor station; gas vented and lost |
 | Statistics Agency and Veterinary Committee | Livestock by district and age |
 | Cadastre Agency | District and mahalla borders |
-| CERR | Who "Jizzakh Cement MCJ" is, and which values were reported |
+| CERR | Which values "Jizzax sement" (its "Jizzakh Cement MCJ") reported itself |
 
 ### Tier 1: $5,000 to $25,000
 
@@ -444,14 +473,17 @@ Fourteen separate projects would cost about $4.4 million. Without instruments, a
 
 Proposals only: the Forish plant with its before-and-after pictures; the electricity factor falling as solar grows; the compressor station as a map point with a link to the source; forest stock with its range; a "what we don't know yet" list ranked by size.
 
-## 9. Decisions for Jalol
+## 9. Decisions
 
-| Change | Recommendation |
+Taken by Jalol on 26 December 2026.
+
+| Change | Decision |
 |---|---|
-| Add the Forish plant, named as an inference, with 2024 as a part year | Yes |
+| Add the Forish plant as "Jizzax sement", with 2024 scaled by hot nights | Yes |
 | Add Dal Teknik | Yes |
 | Use 0.494 for 2024 and 0.456 for 2025, still flagged as a placeholder | Yes |
 | Replace the forest stock 71.4 with 20.7 tC/ha | Yes |
 | Show unquantified kilns and dumps on the map | Yes |
-| Switch orchards to the 2019 values | No, show as a range |
-| Book the compressor station's 79 kt | No, ask for an inspection |
+| Switch orchards to the 2019 values | No. Show them as the low end and state the weakness |
+| Book a cleared orchard at half the mature stock (2.4) | Open |
+| Book the compressor station's 79 kt | No. Map note with a link only |

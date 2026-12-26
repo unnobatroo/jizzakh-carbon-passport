@@ -38,7 +38,7 @@ export function sharedBy(rule: string): string {
   return "по населению";
 }
 
-export const plantName = (name: string) => (name.startsWith("Huaxin") ? "Huaxin Cement Jizzakh" : "Jizzakh Cement Plant");
+export const plantName = (name: string) => name.replace(" (AMMC-built)", "");
 
 /** Known gaps, by the API's subsector. Without a reason of its own, a gap means that nobody publishes figures for the region. */
 export const GAPS: Record<string, [name: string, why?: string]> = {
@@ -46,8 +46,8 @@ export const GAPS: Record<string, [name: string, why?: string]> = {
   soil_carbon: ["Углерод в почве"],
   poultry_pigs_donkeys: ["Птица, свиньи, ослы"],
   rice_and_crop_residues: ["Рис и остатки урожая"],
-  cement_dal_teknik_zomin: ["Завод Dal Teknik Zomin", "11,8 тыс. т CO₂ по опросу, но нет координат"],
-  cement_jizzakh_cement_mcj: ["Запись Jizzakh Cement MCJ", "496,9 тыс. т CO₂ по опросу, но нет адреса, а на снимках не видно второй большой печи. Возможно, дубль"],
+  cement_dal_teknik_zomin: ["Завод Dal Teknik Zomin", "Опрос заводов охватил только 2025 год"],
+  dump_sites: ["Отдельные свалки", "Их метан учтён в бытовых отходах, доля каждой неизвестна"],
   fluorinated_gases: ["Фторсодержащие газы"],
   lime_glass_bricks: ["Известь, стекло, кирпич"],
   coal: ["Уголь"],

@@ -1,15 +1,15 @@
 {
  "cement_kiln_history.csv": {
   "url": "https://planetarycomputer.microsoft.com/api/stac/v1",
-  "licence": "Compiled 2026-12-25 from Landsat 8/9 Collection 2 (USGS), Sentinel-2 L2A (Copernicus) and Climate TRACE v5.14.0 (CC BY 4.0)",
-  "retrieved_at": "2026-12-25T13:39:33+00:00",
-  "sha256": "bf0c4ae40e776696eb1c8637e42d8a9909f360470b0bd0c4173566dd6ce900b9"
+  "licence": "Compiled 2026-12-25 from Landsat 8/9 Collection 2 (USGS), Sentinel-2 L2A (Copernicus) and Climate TRACE v5.14.0 (CC BY 4.0). Extended 2026-12-26 with VIIRS active fires (NASA FIRMS)",
+  "retrieved_at": "2026-12-26T12:56:53+00:00",
+  "sha256": "38940e34c4a05460c04b953e324f2589c1709b87ad6e1fd8be2b14e0a58ac3f1"
  },
  "cement_survey_2025.csv": {
   "url": "https://www.undp.org/sites/g/files/zskgke326/files/2026-09/ghg_baseline_cement_eng.pdf",
   "licence": "CERR and UNDP Uzbekistan, 2026; figures transcribed from Tables 3.1 and 4.2 and section 4.4",
-  "retrieved_at": "2026-12-25T13:20:52+00:00",
-  "sha256": "e0f6e64ddc1bc7623e01cec383b0cb4c88d84556116274774a4c4e7249684eb4"
+  "retrieved_at": "2026-12-26T12:56:53+00:00",
+  "sha256": "e39d5867bb1abf0c70c2387777431114e6d6b3542adaacd702355a58871193af"
  },
  "forest_hansen.csv": {
   "url": "https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13/Hansen_GFC-2025-v1.13_{treecover2000,lossyear}_{40N,50N}_060E.tif and https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_{}_Map.tif",

@@ -57,7 +57,9 @@ def _inputs() -> tuple[dict[str, siat.Table], dict[str, dict[int, float]], dict,
 
 @cache
 def _kilns(*factors: float) -> list[cement.Source]:
-    return cement.load(YEARS, *factors)
+    """The grid factor is the one of the year asked about, so only that year's electricity may be read."""
+    heat, gas, grid = factors
+    return cement.load(YEARS, heat, gas, dict.fromkeys(YEARS, grid))
 
 
 def _nearest(series: Mapping[int, float], year: int) -> int:
@@ -65,7 +67,7 @@ def _nearest(series: Mapping[int, float], year: int) -> int:
 
 
 def working(factors: Factors, subsector: str, gas: str, year: int, district: str | None = None, plant: str | None = None) -> Working | None:
-    """The steps for one row. None when the figure is printed in the source and nothing is worked out."""
+    """The steps for one row, with the factors of its year. None when the source prints the figure and nothing is worked out."""
     tables, nat, survey, history = _inputs()
     kilns = _kilns(*(factors[key]["value"] for key in (("natural_gas_heat_content", None), ("natural_gas", "CO2"), ("grid_electricity", "CO2"))))
 
@@ -86,6 +88,8 @@ def working(factors: Factors, subsector: str, gas: str, year: int, district: str
         return Step(op, name, nat[column][at] * 1000, unit, at, file=NATIONAL_FILE)
 
     if plant:
+        if plant not in survey:  # a solar plant: zero by nature
+            return None
         return _plant(factor, stat, subsector, year, plant, survey[plant], history.get((plant, year)))
     if subsector in ("natural_gas", "gas_distribution_leaks"):
         kiln_gas = sum(k.gas_mcm for k in kilns if k.year == year)
@@ -168,21 +172,32 @@ def _orchards(factor, area: Mapping[int, float], year: int) -> Working:
 
 
 def _plant(factor, stat, subsector: str, year: int, plant: str, p: Mapping[str, float], row: Mapping[str, str] | None) -> Working | None:
-    if year == cement.SURVEY_YEAR or row is None:
+    in_survey = year == cement.SURVEY_YEAR
+    if row is None and not in_survey or in_survey and subsector != "cement_electricity":
         return None
+    default = cement.SOURCE + ", default for a plant that sent no data"
     def surveyed(op, name, value, unit): return Step(op, name, value, unit, cement.SURVEY_YEAR, file=cement.SURVEY)
-    if plant == cement.HUAXIN:
-        quantity = [surveyed("x", "surveyed_cement", p["cement_kt"] * 1000, "t cement"), stat("x", "national_cement", "cement", "thousand t", "country"),
-                    stat("/", "national_cement", "cement", "thousand t", "country", at=cement.SURVEY_YEAR)]
+    # The survey turned electricity into CO2 with one factor. It is taken out again, and the year's own factor goes in.
+    power = [surveyed("x", "surveyed_cement_electricity", p["electricity_kt"] * 1000, "t CO2"),
+             Step("/", "survey_grid_factor", cement.SURVEY_GRID, "t/MWh", cement.SURVEY_YEAR, source_ref=cement.SOURCE),
+             surveyed("/", "surveyed_cement", p["cement_kt"] * 1000, "t cement"), factor("x", "grid_factor", "grid_electricity", "CO2")]
+    if in_survey:
+        return Working([surveyed("x", "surveyed_cement", p["cement_kt"] * 1000, "t cement")], power)
+    if plant != cement.AMMC:
+        quantity = [surveyed("x", "surveyed_cement", p["cement_kt"] * 1000, "t cement")]
+        if plant == cement.HUAXIN:
+            quantity += [stat("x", "national_cement", "cement", "thousand t", "country"),
+                         stat("/", "national_cement", "cement", "thousand t", "country", at=cement.SURVEY_YEAR)]
         if result(quantity) > (capacity := p["capacity_kt"] * 1000):
             quantity.append(surveyed("min", "capacity", capacity, "t cement"))
         if (share := float(row["share_of_year"])) != 1:
             quantity.append(Step("x", "share_of_year", share, "share", year, file=cement.HISTORY))
-        ratio, kcal = surveyed("x", "clinker_ratio", p["clinker_ratio"], "t/t"), p["kcal_per_kg_clinker"]
-        column = {"cement_process": "process_kt", "cement_fuel": "fuel_kt", "cement_electricity": "electricity_kt"}[subsector]
-        rate = [surveyed("x", f"surveyed_{subsector}", p[column] * 1000, "t CO2"), surveyed("/", "surveyed_cement", p["cement_kt"] * 1000, "t cement")]
+        ratio, kcal = surveyed("x", "clinker_ratio", p["clinker_ratio"], "t/t"), p.get("kcal_per_kg_clinker", cement.KCAL_PER_KG)
+        rate = power if subsector == "cement_electricity" else [
+            surveyed("x", f"surveyed_{subsector}", p[{"cement_process": "process_kt", "cement_fuel": "fuel_kt"}[subsector]] * 1000, "t CO2"),
+            surveyed("/", "surveyed_cement", p["cement_kt"] * 1000, "t cement")]
     else:
-        quantity, default = [], cement.SOURCE + ", default for a plant that sent no data"
+        quantity = []
         ratio, kcal = Step("x", "clinker_ratio", cement.CLINKER_RATIO, "t/t", cement.SURVEY_YEAR, source_ref=default), cement.KCAL_PER_KG
         if subsector == "cement_process":
             rate = [ratio, Step("x", "process_per_clinker", cement.PROCESS_T_PER_T, "t/t", cement.SURVEY_YEAR, source_ref=default)]
