@@ -418,6 +418,13 @@ def workbook_file(conn: Conn, run: RunTag = "latest", lang: workbook.Lang = "ru"
                     headers={"Content-Disposition": f'attachment; filename="jizzakh-carbon-passport-{found["version_tag"]}-{lang}.xlsx"'})
 
 
+@app.get("/api/v1/names")
+def names(conn: Conn, lang: workbook.Lang = "ru") -> dict[str, Any]:
+    """What the site, the workbook and the notebook call each thing, the formulas they show, and where each factor is printed."""
+    printed = conn.execute("SELECT DISTINCT source_ref FROM emission_factors").fetchall()
+    return workbook.NAMES[lang] | {"citations": {f["source_ref"]: workbook.citation(f["source_ref"], lang) for f in printed}}
+
+
 @app.get("/api/v1/layers/geojson")
 def districts_geojson(conn: Conn, run: RunTag = "latest") -> dict[str, Any]:
     """District outlines of the run's boundary set. Figures come from /passports, joined on `code`."""

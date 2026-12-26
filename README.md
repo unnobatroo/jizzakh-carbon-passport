@@ -21,11 +21,12 @@ Open greenhouse gas inventory for the 13 districts of Jizzakh Region, Uzbekistan
 
 ## Check the numbers yourself
 
-There are three ways, from the quickest to the most thorough:
+There are four ways, from the quickest to the most thorough:
 
 1. **On the page.** Open any row to see every number that goes into it, each with its source.
-2. **In Excel.** The page's download button, `GET /api/v1/workbook.xlsx` or `uv run python -m etl.workbook out.xlsx` gives the whole calculation as live formulas, in Russian or English (`?lang=en`, or `en` after the file name), with a sheet of the general formulas: every district, year and gas, the shares, the factors, the sources, and a column that compares each total with the passport.
-3. **From the source files.** `docker compose up` rebuilds the run from [data/snapshots/](data/snapshots/). Each file is checked against its SHA-256 first, and `etl.run --refresh` downloads them again.
+2. **In the browser.** The page's recalculation button opens [notebook/passport.py](notebook/passport.py), a [marimo](https://marimo.io) notebook: change any number of a passport and see what moves. After a change to it, run `sh notebook/export.sh`.
+3. **In Excel.** The page's download button, `GET /api/v1/workbook.xlsx` or `uv run python -m etl.workbook out.xlsx` gives the whole calculation as live formulas, in Russian or English (`?lang=en`, or `en` after the file name), with a sheet of the general formulas: every district, year and gas, the shares, the factors, the sources, and a column that compares each total with the passport.
+4. **From the source files.** `docker compose up` rebuilds the run from [data/snapshots/](data/snapshots/). Each file is checked against its SHA-256 first, and `etl.run --refresh` downloads them again.
 
 The steps are written twice on purpose. [etl/run.py](etl/run.py) makes the run, [etl/workings.py](etl/workings.py) explains it, and `tests/test_workings.py` checks that both give the same tonnes for every row.
 

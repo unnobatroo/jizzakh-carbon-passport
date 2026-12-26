@@ -1,4 +1,4 @@
-import { BookOpen, ChartColumn, ChevronDown, Download, FileSpreadsheet, Gauge, type LucideIcon, MapPin, Scale, TreePine, User, Zap } from "lucide-react";
+import { BookOpen, ChartColumn, ChevronDown, Download, FileSpreadsheet, Gauge, type LucideIcon, MapPin, Scale, TreePine, User, SlidersHorizontal, Zap } from "lucide-react";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import { Advice } from "./Advice";
 import { type Area, type AreaYear, type GridFactor, type Passport, type Plant, REGION, type Slice } from "./api";
@@ -94,9 +94,10 @@ export function Story({ areas, area, plants, grid, metric, year, pinned, isDraft
       <Method />
 
       {!window.SNAPSHOT && <section id="check">
-        <Heading icon={FileSpreadsheet} title={t("Расчёт в Excel", "Calculation in Excel")} />
-        <p>{t("Все районы и годы, с формулами.", "All districts and years, with formulas.")}</p>
-        <a className="button" href={`/api/v1/workbook.xlsx?lang=${LANG}`} download><Download size={16} aria-hidden /> {t("Скачать, 0,5 МБ", "Download, 0.5 MB")}</a>
+        <Heading icon={FileSpreadsheet} title={t("Проверьте расчёт", "Check the calculation")} />
+        <p>{t("Меняйте числа прямо в браузере или скачайте Excel со всеми районами и годами.", "Change the numbers in your browser, or download every district and year in Excel.")}</p>
+        <a className="button" href={`/notebook.html?lang=${LANG}&area=${area.unit.code}&year=${year}`}><SlidersHorizontal size={16} aria-hidden /> {t("Пересчитать в браузере", "Recalculate in the browser")}</a>
+        <a className="button" href={`/api/v1/workbook.xlsx?lang=${LANG}`} download><Download size={16} aria-hidden /> {t("Скачать Excel, 0,5 МБ", "Download Excel, 0.5 MB")}</a>
       </section>}
 
       <section id="sources" tabIndex={-1}>
