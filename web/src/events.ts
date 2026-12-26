@@ -16,7 +16,7 @@ function eventOf(note: Note, plants: Plant[]): Event {
   const about = { year, plant: plant ?? undefined };
   switch (kind) {
     case "kiln_opened":
-      return { ...about, kind: "opened", when: "август 2020", title: `Открылся ${name}`, text: "Печь видна на тепловых снимках со второй половины года.", cites: kilns("Запуск печи") };
+      return { ...about, kind: "opened", when: `август ${year}`, title: `Открылся ${name}`, text: "Печь видна на тепловых снимках со второй половины года.", cites: kilns("Запуск печи") };
     case "kiln_stopped":
       return { ...about, kind: "stopped", year: year - 1, when: "около июня 2024", title: `Остановилась печь ${name}`, text: "На тепловых снимках печь остыла. Завод продолжает молоть цемент.", cites: kilns("Остановка печи") };
     case "assumed_output": {
@@ -24,6 +24,7 @@ function eventOf(note: Note, plants: Plant[]): Event {
       return { ...about, kind: "data", when, title: `${name}: выпуск неизвестен`, text: `Для каждого года взято среднее за 2021–2023: ${whole(cement / 1000)} тыс. т цемента.`, cites: kilns("Выпуск цемента") };
     }
     case "estimated_output":
+      if (year === 2024) return { ...about, kind: "data", when, title: `${name}: выпуск оценён`, text: "По числу ночей, когда спутник видел горячую печь.", cites: kilns("Выпуск цемента") };
       return { ...about, kind: "data", when, title: `${name}: выпуск оценён`, text: "По производству цемента в стране.", cites: [{ source: "siat", place: "таблица 3902", what: "Производство цемента" }] };
     case "series_break":
       return note.subsectors.includes("cement_fuel")

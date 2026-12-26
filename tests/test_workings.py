@@ -8,7 +8,7 @@ import zipfile
 import pytest
 
 from etl import cement, workbook, workings
-from etl.run import build
+from etl.run import YEARS, build
 from etl.seed import load_factors
 
 
@@ -19,7 +19,7 @@ def run(conn):
 
 def test_the_steps_give_every_row_of_the_run(run):
     conn, run_id = run
-    factors = load_factors(conn, 2025)
+    factors = {year: load_factors(conn, year) for year in YEARS}
     rows = conn.execute(
         "SELECT u.code, p.name, o.year, o.subsector, o.gas, o.activity_value, coalesce(o.mass_t, o.emissions_tco2e), f.value, g.gwp100 "
         "FROM activity_observations o LEFT JOIN spatial_units u ON u.id = o.spatial_unit_id LEFT JOIN point_sources p ON p.id = o.point_source_id "
@@ -30,9 +30,9 @@ def test_the_steps_give_every_row_of_the_run(run):
         regional[year, subsector, gas] = regional.get((year, subsector, gas), 0) + (activity or 0)
     names, checked = json.dumps(workbook.NAMES), 0
     for district, plant, year, subsector, gas, activity, tonnes, factor, gwp in rows:
-        w = workings.working(factors, subsector, gas, year, district, plant)
+        w = workings.working(factors[year], subsector, gas, year, district, plant)
         if w is None:
-            assert tonnes == 0 or year == cement.SURVEY_YEAR, (subsector, year)
+            assert tonnes == 0 or year == cement.SURVEY_YEAR and subsector != "cement_electricity", (subsector, year)
             continue
         checked += 1
         amount = activity
