@@ -15,6 +15,7 @@ from etl.calc_engine import combine_pct
 SURVEY = "cement_survey_2025.csv"
 HISTORY = "cement_kiln_history.csv"  # per year: share of the year run, fuel, output where there is a figure, and the evidence
 SOURCE = "CERR/UNDP cement baseline 2026, Table 4.2"
+GRID_SOURCE = "CERR for UNDP, cement baseline (2026), credited there to the IEA's 2024 edition"
 HUAXIN, AMMC, JIZZAX, DAL = "Huaxin Cement Jizzakh", "Jizzakh Cement Plant (AMMC-built)", "Jizzax sement", "Dal Teknik Zomin"
 SURVEY_YEAR = 2025
 # The survey's own defaults for a plant that sent no data, used for the AMMC kiln.

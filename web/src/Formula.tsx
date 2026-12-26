@@ -4,7 +4,7 @@ import type { Calculation, Step } from "./api";
 import { Named } from "./Cite";
 import { exact, exactPercent, mass, whole } from "./format";
 import { amountOf, type Group, heatOf, inSoldUnits, type Item, perOne, unitOf, withoutHeat } from "./groups";
-import { type Cite as Origin, factorCites, inputCites, shareCites, stepCites, warmingCite } from "./sources";
+import { type Cite as Origin, countCites, factorCites, inputCites, shareCites, stepCites, warmingCite } from "./sources";
 import { gasName, sharedBy, stepName, unitName } from "./words";
 import { t } from "./lang";
 
@@ -56,7 +56,7 @@ function Count({ group: { items, amount, unit }, year }: Props) {
   const region = region_activity === null ? null : inSoldUnits(calculation, region_activity);
   const isShared = region !== null && shared_by !== null && amount < region * 0.9999;
   const steps = withoutHeat(calculation);
-  const cites = steps.length ? steps.flatMap((s) => stepCites(s, component.subsector)) : inputCites(component);
+  const cites = steps.length ? steps.flatMap((s) => stepCites(s, component.subsector)) : countCites(component);
   if (!isShared && steps.length < 2) return <h3 className="single"><Named name={t("Количество", "Amount")} cites={cites} /></h3>;
   const [figure, counted] = amountOf(region ?? 0, unit);
   return (

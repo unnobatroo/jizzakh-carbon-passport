@@ -190,7 +190,7 @@ def _plant(factor, stat, subsector: str, year: int, plant: str, p: Mapping[str, 
     def surveyed(op, name, value, unit): return Step(op, name, value, unit, cement.SURVEY_YEAR, file=cement.SURVEY)
     # The survey turned electricity into CO2 with one factor. It is taken out again, and the year's own factor goes in.
     power = [surveyed("x", "surveyed_cement_electricity", p["electricity_kt"] * 1000, "t CO2"),
-             Step("/", "survey_grid_factor", cement.SURVEY_GRID, "t/MWh", cement.SURVEY_YEAR, source_ref=cement.SOURCE),
+             Step("/", "survey_grid_factor", cement.SURVEY_GRID, "t/MWh", cement.SURVEY_YEAR, source_ref=cement.GRID_SOURCE),
              surveyed("/", "surveyed_cement", p["cement_kt"] * 1000, "t cement"), factor("x", "grid_factor", "grid_electricity", "CO2")]
     if in_survey:
         return Working([surveyed("x", "surveyed_cement", p["cement_kt"] * 1000, "t cement")], power)
@@ -215,5 +215,6 @@ def _plant(factor, stat, subsector: str, year: int, plant: str, p: Mapping[str, 
         else:
             rate = [Step("x", "power_per_cement", cement.KWH_PER_T / 1000, "MWh/t", cement.SURVEY_YEAR, source_ref=default), factor("x", "grid_factor", "grid_electricity", "CO2")]
     if subsector == "cement_fuel" and row["fuel"] == "gas":
-        rate = [ratio, surveyed("x", "heat_per_clinker", kcal * 4.184 / 1e6, "TJ/t"), factor("x", "gas_factor", "natural_gas", "CO2")]
+        heat = Step("x", "heat_per_clinker", kcal * 4.184 / 1e6, "TJ/t", cement.SURVEY_YEAR, **({"source_ref": default} if plant == cement.AMMC else {"file": cement.SURVEY}))
+        rate = [ratio, heat, factor("x", "gas_factor", "natural_gas", "CO2")]
     return Working(quantity, rate)

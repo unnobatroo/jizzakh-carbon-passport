@@ -65,12 +65,12 @@ export function DistrictMap({ districts, areas, plants, metric, year, selected, 
   }, [districts]);
 
   // MapLibre jumps instead of flying when the reader prefers reduced motion.
-  const show = useCallback((duration: number) => map.current?.fitBounds(boundsOf(selected), { padding: selected === REGION ? aroundRegion() : innerWidth <= 960 ? 44 : 72, maxZoom: 10.5, duration }), [selected, boundsOf]);
-  useEffect(() => {
+  const show = useCallback((duration: number) => {
     const plant = plants.find((p) => p.name === pinned);
-    if (plant) map.current?.flyTo({ center: [plant.lon, plant.lat], zoom: 10, offset: [0, innerWidth <= 960 ? 60 : 0], duration: 900 }); // clear of the caption
-    else show(900);
-  }, [show, pinned, plants]);
+    if (plant) map.current?.flyTo({ center: [plant.lon, plant.lat], zoom: 10, offset: [0, innerWidth <= 960 ? 60 : 0], duration }); // clear of the caption
+    else map.current?.fitBounds(boundsOf(selected), { padding: selected === REGION ? aroundRegion() : innerWidth <= 960 ? 44 : 72, maxZoom: 10.5, duration });
+  }, [selected, boundsOf, pinned, plants]);
+  useEffect(() => show(900), [show]);
 
   const tidyUp = () => {
     const container = map.current?.getContainer().closest<HTMLElement>(".map");

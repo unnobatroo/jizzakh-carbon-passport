@@ -2,6 +2,7 @@ import { BookOpen, ChartColumn, ChevronDown, Download, FileSpreadsheet, Gauge, t
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import { Advice } from "./Advice";
 import { type Area, type AreaYear, type GridFactor, type Passport, type Plant, REGION, type Slice } from "./api";
+import { Axis, lines, marksTo, unitFor } from "./Axis";
 import { Compare, ranked } from "./Compare";
 import { areaName, change, LOCALE, mass, number, people, percent, range, whole } from "./format";
 import { Findings } from "./Findings";
@@ -57,7 +58,7 @@ export function Story({ areas, area, plants, grid, metric, year, pinned, isDraft
 
       {isRegion && <Findings region={area} {...{ plants, grid, pinned, onPin }} />}
       <Change area={area} year={year} open={metric.key} onYear={onYear} />
-      <Timeline {...{ area, plants, pinned, onPin }} />
+      <Timeline {...{ area, plants, year, pinned, onPin }} />
 
       <section id="districts">
         <Heading icon={metric.icon} title={t(`${metric.title} по районам`, `${metric.title} by district`)}>{!isRegion && place(areas, area, metric, year)}</Heading>
@@ -67,8 +68,8 @@ export function Story({ areas, area, plants, grid, metric, year, pinned, isDraft
       <section id="trees">
         <Heading icon={TreePine} title={t("Поглощение", "Uptake")}>{mass(land)}</Heading>
         <div className="balance" role="img" aria-label={`${t("Выбросы", "Emissions")} ${mass(emitted)}, ${t("поглощение", "uptake")} ${mass(removed)}`}>
-          <span>{t("Выбросы", "Emissions")}</span><i style={{ width: "100%", background: EMITTED }} />
-          <span>{t("Поглощение", "Uptake")}</span><i style={{ width: `${(100 * removed) / emitted}%`, background: PARTS.orchards!.colour }} />
+          <span>{t("Выбросы", "Emissions")}</span><i style={{ width: "100%", background: EMITTED }} /><b>{mass(emitted)}</b>
+          <span>{t("Поглощение", "Uptake")}</span><i style={{ width: `${(100 * removed) / emitted}%`, background: PARTS.orchards!.colour }} /><b>{mass(removed)}</b>
         </div>
         <p>{t("Чистый баланс", "Net balance")}: <b>{mass(net)}</b>, {t("диапазон", "range")} {range(now.net_territorial_tco2e)}.</p>
         <PartList parts={biggestFirst(now, "lulucf")} components={components} year={year} />
@@ -148,7 +149,8 @@ function Trust({ passport, now, plants }: { passport?: Passport; now: AreaYear; 
   const surveyed = reported.reduce((total, y) => total + y.scope1_tco2e, 0) / now.gross_scope1_tco2e.value!;
   const spread = (p: Slice) => (p.high ?? p.tco2e) - (p.low ?? p.tco2e);
   const parts = biggestFirst(now, "scope_1").sort((a, b) => spread(b) - spread(a));
-  const top = Math.max(...parts.map((p) => p.high ?? p.tco2e));
+  const marks = marksTo(Math.max(...parts.map((p) => p.high ?? p.tco2e)));
+  const top = marks.at(-1)!;
   const [overlap] = passport.possible_overlaps;
   const gaps = passport.exclusions.map(({ subsector, reason }) => GAPS[subsector ?? ""] ?? [subsector ?? "", reason]);
   return (
@@ -163,11 +165,12 @@ function Trust({ passport, now, plants }: { passport?: Passport; now: AreaYear; 
           return (
             <li key={part}>
               <span><Icon size={16} color={ink} aria-hidden /> {name}</span>
-              <span className="track"><i style={{ marginLeft: `${from}%`, width: `${to - from}%`, background: colour }} /><u style={{ left: `${(100 * tco2e) / top}%` }} /></span>
+              <span className="track lined" style={lines(marks)}><i style={{ marginLeft: `${from}%`, width: `${to - from}%`, background: colour }} /><u style={{ left: `${(100 * tco2e) / top}%` }} /></span>
               <small>{range({ value: tco2e, low, high })}</small>
             </li>
           );
         })}
+        <li aria-hidden="true"><span /><span className="track"><Axis marks={marks} {...unitFor(top)} /></span></li>
       </ul>
       <More title={`${t("Не учтено", "Not counted")}: ${passport.exclusions.length}`}>
         <p>{t("Нет данных по области", "No data for the region")}: {gaps.filter(([, why]) => !why).map(([name]) => name.toLowerCase()).join(", ")}.</p>

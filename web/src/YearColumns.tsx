@@ -1,25 +1,29 @@
 import type { Area } from "./api";
 import { number } from "./format";
+import { Axis, lines, marksTo, unitFor } from "./Axis";
 import { partsOf, PARTS } from "./parts";
 import { t } from "./lang";
 
 type Props = { area: Area; year: number; open: string; onYear: (year: number) => void };
 
-/** Scope 1 by year. A column shows what the total is made of; the thin line on it, the likely range. Pressing one opens that year. */
+/** Scope 1 by year. A column shows what the total is made of; the thin line on it, the likely range. Pressing one opens that year. The open year carries its figure, the others are read off the scale. */
 export function YearColumns({ area, year, open, onYear }: Props) {
-  const top = Math.max(...area.years.map((y) => y.gross_scope1_tco2e.high ?? 0));
+  const marks = marksTo(Math.max(...area.years.map((y) => y.gross_scope1_tco2e.high ?? 0)));
+  const top = marks.at(-1)!;
+  const { by, unit } = unitFor(top);
   const isShown = area.years.some((y) => partsOf(y, "scope_1").some((p) => p.part === open)); // a year without the open part goes quiet too
-  const isLarge = area.years.some((y) => (y.gross_scope1_tco2e.value ?? 0) >= 1e6);
   const height = (tonnes: number) => `${(100 * tonnes) / top}%`;
   return (
     <>
-      <div className="years" role="group" aria-label={t(`Выбросы по годам, ${isLarge ? "млн" : "тыс."} т CO₂-экв.`, `Emissions by year, ${isLarge ? "Mt" : "kt"} CO₂e`)}>
+      <small>{unit} {t("CO₂-экв.", "CO₂e")}</small>
+      <div className="years" role="group" aria-label={t(`Выбросы по годам, ${unit} CO₂-экв.`, `Emissions by year, ${unit} CO₂e`)} style={lines(marks)}>
+        <span><Axis marks={marks} by={by} /><small aria-hidden="true">&nbsp;</small></span>
         {area.years.map((y) => {
           const { value, low, high } = y.gross_scope1_tco2e;
-          const label = number((value ?? 0) / (isLarge ? 1e6 : 1e3));
+          const label = number((value ?? 0) / by);
           return (
             <button key={y.year} type="button" aria-pressed={y.year === year} aria-label={`${y.year}: ${label}`} onClick={() => onYear(y.year)}>
-              <span className="stack">
+              <span className="stack lined">
                 {partsOf(y, "scope_1").map((p) => <i key={p.part} data-quiet={(isShown && p.part !== open) || undefined} style={{ height: height(p.tco2e), background: PARTS[p.part]!.colour }} />)}
                 {low !== null && high !== null && <u style={{ bottom: height(low), height: height(high - low) }} />}
                 <b style={{ bottom: height(high ?? value ?? 0) }}>{label}</b>
