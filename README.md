@@ -24,7 +24,7 @@ Open greenhouse gas inventory for the 13 districts of Jizzakh Region, Uzbekistan
 There are three ways, from the quickest to the most thorough:
 
 1. **On the page.** Open any row to see every number that goes into it, each with its source.
-2. **In Excel.** The page's download button, `GET /api/v1/workbook.xlsx` or `uv run python -m etl.workbook out.xlsx` gives the whole calculation as live formulas, in Russian: every district, year and gas, the shares, the factors, the sources, and a column that compares each total with the passport.
+2. **In Excel.** The page's download button, `GET /api/v1/workbook.xlsx` or `uv run python -m etl.workbook out.xlsx` gives the whole calculation as live formulas, in Russian or English (`?lang=en`, or `en` after the file name), with a sheet of the general formulas: every district, year and gas, the shares, the factors, the sources, and a column that compares each total with the passport.
 3. **From the source files.** `docker compose up` rebuilds the run from [data/snapshots/](data/snapshots/). Each file is checked against its SHA-256 first, and `etl.run --refresh` downloads them again.
 
 The steps are written twice on purpose. [etl/run.py](etl/run.py) makes the run, [etl/workings.py](etl/workings.py) explains it, and `tests/test_workings.py` checks that both give the same tonnes for every row.
@@ -51,7 +51,7 @@ uv run discovery/sanity_check.py --odiac          # Zafarobod against Zomin, liv
 
 Roads, towns, lakes and parks on the map load from OpenFreeMap (OpenStreetMap data), and the map works without them. The satellite tiles are stored in `web/public/tiles/`. `uv run --group satellite python -m etl.satellite_tiles` rebuilds them from open Sentinel-2 scenes at about 15 m a pixel. It needs about 5 GB of memory and up to half an hour.
 
-The interface is in Russian. Its words live in `web/src/words.ts`, `web/src/parts.ts` and `web/src/names.json`, which the workbook shares, and its source list in `web/src/sources.ts`.
+The interface is in Russian and English (`web/src/lang.ts` picks one from `?lang=`, the last choice or the system). Its words live beside each other in the components and in `web/src/words.ts`, `web/src/parts.ts` and `web/src/names.{ru,en}.json`, which the workbook shares, and its source list in `web/src/sources.ts`.
 
 `vercel.json` puts the page and the API on Vercel as two services, over any PostgreSQL with PostGIS. The API reads through `DATABASE_URL`, which should be an account that can only read. To load a new run, set `OWNER_DATABASE_URL` for one build; without it the build leaves the database alone.
 

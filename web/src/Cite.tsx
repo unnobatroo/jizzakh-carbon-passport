@@ -1,6 +1,7 @@
 import { Popover } from "@base-ui/react/popover";
 import { ArrowDown, BookOpen, ExternalLink } from "lucide-react";
 import { type Cite as Origin, SOURCES } from "./sources";
+import { t } from "./lang";
 
 /** The small book beside a figure. It opens to the exact places the figure comes from. */
 function Cite({ cites }: { cites: Origin[] }) {
@@ -8,16 +9,16 @@ function Cite({ cites }: { cites: Origin[] }) {
   const bySource = [...Map.groupBy(cites, (c) => c.source)].map(([id, places]) => ({ id, places, title: SOURCES.find((s) => s.id === id)!.title }));
   return (
     <Popover.Root>
-      <Popover.Trigger openOnHover delay={150} className="cite" aria-label={`Источник: ${bySource.map((s) => s.title).join(", ")}`}><BookOpen size={14} aria-hidden /></Popover.Trigger>
+      <Popover.Trigger openOnHover delay={150} className="cite" aria-label={`${t("Источник", "Source")}: ${bySource.map((s) => s.title).join(", ")}`}><BookOpen size={14} aria-hidden /></Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner sideOffset={6} collisionPadding={12} className="positioner">
           <Popover.Popup className="popup">
-            <Popover.Title className="sr-only">Источник</Popover.Title>
+            <Popover.Title className="sr-only">{t("Источник", "Source")}</Popover.Title>
             {bySource.map(({ id, places, title }) => (
               <section key={id}>
                 <strong>{title}</strong>
                 <Places cites={places} />
-                <a href={`#source-${id}`}><ArrowDown size={14} aria-hidden /> К списку источников</a>
+                <a href={`#source-${id}`}><ArrowDown size={14} aria-hidden /> {t("К списку источников", "To the list of sources")}</a>
               </section>
             ))}
           </Popover.Popup>
@@ -39,8 +40,8 @@ export function Places({ cites }: { cites: Origin[] }) {
     <ul className="places">
       {cites.map(({ what, place, url, isDefault }) => (
         <li key={what + place}>
-          <span>{what}{isDefault && <em> типовое значение МГЭИК</em>}</span>
-          {url ? <a href={url}>{place} <ExternalLink size={14} aria-label="скачать таблицу" /></a> : <small>{place}</small>}
+          <span>{what}{isDefault && <em> {t("типовое значение МГЭИК", "IPCC default")}</em>}</span>
+          {url ? <a href={url}>{place} <ExternalLink size={14} aria-label={t("скачать таблицу", "download the table")} /></a> : <small>{place}</small>}
         </li>
       ))}
     </ul>

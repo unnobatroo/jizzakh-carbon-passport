@@ -1,6 +1,6 @@
 import { BookOpen } from "lucide-react";
 import { useEffect, useState } from "react";
-import { type Area, type Districts, get, type Overview, type Plant, REGION, type Run } from "./api";
+import { type Area, type Districts, get, type GridFactor, type Overview, type Plant, REGION, type Run } from "./api";
 import { DistrictMap } from "./DistrictMap";
 import { areaName } from "./format";
 import { Info } from "./Info";
@@ -8,12 +8,13 @@ import { Layers } from "./Layers";
 import { METRICS } from "./metrics";
 import { Story } from "./Story";
 import { Tortoise } from "./Tortoise";
+import { OTHER, langQuery, remember, t } from "./lang";
 
-type Inventory = { run: Run; areas: Area[]; districts: Districts; plants: Plant[] };
+type Inventory = { run: Run; areas: Area[]; districts: Districts; plants: Plant[]; grid: GridFactor[] };
 
 async function loadInventory(): Promise<Inventory> {
   const [overview, districts, plants] = await Promise.all([get<Overview>("/passports"), get<Districts>("/layers/geojson"), get<Plant[]>("/point-sources")]);
-  return { run: overview.run, areas: overview.units, districts, plants };
+  return { run: overview.run, areas: overview.units, districts, plants, grid: overview.grid_factor };
 }
 
 export function App() {
@@ -25,7 +26,7 @@ export function App() {
   };
   useEffect(load, []);
   if (failed)
-    return <main className="message" role="alert"><Tortoise pose="lost" /><h1>Данные не загрузились</h1><p>Сервер не отвечает. Попробуйте через минуту.</p><button type="button" onClick={load}>Повторить</button></main>;
+    return <main className="message" role="alert"><Tortoise pose="lost" /><h1>{t("Данные не загрузились", "The data did not load")}</h1><p>{t("Сервер не отвечает. Попробуйте через минуту.", "The server is not answering. Try again in a minute.")}</p><button type="button" onClick={load}>{t("Повторить", "Try again")}</button></main>;
   if (!inventory) return <Loading />;
   return <Page {...inventory} />;
 }
@@ -33,11 +34,11 @@ export function App() {
 /** The page's own layout, still empty, so nothing jumps when the figures arrive. */
 const Loading = () => (
   <>
-    <header className="top"><strong>Углеродный паспорт</strong><i className="blank" /><i className="blank" /></header>
+    <header className="top"><strong>{t("Углеродный паспорт", "Carbon passport")}</strong><i className="blank" /><i className="blank" /></header>
     <main className="page loading" aria-busy="true">
       <div className="map" />
       <div className="story">
-        <p className="sr-only" role="status">Загружаем данные…</p>
+        <p className="sr-only" role="status">{t("Загружаем данные…", "Loading data…")}</p>
         <section><i /><i /><i /><i /><i /><i /><i /><i /></section>
         <section><i /><i /></section>
       </div>
@@ -57,12 +58,12 @@ function viewFromAddress(areas: Area[]): View {
   };
 }
 
-function Page({ run, areas, districts, plants }: Inventory) {
+function Page({ run, areas, districts, plants, grid }: Inventory) {
   const [{ code, year }, setView] = useState(() => viewFromAddress(areas));
   const [layer, setLayer] = useState("total");
   const [pinned, setPinned] = useState("");
   useEffect(() => {
-    if (!window.SNAPSHOT) history.replaceState(null, "", `?area=${code}&year=${year}${location.hash}`);
+    if (!window.SNAPSHOT) history.replaceState(null, "", `?area=${code}&year=${year}${langQuery}${location.hash}`);
   }, [code, year]);
 
   const area = areas.find((a) => a.unit.code === code)!;
@@ -82,22 +83,23 @@ function Page({ run, areas, districts, plants }: Inventory) {
   return (
     <>
       <header className="top">
-        <strong>Углеродный паспорт</strong>
-        {!run.is_published && <Info about="Что значит «черновик»" className="draft" trigger="Черновик"><p>Цифры ещё не утверждены.</p></Info>}
-        <select aria-label="Территория" value={code} onChange={(e) => onArea(e.target.value)}>
+        <strong>{t("Углеродный паспорт", "Carbon passport")}</strong>
+        {!run.is_published && <Info about={t("Что значит «черновик»", "What “draft” means")} className="draft" trigger={t("Черновик", "Draft")}><p>{t("Цифры ещё не утверждены.", "The figures are not approved yet.")}</p></Info>}
+        <select aria-label={t("Территория", "Area")} value={code} onChange={(e) => onArea(e.target.value)}>
           {areas.map(({ unit }) => <option key={unit.code} value={unit.code}>{areaName(unit)}</option>)}
         </select>
-        <select aria-label="Год" value={year} onChange={(e) => onYear(Number(e.target.value))}>
+        <select aria-label={t("Год", "Year")} value={year} onChange={(e) => onYear(Number(e.target.value))}>
           {area.years.map((y) => <option key={y.year}>{y.year}</option>)}
         </select>
-        <a href="#sources"><BookOpen size={16} aria-hidden /> Источники</a>
+        <a href="#sources"><BookOpen size={16} aria-hidden /> <span>{t("Источники", "Sources")}</span></a>
+        {!window.SNAPSHOT && <a className="lang" href={`?area=${code}&year=${year}&lang=${OTHER}`} hrefLang={OTHER} lang={OTHER} aria-label={t("English version", "Русская версия")} onClick={() => remember(OTHER)}>{t("EN", "РУ")}</a>}
       </header>
       <main className="page">
         <div className="map">
           <DistrictMap {...{ districts, areas, plants, metric, year }} selected={code} pinned={pinned} onSelect={(next) => onArea(next === code ? REGION : next)} />
           <Layers chosen={layer} onChoose={setLayer} />
         </div>
-        <Story {...{ areas, area, plants, metric, year, pinned, onArea, onYear, onPin }} onLayer={setLayer} />
+        <Story {...{ areas, area, plants, grid, metric, year, pinned, onArea, onYear, onPin }} onLayer={setLayer} />
       </main>
     </>
   );

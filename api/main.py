@@ -406,11 +406,11 @@ def point_sources(conn: Conn, run: RunTag = "latest") -> list[PointSource]:
 
 
 @app.get("/api/v1/workbook.xlsx", response_class=Response)
-def workbook_file(conn: Conn, run: RunTag = "latest") -> Response:
-    """The whole calculation in Excel, in Russian, as live formulas over the numbers the sources print."""
+def workbook_file(conn: Conn, run: RunTag = "latest", lang: workbook.Lang = "ru") -> Response:
+    """The whole calculation in Excel, in Russian or English, as live formulas over the numbers the sources print."""
     found = _run(conn, run)
-    return Response(workbook.build(conn, found), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                    headers={"Content-Disposition": f'attachment; filename="jizzakh-carbon-passport-{found["version_tag"]}.xlsx"'})
+    return Response(workbook.build(conn, found, lang), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": f'attachment; filename="jizzakh-carbon-passport-{found["version_tag"]}-{lang}.xlsx"'})
 
 
 @app.get("/api/v1/layers/geojson")

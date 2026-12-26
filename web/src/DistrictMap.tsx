@@ -1,5 +1,5 @@
 import { AttributionControl, Layer, Map, type MapLayerMouseEvent, type MapRef, Marker, NavigationControl, ScaleControl, Source } from "@vis.gl/react-maplibre";
-import { Factory } from "lucide-react";
+import { ExternalLink, Factory } from "lucide-react";
 import type { MultiPolygon } from "geojson";
 import * as maplibregl from "maplibre-gl";
 import type { ExpressionSpecification, StyleSpecification } from "maplibre-gl";
@@ -11,7 +11,9 @@ import { Info } from "./Info";
 import { biggestFirst, type Metric, PARTS } from "./parts";
 import { Mix } from "./PartList";
 import { Reference } from "./Reference";
+import { KINDS, siteName } from "./sites";
 import { plantName } from "./words";
+import { t } from "./lang";
 
 maplibregl.setWorkerUrl(workerUrl);
 
@@ -30,15 +32,16 @@ function tidy(map: HTMLElement) {
   const edge = map.getBoundingClientRect();
   const taken = [...map.querySelectorAll(".shown, .layers, .maplibregl-ctrl")].map((e) => e.getBoundingClientRect());
   const pins: DOMRect[] = [];
-  for (const label of [...map.querySelectorAll<HTMLElement>(".plant:not(.pinned)"), ...map.querySelectorAll<HTMLElement>(".district")]) {
+  for (const label of [...map.querySelectorAll<HTMLElement>(".plant:not(.pinned)"), ...map.querySelectorAll<HTMLElement>(".district"), ...map.querySelectorAll<HTMLElement>(".site")]) {
     const { x, y, width, height } = label.getBoundingClientRect();
     const box = new DOMRect(x + 6, y + 3, width - 12, height - 6); // the letters without most of the padding
-    const isPlant = label.matches(".plant"); // two plants may overlap a little
+    const isPlant = label.matches(".plant"); // two plants may overlap a little, and so may the small places without a figure
+    const isSite = label.matches(".site");
     const isFree = box.left >= edge.left && box.right <= edge.right && box.top >= edge.top && box.bottom <= edge.bottom
       && ![...taken, ...(isPlant ? [] : pins)].some((t) => box.left < t.right && box.right > t.left && box.top < t.bottom && box.bottom > t.top);
     if ("hovered" in label.dataset) continue; // the caption grows while a name is under the pointer
     label.style.visibility = isFree ? "" : "hidden";
-    if (isFree) (isPlant ? pins : taken).push(box);
+    if (isFree && !isSite) (isPlant ? pins : taken).push(box);
   }
 }
 
@@ -82,13 +85,14 @@ export function DistrictMap({ districts, areas, plants, metric, year, selected, 
   const isRegion = selected === REGION;
   const valueOf = (a: Area) => Math.max(0, metric.value(a.years.find((y) => y.year === year)!));
   const strength = areas.flatMap((a) => [a.unit.code, tint(valueOf(a) / largest)]);
+  const kilnsHere = plants.filter((p) => p.kind === "cement" && p.district_code === selected).length; // two names side by side would overlap
   const shown = areas.find((a) => a.unit.code === (hovered || selected))!;
 
   return (
     <Map
       ref={map} mapLib={maplibregl} mapStyle={STYLE} initialViewState={{ bounds: boundsOf(selected), fitBoundsOptions: { padding: aroundRegion() } }} maxBounds={BOX} minZoom={5.5} maxZoom={12}
       dragRotate={false} touchPitch={false} cooperativeGestures attributionControl={false} interactiveLayerIds={["districts"]} cursor={hovered ? "pointer" : "grab"}
-      locale={{ "ScaleControl.Kilometers": "км", "ScaleControl.Meters": "м", "NavigationControl.ZoomIn": "Приблизить", "NavigationControl.ZoomOut": "Отдалить", "Map.Title": "Карта районов", "CooperativeGesturesHandler.WindowsHelpText": "Чтобы приблизить карту, прокручивайте с клавишей Ctrl", "CooperativeGesturesHandler.MacHelpText": "Чтобы приблизить карту, прокручивайте с клавишей ⌘", "CooperativeGesturesHandler.MobileHelpText": "Двигайте карту двумя пальцами" }}
+      locale={t<Record<string, string>>({ "ScaleControl.Kilometers": "км", "ScaleControl.Meters": "м", "NavigationControl.ZoomIn": "Приблизить", "NavigationControl.ZoomOut": "Отдалить", "Map.Title": "Карта районов", "CooperativeGesturesHandler.WindowsHelpText": "Чтобы приблизить карту, прокручивайте с клавишей Ctrl", "CooperativeGesturesHandler.MacHelpText": "Чтобы приблизить карту, прокручивайте с клавишей ⌘", "CooperativeGesturesHandler.MobileHelpText": "Двигайте карту двумя пальцами" }, {})}
       onMouseMove={(e) => isOnMap(e) && setHovered(code(e))} onMouseOut={(e) => !(e.originalEvent.relatedTarget as Element | null)?.closest(".district") && setHovered("")} onClick={(e) => isOnMap(e) && code(e) && onSelect(code(e))}
       onResize={() => show(0)} onRender={tidyUp}
       onLoad={(e) => e.target.keyboard.disable()} // arrow keys belong to the page
@@ -115,29 +119,51 @@ export function DistrictMap({ districts, areas, plants, metric, year, selected, 
           </Marker>
         );
       })}
-      {plants.map((plant) => {
-        const now = plant.years.find((y) => y.year === year);
-        if (plant.kind !== "cement" || !now) return null;
-        return (
-          <Marker key={plant.name} longitude={plant.lon} latitude={plant.lat} anchor="bottom" style={{ zIndex: plant.name === pinned ? 3 : 1 }}>
-            <Info about={plantName(plant.name)} className={`plant${now.scope1_tco2e > 0 ? "" : " idle"}${plant.name === pinned ? " pinned" : ""}`} trigger={<><Factory size={14} aria-hidden />{(!isRegion || pinned === plant.name) && <span>{plantName(plant.name)}</span>}</>}>
-              <strong>{plantName(plant.name)}</strong>
-              <p>{!now.cement_t ? "Ещё не построен" : now.scope1_tco2e > 0 ? "Печь работает" : "Печь не работает, только помол"}</p>
-              {now.cement_t ? <dl className="rows"><div><dt>Цемент</dt><dd>{mass(now.cement_t)}</dd></div><div><dt>Прямые выбросы</dt><dd>{mass(now.scope1_tco2e)}</dd></div></dl> : null}
-            </Info>
-          </Marker>
-        );
-      })}
+      {plants.map((plant) => (
+        <Marker key={plant.name} longitude={plant.lon} latitude={plant.lat} anchor={plant.years.length ? "bottom" : "center"} style={{ zIndex: plant.name === pinned ? 3 : plant.years.length ? 1 : 0 }}>
+          {plant.missing_reason || plant.kind === "solar" ? <Site site={plant} isClose={!isRegion} /> : <Kiln plant={plant} year={year} isPinned={plant.name === pinned} isNamed={plant.name === pinned || (plant.district_code === selected && kilnsHere === 1)} />}
+        </Marker>
+      ))}
       <div className="shown" aria-live="polite">
         <span><metric.icon size={16} aria-hidden /> {metric.title}, {year}</span>
         <b>{shortName(shown.unit)} <em>{metric.label(metric.value(shown.years.find((y) => y.year === year)!))}</em></b>
         {isRegion && !hovered && <small>0 <i style={{ background: `linear-gradient(to right, ${[0, 0.1, 0.4, 1].map((v) => `color-mix(in srgb, ${metric.colour} ${100 * tint(v)}%, #b5a99a) ${100 * v}%`)})` }} /> {metric.label(largest)}</small>}
+        {isRegion && !hovered && <small><i className="ring" /> {t("место без оценки выбросов", "place without an estimate")}</small>}
         {hovered && <Parts of={shown} year={year} />}
       </div>
       <ScaleControl position="bottom-left" />
       <AttributionControl compact={false} position="bottom-right" />
       <NavigationControl showCompass={false} position="bottom-right" />
     </Map>
+  );
+}
+
+/** A cement plant, dark in the years its kiln runs. */
+function Kiln({ plant, year, isPinned, isNamed }: { plant: Plant; year: number; isPinned: boolean; isNamed: boolean }) {
+  const now = plant.years.find((y) => y.year === year);
+  const name = plantName(plant.name);
+  const state = !now ? t(`Нет данных за ${year} год`, `No data for ${year}`) : !now.cement_t ? t("Ещё не работал", "Not open yet") : now.scope1_tco2e > 0 ? t("Печь работает", "The kiln is running") : t("Печь не работает, только помол", "The kiln is off, the plant only grinds");
+  return (
+    <Info about={name} className={`plant${now?.scope1_tco2e ? "" : " idle"}${isPinned ? " pinned" : ""}`} trigger={<><Factory size={14} aria-hidden />{isNamed && <span>{name}</span>}</>}>
+      <strong>{name}</strong>
+      <p>{state}</p>
+      {now?.cement_t ? <dl className="rows"><div><dt>{t("Цемент", "Cement")}</dt><dd>{mass(now.cement_t)}</dd></div><div><dt>{t("Прямые выбросы", "Direct emissions")}</dt><dd>{mass(now.scope1_tco2e)}</dd></div></dl> : null}
+    </Info>
+  );
+}
+
+/** A place without a figure: a ring from afar, its icon close up. */
+function Site({ site, isClose }: { site: Plant; isClose: boolean }) {
+  const { icon: Icon, name, why } = KINDS[site.kind];
+  const isClean = site.kind === "solar";
+  return (
+    <Info about={`${name}, ${isClean ? t("без выбросов", "no emissions") : t("выбросы неизвестны", "emissions unknown")}`} className="site" trigger={isClose ? <span><Icon size={14} aria-hidden /></span> : isClean ? <Icon size={16} aria-hidden /> : <span />}>
+      <strong>{name}</strong>
+      {siteName(site.name) && <small>{siteName(site.name)}</small>}
+      <p><b>{isClean ? t("Прямых выбросов нет", "No direct emissions") : t("Выбросы неизвестны", "Emissions unknown")}</b></p>
+      {why && <p>{why}</p>}
+      {site.link && <a href={site.link} target="_blank" rel="noreferrer">{t("Снимки Carbon Mapper", "Carbon Mapper images")} <ExternalLink size={14} aria-label={t("откроется в новой вкладке", "opens in a new tab")} /></a>}
+    </Info>
   );
 }
 

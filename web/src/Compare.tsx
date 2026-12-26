@@ -9,7 +9,7 @@ type Props = { areas: Area[]; metric: Metric; year: number; selected: string; on
 export function Compare({ areas, metric, year, selected, onSelect }: Props) {
   const rows = ranked(areas, metric, year);
   const isMixed = metric.key === "total" || metric.key === "person";
-  const only: Slice[] = [{ scope: "scope_1", part: "", tco2e: 1 }];
+  const only: Slice[] = [{ scope: "scope_1", part: "", tco2e: 1, low: null, high: null }];
   return (
     <ol className="compare">
       {rows.map(({ unit, value, now }) => (
