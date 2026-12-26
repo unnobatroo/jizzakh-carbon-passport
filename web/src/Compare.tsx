@@ -1,19 +1,22 @@
-import { type Area, REGION } from "./api";
+import { type Area, type AreaYear, REGION, type Slice } from "./api";
 import { shortName } from "./format";
-import type { Metric } from "./parts";
+import { type Metric, partsOf } from "./parts";
+import { Mix } from "./PartList";
 
 type Props = { areas: Area[]; metric: Metric; year: number; selected: string; onSelect: (code: string) => void };
 
-/** The districts in order of size. Pressing one opens it. */
+/** The districts in order of size, by the figure on the map. Pressing one opens it. */
 export function Compare({ areas, metric, year, selected, onSelect }: Props) {
   const rows = ranked(areas, metric, year);
+  const isMixed = metric.key === "total" || metric.key === "person";
+  const only: Slice[] = [{ scope: "scope_1", part: "", tco2e: 1 }];
   return (
     <ol className="compare">
-      {rows.map(({ unit, value }) => (
+      {rows.map(({ unit, value, now }) => (
         <li key={unit.code}>
           <button type="button" aria-pressed={unit.code === selected} onClick={() => onSelect(unit.code)}>
             <span>{shortName(unit)}</span>
-            <span className="bar"><i style={{ width: `${(100 * value) / rows[0]!.value}%` }} /></span>
+            <span className="track"><span style={{ width: `${(100 * value) / rows[0]!.value}%` }}>{isMixed ? <Mix parts={partsOf(now, "scope_1")} /> : <Mix parts={only} colour={metric.colour} />}</span></span>
             <b>{metric.label(value)}</b>
           </button>
         </li>
@@ -22,5 +25,8 @@ export function Compare({ areas, metric, year, selected, onSelect }: Props) {
   );
 }
 
-export const ranked = (areas: Area[], metric: Metric, year: number) =>
-  areas.filter((a) => a.unit.code !== REGION).map(({ unit, years }) => ({ unit, value: metric.value(years.find((y) => y.year === year)!) })).sort((a, b) => b.value - a.value);
+export const ranked = (areas: Area[], metric: Metric, year: number): { unit: Area["unit"]; now: AreaYear; value: number }[] =>
+  areas.filter((a) => a.unit.code !== REGION).map(({ unit, years }) => {
+    const now = years.find((y) => y.year === year)!;
+    return { unit, now, value: Math.max(0, metric.value(now)) };
+  }).sort((a, b) => b.value - a.value);

@@ -139,6 +139,22 @@ def times(series: Mapping[int, float], factor: float) -> dict[int, float]:
     return {y: v * factor for y, v in series.items()}
 
 
+def drivers(t: Mapping[str, siat.Table]) -> dict[str, Callable[[int], dict[str, float]]]:
+    """What regional totals are shared by: a figure for every district, by year."""
+    people = siat.on_current_boundaries(t["population"].districts)
+    codes = sorted(people)
+    crop_tables = [siat.on_current_boundaries(t[n].districts) for n in ("cotton", "grain", "vegetables", "fodder")]
+    series = {
+        "people": {c: people[c].__getitem__ for c in codes},
+        "gas_access": {c: siat.held(t["gas_access"].districts[c]) for c in codes},
+        "crops": {c: siat.held({y: sum(table[c][y] for table in crop_tables) for y in crop_tables[0][c]}) for c in codes},
+        "fruit": {c: siat.held(s) for c, s in siat.on_current_boundaries(t["orchards"].districts).items()},
+        "milk": {c: siat.held(t["milk_2026"].districts[c]) for c in codes},
+        "meat": {c: siat.held(t["meat_2026"].districts[c]) for c in codes},
+    }
+    return {name: lambda year, of=of: {c: of[c](year) for c in codes} for name, of in series.items()}
+
+
 def build(conn: psycopg.Connection, tag: str) -> int:
     ids = snapshots.register(conn)
     boundaries.load(conn, ids[boundaries.FILE])
@@ -163,21 +179,12 @@ def build(conn: psycopg.Connection, tag: str) -> int:
                           "VALUES (%s, 'AR5', %s, %s) RETURNING id", [tag, boundaries.BOUNDARY_SET, METHODOLOGY]).fetchone()[0]
     out, nat = Rows(), national()
 
-    # ---------------------------------------------------------------- how regional totals are shared out
-    people = siat.on_current_boundaries(t["population"].districts)
-    codes = sorted(people)
-    with_gas = {c: siat.held(t["gas_access"].districts[c]) for c in codes}
-    crop_tables = [siat.on_current_boundaries(t[n].districts) for n in ("cotton", "grain", "vegetables", "fodder")]
-    crops = {c: siat.held({y: sum(table[c][y] for table in crop_tables) for y in crop_tables[0][c]}) for c in codes}
-    fruit = {c: siat.held(s) for c, s in siat.on_current_boundaries(t["orchards"].districts).items()}
+    share_by = drivers(t)
+    by_population, by_crops, by_fruit, by_milk, by_meat = (share_by[k] for k in ("people", "crops", "fruit", "milk", "meat"))
+    codes = sorted(by_population(YEARS[0]))
 
-    def by_population(year): return {c: people[c][year] for c in codes}
-    def by_gas(year): return {c: people[c][year] * with_gas[c](year) for c in codes}
-    def by_lpg(year): return {c: people[c][year] * (100 - with_gas[c](year)) for c in codes}
-    def by_crops(year): return {c: crops[c](year) for c in codes}
-    def by_fruit(year): return {c: fruit[c](year) for c in codes}
-    def by_milk(year): return {c: t["milk_2026"].districts[c][2026] for c in codes}
-    def by_meat(year): return {c: t["meat_2026"].districts[c][2026] for c in codes}
+    def by_gas(year): return {c: n * share_by["gas_access"](year)[c] for c, n in by_population(year).items()}
+    def by_lpg(year): return {c: n * (100 - share_by["gas_access"](year)[c]) for c, n in by_population(year).items()}
 
     # ---------------------------------------------------------------- energy
     grid = f("grid_electricity", "CO2")
@@ -292,7 +299,7 @@ def build(conn: psycopg.Connection, tag: str) -> int:
                 data_tier=2 if k.method == "measured" else 1, series_method=k.method, is_series_break=k.is_break,
                 snapshot_id=ids[cement.SURVEY if k.year == cement.SURVEY_YEAR else cement.HISTORY], source_ref=k.note)
     out.write(conn, run_id)
-    _indicators(conn, run_id, t, people, snap, woods, stock, ids)
+    _indicators(conn, run_id, t, siat.on_current_boundaries(t["population"].districts), snap, woods, stock, ids)
     return run_id
 
 
@@ -343,7 +350,7 @@ def table(conn: psycopg.Connection, run_id: int, year: int) -> str:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--refresh", action="store_true", help="download every source again first (about a minute)")
+    parser.add_argument("--refresh", action="store_true", help="download every source again first (about a minute, needs --group satellite)")
     parser.add_argument("--tag", default=f"baseline-{datetime.now(UTC):%Y%m%d-%H%M%S}")
     parser.add_argument("--if-missing", action="store_true", help="do nothing when a run with this tag exists")
     args = parser.parse_args()

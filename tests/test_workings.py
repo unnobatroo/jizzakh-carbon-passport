@@ -1,0 +1,62 @@
+"""The steps shown to readers give the run's tonnes, and the workbook adds up to its passports."""
+
+import io
+import json
+import re
+import zipfile
+
+import pytest
+
+from etl import cement, workbook, workings
+from etl.run import build
+from etl.seed import load_factors
+
+
+@pytest.fixture
+def run(conn):
+    return conn, build(conn, "workings")
+
+
+def test_the_steps_give_every_row_of_the_run(run):
+    conn, run_id = run
+    factors = load_factors(conn, 2025)
+    rows = conn.execute(
+        "SELECT u.code, p.name, o.year, o.subsector, o.gas, o.activity_value, coalesce(o.mass_t, o.emissions_tco2e), f.value, g.gwp100 "
+        "FROM activity_observations o LEFT JOIN spatial_units u ON u.id = o.spatial_unit_id LEFT JOIN point_sources p ON p.id = o.point_source_id "
+        "LEFT JOIN emission_factors f ON f.id = o.emission_factor_id LEFT JOIN gwp_values g ON g.gas = o.gas AND g.gwp_ar_version = 'AR5' "
+        "WHERE inventory_run_id = %s AND missing_reason IS NULL", [run_id]).fetchall()
+    regional = {}
+    for _, _, year, subsector, gas, activity, *_ in rows:
+        regional[year, subsector, gas] = regional.get((year, subsector, gas), 0) + (activity or 0)
+    names, checked = json.dumps(workbook.NAMES), 0
+    for district, plant, year, subsector, gas, activity, tonnes, factor, gwp in rows:
+        w = workings.working(factors, subsector, gas, year, district, plant)
+        if w is None:
+            assert tonnes == 0 or year == cement.SURVEY_YEAR, (subsector, year)
+            continue
+        checked += 1
+        amount = activity
+        if subsector == "forest":
+            amount = workings.result(w.quantity)
+        elif w.quantity:
+            assert workings.result(w.quantity) == pytest.approx(activity if plant else regional[year, subsector, gas]), (subsector, year)
+        rate = workings.result(w.rate) if w.rate else factor
+        if w.is_co2e and gas != "CO2e":
+            rate /= gwp
+        assert amount * rate == pytest.approx(tonnes, abs=1e-6), (subsector, gas, district or plant, year)
+        for step in w.quantity + w.rate:
+            assert f'"{step.name}"' in names and f'"{step.unit}"' in names, step
+    assert checked > 4000
+
+
+def test_the_workbook_agrees_with_the_passports(run):
+    """Only the stored results are read here; the formulas themselves were recalculated in LibreOffice when this was written."""
+    conn, run_id = run
+    columns = ("id", "version_tag", "created_at", "gwp_ar_version")
+    found = dict(zip(columns, conn.execute(f"SELECT {', '.join(columns)} FROM inventory_runs WHERE id = %s", [run_id]).fetchone(), strict=True))
+    book = zipfile.ZipFile(io.BytesIO(workbook.build(conn, found)))
+    sheet = book.read("xl/worksheets/sheet3.xml").decode()  # «Расчёт»: A year, L tonnes of CO2e
+    total = sum(float(v) for v in re.findall(r'<c r="L\d+"[^>]*><f>[^<]*</f><v>([^<]+)</v>', sheet))
+    stored = conn.execute("SELECT sum(gross_scope1_tco2e + gross_scope2_tco2e + lulucf_net_flux_tco2e) FROM passport_values p "
+                          "JOIN spatial_units u ON u.id = p.spatial_unit_id WHERE inventory_run_id = %s AND unit_type = 'region'", [run_id]).fetchone()[0]
+    assert total == pytest.approx(stored)

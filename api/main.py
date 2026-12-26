@@ -1,22 +1,34 @@
 """Read-only passport API: `uvicorn api.main:app`. Interactive docs at /docs."""
 
 import os
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path as FilePath
 from typing import Annotated, Any, Literal
 
 import psycopg
-from fastapi import Depends, FastAPI, HTTPException, Path, Query
+from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request, Response
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from psycopg.rows import dict_row
 from pydantic import BaseModel
 
+from etl import workbook, workings
+from etl.run import YEARS
 from etl.seed import DEFAULT_DATABASE_URL, load_factors
 
 app = FastAPI(title="Jizzakh carbon passport", version="0.1.0")
 app.add_middleware(GZipMiddleware)
+
+
+@app.middleware("http")
+async def cache(request: Request, call_next: Callable) -> Response:
+    """A run never changes, so a shared cache may keep an answer until the next deployment."""
+    response = await call_next(request)
+    if request.url.path.startswith("/api/") and response.status_code == 200:
+        response.headers["Cache-Control"] = "public, max-age=0, s-maxage=86400"
+    return response
 
 
 class Figure(BaseModel):
@@ -64,9 +76,24 @@ class FactorUsed(BaseModel):
     is_placeholder_default: bool
 
 
+class Step(BaseModel):
+    """One number and what to do with the result so far, starting from 1. `file` or `source_ref` says where it is printed."""
+    op: Literal["x", "/", "+", "-", "min"]
+    name: str
+    value: float
+    unit: str
+    year: int
+    file: str | None
+    source_ref: str | None
+    is_default: bool  # an IPCC default that waits for a national value
+
+
 class Calculation(BaseModel):
-    """How one gas was worked out: region_activity x this area's share = activity_value; x factor x gwp100 = tco2e."""
+    """How one gas was worked out: quantity = region_activity; x this area's share = activity_value; x factor or rate x gwp100 = tco2e."""
     gas: str
+    plant: str | None
+    quantity: list[Step] = []  # empty when a file states the amount
+    rate: list[Step] = []  # in place of the factor, when it takes several steps
     activity_value: float | None
     activity_unit: str | None
     region_activity: float | None
@@ -179,7 +206,8 @@ class PointSource(BaseModel):
 
 
 def connection() -> Iterator[psycopg.Connection]:
-    with psycopg.connect(os.environ.get("DATABASE_URL", DEFAULT_DATABASE_URL), row_factory=dict_row) as conn:
+    # A connection pooler hands each transaction to another server, so nothing may be prepared.
+    with psycopg.connect(os.environ.get("DATABASE_URL", DEFAULT_DATABASE_URL), row_factory=dict_row, prepare_threshold=None) as conn:
         conn.read_only = True
         yield conn
 
@@ -258,9 +286,9 @@ def _load(conn: psycopg.Connection, code: str, tag: str, year: int | None = None
 
 COMPONENTS = """
 WITH obs AS (
-    SELECT u.id AS district_id, u.parent_id, o.*, coalesce(o.mass_t * g.gwp100, o.emissions_tco2e) AS tco2e, g.gwp100
+    SELECT u.id AS district_id, u.parent_id, s.name AS plant, o.*, coalesce(o.mass_t * g.gwp100, o.emissions_tco2e) AS tco2e, g.gwp100
     FROM activity_observations o LEFT JOIN gwp_values g ON g.gas = o.gas AND g.gwp_ar_version = %(ar)s
-    LEFT JOIN point_source_districts p USING (point_source_id)
+    LEFT JOIN point_source_districts p USING (point_source_id) LEFT JOIN point_sources s ON s.id = o.point_source_id
     JOIN spatial_units u ON u.id = coalesce(o.spatial_unit_id, p.district_id) AND u.unit_type <> 'region'
     WHERE o.inventory_run_id = %(run)s AND o.year = %(year)s AND o.missing_reason IS NULL
 ), here AS (
@@ -269,11 +297,11 @@ WITH obs AS (
     SELECT scope, subsector, gas, sum(activity_value) AS activity FROM obs WHERE allocation_method IS NOT NULL GROUP BY 1, 2, 3
 ), by_gas AS (
     SELECT scope, subsector, gas, emission_factor_id, sum(activity_value) AS activity, min(activity_unit) AS unit,
-           min(allocation_method) AS shared_by, sum(mass_t) AS mass, min(gwp100) AS gwp100, sum(tco2e) AS tco2e
-    FROM here GROUP BY 1, 2, 3, 4
+           min(allocation_method) AS shared_by, max(plant) AS plant, sum(mass_t) AS mass, min(gwp100) AS gwp100, sum(tco2e) AS tco2e
+    FROM here GROUP BY 1, 2, 3, 4, point_source_id
 ), calculations AS (
     SELECT scope, subsector, jsonb_agg(jsonb_build_object(
-        'gas', b.gas, 'activity_value', b.activity, 'activity_unit', b.unit, 'region_activity', r.activity, 'shared_by', b.shared_by,
+        'gas', b.gas, 'plant', b.plant, 'activity_value', b.activity, 'activity_unit', b.unit, 'region_activity', r.activity, 'shared_by', b.shared_by,
         'gwp100', b.gwp100, 'tco2e', b.tco2e,
         'factor', CASE WHEN abs(b.activity * f.value - b.mass) <= 0.001 * abs(b.mass) THEN jsonb_build_object(
             'value', f.value, 'unit', f.unit, 'source_ref', f.source_ref, 'is_placeholder_default', f.is_placeholder_default) END
@@ -305,6 +333,12 @@ GROUP BY m.unit_id, o.year, o.scope, part HAVING sum(coalesce(o.mass_t * g.gwp10
 def passport(conn: Conn, code: Code, year: int = 2025, run: RunTag = "latest") -> Passport:
     unit, found, [row] = _load(conn, code, run, year)
     components = conn.execute(COMPONENTS, {"ar": found["gwp_ar_version"], "run": found["id"], "year": year, "unit": unit["id"]}).fetchall()
+    factors = load_factors(conn, YEARS[-1])
+    for component in components:
+        for c in component["calculations"]:
+            steps = workings.working(factors, component["subsector"], c["gas"], year, code if unit["unit_type"] == "district" else None, c["plant"])
+            if steps:
+                c |= {"quantity": [asdict(s) for s in steps.quantity], "rate": [asdict(s) for s in steps.rate]}
     road = sum(c["tco2e"] for c in components if c["subsector"] == "road")
     overlap = {"subsector": "road", "up_to_tco2e": road * load_factors(conn, year)["road_cng_share", None]["value"],
                "reason": "Gas-fuelled cars are in the road figure. Their fuel may also be in the gas statistics, if those include "
@@ -346,6 +380,14 @@ def point_sources(conn: Conn, run: RunTag = "latest") -> list[PointSource]:
         "      FROM activity_observations o JOIN gwp_values g ON g.gas = o.gas AND g.gwp_ar_version = %(ar)s "
         "      WHERE inventory_run_id = %(id)s GROUP BY 1, 2) y ON y.point_source_id = p.id "
         "GROUP BY p.id, d.code, pd.basis ORDER BY p.name", {"id": (found := _run(conn, run))["id"], "ar": found["gwp_ar_version"]}).fetchall()
+
+
+@app.get("/api/v1/workbook.xlsx", response_class=Response)
+def workbook_file(conn: Conn, run: RunTag = "latest") -> Response:
+    """The whole calculation in Excel, in Russian, as live formulas over the numbers the sources print."""
+    found = _run(conn, run)
+    return Response(workbook.build(conn, found), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": f'attachment; filename="jizzakh-carbon-passport-{found["version_tag"]}.xlsx"'})
 
 
 @app.get("/api/v1/layers/geojson")

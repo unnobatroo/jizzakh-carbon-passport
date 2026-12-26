@@ -33,13 +33,20 @@ export type Unit = { code: string; unit_type: string; name_en: string; name_uz: 
 export type AreaYear = Year & { parts: Slice[] };
 export type Area = { unit: Unit; years: AreaYear[]; notes: Note[] };
 export type Overview = { run: Run; units: Area[] };
+/** One number and what to do with the result so far, starting from 1. */
+export type Step = { op: "x" | "/" | "+" | "-" | "min"; name: string; value: number; unit: string; year: number; file: string | null; source_ref: string | null; is_default: boolean };
 export type Calculation = {
   gas: string;
+  plant: string | null;
+  /** How the regional amount is made. Empty when a file states it. */
+  quantity: Step[];
+  /** In place of the factor, when it takes several steps. */
+  rate: Step[];
   activity_value: number | null;
   activity_unit: string | null;
   region_activity: number | null;
   shared_by: string | null;
-  /** Null when one multiplication does not give the result. */
+  /** Null when `rate` takes its place, or the source prints the tonnes. */
   factor: { value: number; unit: string; source_ref: string; is_placeholder_default: boolean } | null;
   gwp100: number | null;
   tco2e: number;

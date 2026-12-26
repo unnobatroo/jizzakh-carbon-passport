@@ -1,27 +1,36 @@
 import { Popover } from "@base-ui/react/popover";
-import { ArrowDown, ExternalLink } from "lucide-react";
-import { type Cite as Origin, SOURCES, sourceNumber } from "./sources";
+import { ArrowDown, BookOpen, ExternalLink } from "lucide-react";
+import { type Cite as Origin, SOURCES } from "./sources";
 
-/** The small number beside a figure. It opens to the exact place the figure comes from. */
-export function Cite({ cites }: { cites: Origin[] }) {
-  const bySource = Map.groupBy(cites, (c) => c.source);
-  return [...bySource].map(([id, places]) => {
-    const { title } = SOURCES.find((s) => s.id === id)!;
-    return (
-      <Popover.Root key={id}>
-        <Popover.Trigger openOnHover delay={150} className="cite" aria-label={`Источник ${sourceNumber(id)}: ${title}`}>{sourceNumber(id)}</Popover.Trigger>
-        <Popover.Portal>
-          <Popover.Positioner sideOffset={6} collisionPadding={12} className="positioner">
-            <Popover.Popup className="popup">
-              <Popover.Title render={<strong />}>{title}</Popover.Title>
-              <Places cites={places} />
-              <a href={`#source-${id}`}><ArrowDown size={15} aria-hidden /> Всё из этого источника</a>
-            </Popover.Popup>
-          </Popover.Positioner>
-        </Popover.Portal>
-      </Popover.Root>
-    );
-  });
+/** The small book beside a figure. It opens to the exact places the figure comes from. */
+function Cite({ cites }: { cites: Origin[] }) {
+  if (!cites.length) return null;
+  const bySource = [...Map.groupBy(cites, (c) => c.source)].map(([id, places]) => ({ id, places, title: SOURCES.find((s) => s.id === id)!.title }));
+  return (
+    <Popover.Root>
+      <Popover.Trigger openOnHover delay={150} className="cite" aria-label={`Источник: ${bySource.map((s) => s.title).join(", ")}`}><BookOpen size={14} aria-hidden /></Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Positioner sideOffset={6} collisionPadding={12} className="positioner">
+          <Popover.Popup className="popup">
+            <Popover.Title className="sr-only">Источник</Popover.Title>
+            {bySource.map(({ id, places, title }) => (
+              <section key={id}>
+                <strong>{title}</strong>
+                <Places cites={places} />
+                <a href={`#source-${id}`}><ArrowDown size={14} aria-hidden /> К списку источников</a>
+              </section>
+            ))}
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}
+
+/** A name with its source. The book stays on the line of the last word. */
+export function Named({ name, cites }: { name: string; cites: Origin[] }) {
+  const last = name.lastIndexOf(" ") + 1;
+  return <>{name.slice(0, last)}<span className="keep">{name.slice(last)}<Cite cites={cites} /></span></>;
 }
 
 /** What was taken, and where exactly it stands. */
@@ -30,8 +39,8 @@ export function Places({ cites }: { cites: Origin[] }) {
     <ul className="places">
       {cites.map(({ what, place, url, isDefault }) => (
         <li key={what + place}>
-          <span>{what}{isDefault && <em> стандартное значение МГЭИК</em>}</span>
-          {url ? <a href={url}>{place} <ExternalLink size={13} aria-label="скачать таблицу" /></a> : <small>{place}</small>}
+          <span>{what}{isDefault && <em> типовое значение МГЭИК</em>}</span>
+          {url ? <a href={url}>{place} <ExternalLink size={14} aria-label="скачать таблицу" /></a> : <small>{place}</small>}
         </li>
       ))}
     </ul>

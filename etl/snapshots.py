@@ -16,20 +16,20 @@ ROOT = Path(__file__).parents[1]
 FOLDER = ROOT / "data/snapshots"
 
 
-def _index(folder: Path) -> dict[str, dict]:
+def index(folder: Path = FOLDER) -> dict[str, dict]:
     path = folder / "index.json"
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 
 
 def save(name: str, url: str, licence: str, data: bytes, folder: Path = FOLDER) -> None:
     """Store a file. Unchanged content keeps its first date."""
-    index, digest = _index(folder), hashlib.sha256(data).hexdigest()
-    if index.get(name, {}).get("sha256") == digest:
+    entries, digest = index(folder), hashlib.sha256(data).hexdigest()
+    if entries.get(name, {}).get("sha256") == digest:
         return
     (folder / name).write_bytes(data)
-    index[name] = {"url": url, "licence": licence, "retrieved_at": datetime.now(UTC).isoformat(timespec="seconds"),
+    entries[name] = {"url": url, "licence": licence, "retrieved_at": datetime.now(UTC).isoformat(timespec="seconds"),
                    "sha256": digest}
-    (folder / "index.json").write_text(json.dumps(dict(sorted(index.items())), indent=1), encoding="utf-8")
+    (folder / "index.json").write_text(json.dumps(dict(sorted(entries.items())), indent=1), encoding="utf-8")
 
 
 def download(name: str, url: str, licence: str, folder: Path = FOLDER) -> None:
@@ -39,7 +39,7 @@ def download(name: str, url: str, licence: str, folder: Path = FOLDER) -> None:
 
 def read(name: str, folder: Path = FOLDER) -> bytes:
     data = (folder / name).read_bytes()
-    if hashlib.sha256(data).hexdigest() != _index(folder)[name]["sha256"]:
+    if hashlib.sha256(data).hexdigest() != index(folder)[name]["sha256"]:
         raise ValueError(f"{name} differs from its recorded checksum")
     return data
 
@@ -47,7 +47,7 @@ def read(name: str, folder: Path = FOLDER) -> bytes:
 def register(conn: psycopg.Connection, folder: Path = FOLDER) -> dict[str, int]:
     """Check every stored file and return its source_snapshots id."""
     ids = {}
-    for name, row in _index(folder).items():
+    for name, row in index(folder).items():
         read(name, folder)
         key = [name, row["sha256"]]
         conn.execute(
