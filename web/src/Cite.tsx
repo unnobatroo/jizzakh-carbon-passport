@@ -41,7 +41,7 @@ export function Places({ cites }: { cites: Origin[] }) {
       {cites.map(({ what, place, url, isDefault }) => (
         <li key={what + place}>
           <span>{what}{isDefault && <em> {t("временное значение", "temporary value")}</em>}</span>
-          {url ? <a href={url}>{place} <ExternalLink size={14} aria-label={t("скачать таблицу", "download the table")} /></a> : <small>{place}</small>}
+          <a href={url} target="_blank" rel="noreferrer">{place} <ExternalLink size={14} aria-label={url.endsWith(".csv") ? t("скачать таблицу", "download the table") : t("откроется в новой вкладке", "opens in a new tab")} /></a>
         </li>
       ))}
     </ul>

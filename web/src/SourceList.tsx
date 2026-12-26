@@ -3,7 +3,7 @@ import type { Passport } from "./api";
 import { Places } from "./Cite";
 import { LOCALE } from "./format";
 import { PARTS } from "./parts";
-import { usesOf } from "./sources";
+import { CHECKS, usesOf } from "./sources";
 import { t } from "./lang";
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(LOCALE, { day: "numeric", month: "long", year: "numeric" }).replace(" г.", "").replaceAll(" ", "\u00a0");
@@ -31,6 +31,10 @@ export function SourceList({ passport }: { passport: Passport }) {
           </li>
         ))}
       </ul>
+      <details className="more">
+        <summary>{t("Только для проверки", "Used only as a check")}: {CHECKS.length} <ChevronDown size={16} aria-hidden className="chevron" /></summary>
+        <ul className="places">{CHECKS.map(({ title, about, url }) => <li key={title}><span>{about}</span><a href={url} target="_blank" rel="noreferrer">{title} <ExternalLink size={14} aria-label={t("откроется в новой вкладке", "opens in a new tab")} /></a></li>)}</ul>
+      </details>
       <p className="fine">{t("Расчёт", "Run")} {passport.run.version_tag}, {day(passport.run.created_at)}. {t("Содержит изменённые данные Copernicus Sentinel за 2019–2026 годы.", "Contains modified Copernicus Sentinel data 2019–2026.")}</p>
     </>
   );

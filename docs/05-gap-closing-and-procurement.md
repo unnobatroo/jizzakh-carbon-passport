@@ -374,7 +374,7 @@ Renting or borrowing the leak camera cuts the total by about half. Buy it only f
 
 | Programme | What was verified | Fit |
 |---|---|---|
-| [IKI Small Grants](https://www.international-climate-initiative.com/en/find-funding/small-grants/small-grants-2026/) | €60,000 to €200,000. **Closes 8 January 2027.** Projects start from the second quarter of 2028. For small organisations based in a developing country | Right size, slow. The applicant must be a local organisation |
+| [IKI Small Grants](https://www.international-climate-initiative.com/en/find-funding/small-grants/small-grants-2026/) | €60,000 to €200,000. **Closes 8 January 2027.** Projects start from the second quarter of 2028. For small organisations based in a developing country, and only for nature-based solutions | Does not fit: carbon accounting is not a nature-based solution |
 | World Bank market programme (PMI) | Supports the plant reporting roadmap above | Best fit for plant data |
 | World Bank geospatial project | $35 million, 2025–2030, Cadastre Agency | Borders |
 | [GIZ regional grant](https://frank.uz/en/news-en/uzbekistan-will-attract-a-e9-million-giz-grant-for-regional-development-and-green-projects/) | €9 million, 2026–2029, extra pilots named in **Bakhmal** | Orchards and livestock in Bakhmal |

@@ -362,7 +362,7 @@
   "implied_ch4_gwp": 27.0,
   "cement_2025": {
    "climate_trace": 567905,
-   "cerr_undp_process_plus_fuel": 1919500.0
+   "cerr_undp_process_plus_fuel": 1422600.0
   }
  },
  "land_cover": {
@@ -803,7 +803,7 @@
   "the API's area totals already net off land-use removals: subtract that sector before calling anything gross",
   "wastewater model puts 551,303 people in Arnasoy; the official population is 42,500",
   "CO2e uses GWP 27.0 for CH4 (AR6), not the 28 used under AR5: fetch gases separately and convert ourselves",
-  "2025 cement: Climate TRACE 567,905 t, plant survey 1,919,500 t (3.4x)",
+  "2025 cement: Climate TRACE 567,905 t, plant survey 1,422,600 t (2.5x)",
   "Zomin tree 'loss' of 4,126 ha in 2020-2021 is classifier flicker; Hansen finds 71.4 ha in 25 years. Booked at IPCC's 63 tC/ha woody-crop stock it would invent 953,106 tCO2",
   "WorldCover trees in Zomin go from 13,403 to 19,473 ha between versions: never difference them",
   "only 25,022 people fall inside HDX's Jizzakh city polygon; the city has 209,200",

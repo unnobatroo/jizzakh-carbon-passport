@@ -1,76 +1,92 @@
 # Jizzakh carbon passport
 
-Open greenhouse gas inventory for the 13 districts of Jizzakh Region, Uzbekistan, built with the National Center for Climate Change in Tashkent.
+Greenhouse gas emissions of Jizzakh Region, Uzbekistan, for each of its 13 districts and every year from 2015 to 2025. Each figure can be traced to its source.
 
-**Status:** a first, unpublished inventory exists for all 13 districts, 2015–2025, with an API and a map to read it. Every figure is a draft: see `exclusions` in each answer for what is missing.
+**[Open the map](https://jizzakh-co2.vercel.app)**, in Russian or English.
 
-| Read | For |
-|---|---|
-| [discovery/01-data-audit.md](discovery/01-data-audit.md) | What each source returned for Jizzakh |
-| [discovery/02-source-contradictions.md](discovery/02-source-contradictions.md) | Where the sources disagree, and which one we use |
-| [discovery/03-architecture-and-plan.md](discovery/03-architecture-and-plan.md) | Methods, schema, map concept, phases |
-| [db/001_initial_schema.sql](db/001_initial_schema.sql) | Tables, passport totals, and the rules the database enforces |
-| [db/seeds/emission_factors.csv](db/seeds/emission_factors.csv) | Every factor, its source, and whether it is a placeholder |
-| [etl/calc_engine.py](etl/calc_engine.py) | Splicing, backcasting, plants, allocation, land use |
-| [etl/run.py](etl/run.py) | How every sector is estimated, shared between districts, or listed as missing |
-| [PRODUCT.md](PRODUCT.md) | Who the map is for, and the rules it follows |
-| [data/snapshots/](data/snapshots/) | The exact source files behind the run, with dates and checksums |
-| [discovery/results/](discovery/results/) | Script output and the district name table |
+The figures are a draft, not official statistics. Most are regional totals shared between districts. The page shows a range for each total and lists what is not counted.
 
-`CLAUDE.md` is the project specification. The approved changes are listed at its top.
+## Why it exists
 
-## Check the numbers yourself
+Under [Law No. O‘RQ-1073, Article 9](https://lex.uz/ru/docs/7618153), regional councils approve emissions programmes and monitor them. The national inventory has no split by region, and there is no archive by district. This project builds one from open data.
 
-There are three ways, from the quickest to the most thorough:
+The method is designed to extend to other regions. The statistics already cover all 14, exact district borders do not yet.
 
-1. **On the page.** Open any row to see every number that goes into it, each with its source.
-2. **In Excel.** The page's download button, `GET /api/v1/workbook.xlsx` or `uv run python -m etl.workbook out.xlsx` gives the whole calculation as live formulas, in Russian or English (`?lang=en`, or `en` after the file name), with a sheet of the general formulas: every district, year and gas, the shares, the factors, the sources, and a column that compares each total with the passport.
-3. **From the source files.** `docker compose up` rebuilds the run from [data/snapshots/](data/snapshots/). Each file is checked against its SHA-256 first, and `etl.run --refresh` downloads them again.
+## What changed on 26 December 2026
 
-The steps are written twice on purpose. [etl/run.py](etl/run.py) makes the run, [etl/workings.py](etl/workings.py) explains it, and `tests/test_workings.py` checks that both give the same tonnes for every row.
+- A third cement plant, in Forish, was added: +497 kt in 2025.
+- The grid factor now changes by year: 0.569 t CO₂ per MWh to 2023, 0.494 in 2024, 0.456 in 2025.
+- The carbon stock of juniper forest went down from 71.4 to 20.7 t/ha.
+- The ranges of soils, orchards, forest and electricity were worked out again. The figures themselves did not move.
+- Places without an estimate are shown on the map, with the reason.
+
+## Check a figure
+
+- **On the page:** open any row to see the numbers behind it, each with its source.
+- **In the browser:** "Recalculate in the browser" lets you change the numbers and see the totals follow. The same calculation is also a [marimo](https://marimo.io) notebook: with the API running, `uvx marimo edit notebook/passport.py`.
+- **In Excel:** the download holds the whole calculation as live formulas.
+- **From the source files:** `docker compose up` rebuilds everything from [data/snapshots/](data/snapshots/).
 
 ## Run it
 
 ```sh
-docker compose up                                 # everything: the map is at localhost:8000, API docs at /docs
+docker compose up
 ```
 
-To work on it, run the parts yourself:
+The map is then at [localhost:8000](http://localhost:8000) and the API docs at [localhost:8000/docs](http://localhost:8000/docs).
+
+To work on the code you need [uv](https://docs.astral.sh/uv/), Node.js and Docker:
 
 ```sh
-docker compose up -d db                           # PostgreSQL 16 with PostGIS, port 5433
-uv run alembic -c db/alembic.ini upgrade head     # create the tables
-uv run python -m etl.run                          # one unpublished run from the stored source files, and a check table
-uv run uvicorn api.main:app                       # the API, with interactive docs at localhost:8000/docs
-npm --prefix web install && npm --prefix web run dev    # the map with live reload, over the API above
-uv run pytest                                     # uses its own temporary database
-uv run discovery/sanity_check.py --odiac          # Zafarobod against Zomin, live data, about a minute
+docker compose up -d db                               # PostgreSQL with PostGIS, port 5433
+uv run alembic -c db/alembic.ini upgrade head         # create the tables
+uv run python -m etl.run                              # calculate a run
+uv run uvicorn api.main:app                           # start the API
+npm --prefix web install && npm --prefix web run dev  # start the map with live reload
+uv run pytest                                         # test, in a temporary database
 ```
 
-`uv run --group satellite python -m etl.run --refresh` downloads every source again first. Set `DATABASE_URL` to use another server.
+Set `DATABASE_URL` to use another server.
 
-Roads, towns, lakes and parks on the map load from OpenFreeMap (OpenStreetMap data), and the map works without them. The satellite tiles are stored in `web/public/tiles/`. `uv run --group satellite python -m etl.satellite_tiles` rebuilds them from open Sentinel-2 scenes at about 15 m a pixel. It needs about 5 GB of memory and up to half an hour.
+## Where things are
 
-The interface is in Russian and English (`web/src/lang.ts` picks one from `?lang=`, the last choice or the system). Its words live beside each other in the components and in `web/src/words.ts`, `web/src/parts.ts` and `web/src/names.{ru,en}.json`, which the workbook shares, and its source list in `web/src/sources.ts`.
+| Folder | What is in it |
+|---|---|
+| [etl/](etl/) | The calculation. Start with [run.py](etl/run.py) and [calc_engine.py](etl/calc_engine.py) |
+| [db/](db/) | Tables, and every [emission factor](db/seeds/emission_factors.csv) with its source |
+| [data/snapshots/](data/snapshots/) | The source files as downloaded, with dates and checksums |
+| [api/](api/) | The API |
+| [web/](web/) | The map and the page (React, MapLibre) |
+| [notebook/](notebook/) | The recalculation notebook |
+| [discovery/](discovery/) | What each source holds, where they disagree, and the methods chosen |
+| [docs/](docs/) | How to close the data gaps, and how to measure instead of estimate |
+| [CLAUDE.md](CLAUDE.md), [PRODUCT.md](PRODUCT.md) | The specification, and the design rules of the page |
 
-`vercel.json` puts the page and the API on Vercel as two services, over any PostgreSQL with PostGIS. The API reads through `DATABASE_URL`, which should be an account that can only read. To load a new run, set `OWNER_DATABASE_URL` for one build; without it the build leaves the database alone.
+## Rules of the calculation
 
-Google Earth Engine is optional. The peak greenness it gives is stored in `data/snapshots/ndvi_p90.csv`, so runs never call it. To rebuild that table, sign in once, put `GEE_PROJECT_ID=your-project-id` in `.env`, then:
+- Green area is never subtracted from emissions. Yearly crops take up no net CO₂.
+- A region is the sum of its districts. A plant counts in the district where it stands.
+- Emissions from electricity are kept apart from direct emissions.
+- What is missing is shown as missing, with the reason, never as zero.
+- Published runs, their data and the factors behind them cannot be edited. A better factor is a new row with a higher `version`.
 
-```sh
-uv run --group gee earthengine authenticate --auth_mode=localhost
-uv run --env-file .env --group gee python -m etl.greenness          # ndvi_p90 for every district, 2019 to 2025
-uv run --env-file .env --group gee python -m discovery.gee_check    # Dynamic World check over Zomin, about nine minutes
-```
+[etl/run.py](etl/run.py) calculates the figures and [etl/workings.py](etl/workings.py) explains them. A test checks that both give the same tonnes.
 
-`GET /api/v1/passports/1708225?year=2025&run=latest` gives a passport and `/api/v1/passports/1708225/timeseries` all its years. `1708` is the region. `/api/v1/passports` holds every area and year, `/api/v1/point-sources` the plants and `/api/v1/layers/geojson` the outlines.
+## Refresh the data
 
-## Rules the database enforces
+| To renew | Run |
+|---|---|
+| Source files | `uv run --group satellite python -m etl.run --refresh` |
+| Satellite picture (5 GB of memory, up to half an hour) | `uv run --group satellite python -m etl.satellite_tiles` |
+| Land cover and forest layers | `uv run --group satellite python -m etl.ground_tiles` |
+| Peak greenness, with a Google Earth Engine account | `uv run --env-file .env --group gee python -m etl.greenness` |
 
-- A row belongs to an area or to a plant, never both, and a year is annual or monthly, never both.
-- A region is the sum of its districts. Region-level rows are control totals and never enter a passport.
-- A plant emits nothing outside its working life. Annual cropland has no net CO2 flux.
-- A missing value is null with a reason, never zero.
-- Observations, factors and published runs cannot be edited or deleted. Publishing a run freezes its passports.
+For the last one, put `GEE_PROJECT_ID=your-project-id` in `.env` and sign in once with `uv run --group gee earthengine authenticate --auth_mode=localhost`.
 
-A better emission factor is a new row in the CSV with a higher `version`; nothing in the code changes.
+## Put it online
+
+[vercel.json](vercel.json) runs the page and the API on Vercel, over any PostgreSQL with PostGIS. Give `DATABASE_URL` an account that can only read. To load a new run, set `OWNER_DATABASE_URL` for one build.
+
+## Licences
+
+Code: [Apache 2.0](LICENSE). The project's own data and texts: [CC BY 4.0](DATA-LICENSE). Each source keeps its own licence, listed in [data/snapshots/index.json](data/snapshots/index.json).
