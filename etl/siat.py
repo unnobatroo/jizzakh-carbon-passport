@@ -61,15 +61,15 @@ def parse(data: bytes, is_share: bool = False) -> Table:
 
     SIAT writes 0 for "not published". A year's district zeros are real only if the districts add up to the region.
     Quarters count from January, so the latest published quarter of a year stands for it, until the full year appears.
+    The period is chosen once for all rows: a district's real zero must not be filled from an earlier quarter.
     For percentages, which do not add up, a year counts as published when any district is above zero.
     """
-    rows = {}
-    for row in csv.DictReader(io.StringIO(data.decode("utf-8-sig"))):
-        years = {}
-        for k, v in sorted(row.items(), key=lambda c: (c[0][:4], len(c[0]) == 4, c[0])):
-            if re.match(r"(19|20)\d\d($|-)", k) and v:
-                years[int(k[:4])] = float(v) or years.get(int(k[:4]), 0.0)
-        rows[row["Code"]] = years
+    raw = {row["Code"]: row for row in csv.DictReader(io.StringIO(data.decode("utf-8-sig")))}
+    headers = sorted((k for k in next(iter(raw.values())) if re.match(r"(19|20)\d\d($|-)", k)), key=lambda k: (k[:4], len(k) == 4, k))
+    period = {}
+    for code in (COUNTRY, REGION):  # the region's own latest period wins over the country's
+        period |= {int(k[:4]): k for k in headers if float(raw.get(code, {}).get(k) or 0)}
+    rows = {code: {y: float(row[k]) for y, k in period.items() if row[k]} for code, row in raw.items()}
     region = rows.get(REGION, {})
     districts = {code: years for code, years in rows.items() if len(code) == 7 and code.startswith(REGION)}
     totals = {y: sum(d.get(y, 0) for d in districts.values()) for y in region}

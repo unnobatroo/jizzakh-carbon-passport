@@ -43,4 +43,4 @@ that rules it out, and drop it only if you find one. Name in `evidence` what you
 `failure` which shown figure would be wrong and in which direction, if any. A fault that needs unlikely
 data still counts, as `minor`, when you can name the data. Gaps the project already lists as known
 (`discovery/`, `docs/`, `exclusions`) are not findings. Leave out linter style, taste, and faults a
-change neither caused nor made worse. No findings is a valid result.
+change neither caused nor made worse; when whole files are reviewed without a change, old faults count. No findings is a valid result.

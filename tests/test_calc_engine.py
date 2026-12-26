@@ -161,3 +161,6 @@ def test_growth_and_clearing_that_cancel_keep_their_errors():
     assert low == high == pytest.approx(75 * hypot(100, 101))  # in percent of a net of 1
     assert net_range_pct(100, (10, 20), 0, (35, 80)) == (20, 10)  # more growth means a lower flux
     assert net_range_pct(0, (10, 20), 50, (35, 80)) == (35, 80)
+    assert net_range_pct(0, (10, 20), 0, (35, 80)) == (0, 0)
+    with pytest.raises(ValueError, match="cancel exactly"):
+        net_range_pct(100, (75, 75), 100, (75, 75))

@@ -67,7 +67,7 @@ else
   git diff --name-only --diff-filter=d "$base" "$head" -- . "${skip[@]}" | sort >"$work/changed-files.txt"
   job="First read all of changes.diff and every file in changed-files.txt"
 fi
-[ -s "$work/changed-files.txt" ] || { echo "Nothing to review in $target." >&2; exit 1; }
+[ -s "$work/changed-files.txt" ] || [ -s "$work/changes.diff" ] || { echo "Nothing to review in $target." >&2; exit 1; }
 
 git archive "$head" -- . ':!.claude' ':!.mcp.json' ':!web/public' | tar -x -C "$work/code"
 # the rules come from main, so a change can't loosen its own review

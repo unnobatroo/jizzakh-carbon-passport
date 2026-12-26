@@ -38,6 +38,8 @@ def net_range_pct(growth: float, growth_pct: tuple[float, float], released: floa
     Their errors add in tonnes. A percentage of the net alone would shrink to nothing in a year when the two cancel.
     """
     if not (net := abs(released - growth)):
+        if released:
+            raise ValueError("growth and clearing cancel exactly: a percentage of zero cannot hold their errors")
         return 0.0, 0.0
     low = hypot(growth * growth_pct[1], released * released_pct[0])
     high = hypot(growth * growth_pct[0], released * released_pct[1])

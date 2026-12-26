@@ -10,6 +10,7 @@ from etl import cement, greenness, siat, snapshots
 from etl import seed as seeds
 from etl.run import build, national
 from etl.seed import REGION, load_factors
+from tests.test_database import new_run, observe
 
 HUAXIN_DISTRICT, AMMC_DISTRICT = "1708225", "1708235"
 
@@ -34,6 +35,8 @@ def test_the_latest_quarter_stands_for_its_year():
     assert siat.parse(table("2026-Q4,2026-Q3", "1708,R,4,3")).region == {2026: 4}
     assert siat.parse(table("2026-Q3,2026-Q4", "1708,R,3,0.0")).region == {2026: 3}  # not published yet
     assert siat.parse(table("2026,2026-Q1", "1708,R,9,2")).region == {2026: 9}
+    # a district's real zero in the full year is not filled from a quarter
+    assert siat.parse(table("2026-Q3,2026", "1708,R,90,100", "1708201,A,10,0", "1708204,B,80,100")).districts == {"1708201": {2026: 0}, "1708204": {2026: 100}}
 
 
 def test_zomin_and_zarbdor_are_rebuilt_on_todays_boundaries():
@@ -252,6 +255,17 @@ def test_an_edited_plant_replaces_the_loaded_one_and_an_unknown_district_is_refu
                         [cement.AMMC]).fetchone()[0] == HUAXIN_DISTRICT
     monkeypatch.setattr(seeds, "_read", edited("1708999"))
     with pytest.raises(ValueError, match="1708999"):
+        seeds.seed(conn)
+
+
+def test_a_plant_in_a_published_run_stays_in_its_district(conn, monkeypatch):
+    real = seeds._read
+    run_id = new_run(conn)
+    observe(conn, run_id, 100, plant=cement.AMMC, sector="ippu", subsector="cement_process", gas="CO2")
+    conn.execute("UPDATE inventory_runs SET is_published = true WHERE id = %s", [run_id])
+    seeds.seed(conn)  # the same seeds change nothing
+    monkeypatch.setattr(seeds, "_read", lambda path: [r | {"district": HUAXIN_DISTRICT} if r["name"] == cement.AMMC else r for r in real(path)] if "point_sources" in path else real(path))
+    with pytest.raises(ValueError, match="totals are frozen"):
         seeds.seed(conn)
 
 
