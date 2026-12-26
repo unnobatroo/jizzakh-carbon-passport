@@ -1,5 +1,5 @@
 import { BookOpen, ChartColumn, ChevronDown, Download, FileSpreadsheet, Gauge, type LucideIcon, MapPin, Scale, TreePine, User, Zap } from "lucide-react";
-import { type Dispatch, type ReactNode, type SetStateAction, useState } from "react";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
 import { Advice } from "./Advice";
 import { type Area, type AreaYear, type GridFactor, type Passport, type Plant, REGION, type Slice } from "./api";
 import { Compare, ranked } from "./Compare";
@@ -28,8 +28,6 @@ export function Story({ areas, area, plants, grid, metric, year, pinned, onArea,
   const { passport, failed, isOld, retry } = usePassport(area.unit.code, year);
   const now = area.years.find((y) => y.year === year)!;
   const region = areas.find((a) => a.unit.code === REGION)!.years.find((y) => y.year === year)!;
-  const [pointed, setPointed] = useState("");
-  const lit = pointed || metric.key;
   const isRegion = area.unit.code === REGION;
   const [emitted, electricity, land, net] = [now.gross_scope1_tco2e.value ?? 0, now.gross_scope2_tco2e.value ?? 0, now.lulucf_net_flux_tco2e.value ?? 0, now.net_territorial_tco2e.value ?? 0];
   const parts = biggestFirst(now, "scope_1");
@@ -45,9 +43,9 @@ export function Story({ areas, area, plants, grid, metric, year, pinned, onArea,
           <h1>{mass(emitted)} <small>{t("CO₂-экв.", "CO₂e")}</small></h1>
           <p>{t("Прямые выбросы", "Direct emissions")}<br /><small>{t("диапазон", "range")} {range(now.gross_scope1_tco2e)}</small></p>
         </div>
-        <Mix parts={parts} lit={lit} />
+        <Mix parts={parts} />
         {failed && <p role="alert">{t("Расчёты не загрузились.", "The calculations did not load.")} <button type="button" onClick={retry}>{t("Повторить", "Try again")}</button></p>}
-        <PartList parts={parts} components={components} year={year} onToggle={(part, isOpen) => onLayer((was) => (isOpen ? part : was === part ? "total" : was))} onPoint={setPointed} />
+        <PartList parts={parts} components={components} year={year} onToggle={(part, isOpen) => onLayer((was) => (isOpen ? part : was === part ? "total" : was))} />
         <dl className="facts">
           <Fact icon={User} name={t("На жителя", "Per person")} value={mass1(now.tco2e_per_capita)} note={isRegion ? "" : `${t("в области", "region:")} ${mass1(region.tco2e_per_capita)}`} onShow={() => onLayer("person")} />
           <Fact icon={TreePine} name={t("Поглощение", "Uptake")} value={mass(land)} note={`${percent(removed / emitted)} ${t("выбросов", "of emissions")}`} onShow={() => onLayer("trees")} />
@@ -57,7 +55,7 @@ export function Story({ areas, area, plants, grid, metric, year, pinned, onArea,
       </section>
 
       {isRegion && <Findings region={area} {...{ plants, grid, pinned, onPin }} />}
-      <Change area={area} year={year} lit={lit} onYear={onYear} />
+      <Change area={area} year={year} onYear={onYear} />
       <Timeline {...{ area, plants, pinned, onPin }} />
 
       <section id="districts">
@@ -127,7 +125,7 @@ function place(areas: Area[], { unit }: Area, metric: Metric, year: number): str
   return rows[own]!.value > 0 ? t(`${own + 1}-е место из ${rows.length}`, `No. ${own + 1} of ${rows.length}`) : t("здесь нет", "none here");
 }
 
-function Change({ area, year, lit, onYear }: Pick<Props, "area" | "year" | "onYear"> & { lit: string }) {
+function Change({ area, year, onYear }: Pick<Props, "area" | "year" | "onYear">) {
   const [first, last] = [area.years[0]!, area.years.at(-1)!];
   const total = (y: typeof first) => y.gross_scope1_tco2e.value ?? 0;
   const share = total(last) / total(first) - 1;
@@ -137,7 +135,7 @@ function Change({ area, year, lit, onYear }: Pick<Props, "area" | "year" | "onYe
     <section id="years">
       <Heading icon={ChartColumn} title={t("Выбросы по годам", "Emissions by year")}>{share > 0 ? "+" : "−"}{percent(Math.abs(share))} {t(`с ${first.year} года`, `since ${first.year}`)}</Heading>
       <p>{t("Главные изменения", "Largest changes")}: {moved.map(({ part, by }) => `${PARTS[part]!.name.toLowerCase()} ${change(by)}`).join(", ")}.</p>
-      <YearColumns area={area} year={year} lit={lit} onYear={onYear} />
+      <YearColumns area={area} year={year} onYear={onYear} />
     </section>
   );
 }
