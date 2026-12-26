@@ -1,4 +1,4 @@
-import { BookOpen, ChartColumn, ChevronDown, Download, FileSpreadsheet, Gauge, type LucideIcon, MapPin, Scale, TreePine, User, SlidersHorizontal, Zap } from "lucide-react";
+import { BookOpen, ChartColumn, ChevronDown, Download, FileSpreadsheet, Gauge, type LucideIcon, MapPin, Scale, TreePine, User, SlidersHorizontal, Zap, FolderGit2 } from "lucide-react";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import { About } from "./About";
 import { Advice } from "./Advice";
@@ -14,6 +14,7 @@ import { EMITTED } from "./metrics";
 import { biggestFirst, type Metric, PARTS } from "./parts";
 import { Mix, PartList } from "./PartList";
 import { SourceList } from "./SourceList";
+import { REPO } from "./sources";
 import { Tortoise } from "./Tortoise";
 import { Timeline } from "./Timeline";
 import { usePassport } from "./usePassport";
@@ -98,10 +99,12 @@ export function Story({ areas, area, plants, grid, metric, year, pinned, isDraft
       <Method />
 
       {!window.SNAPSHOT && <section id="check">
+        <Tortoise pose="count" />
         <Heading icon={FileSpreadsheet} title={t("Проверьте расчёт", "Check the calculation")} />
         <p>{t("Меняйте числа прямо в браузере или скачайте Excel со всеми районами и годами.", "Change the numbers in your browser, or download every district and year in Excel.")}</p>
         <a className="button" href={`/notebook.html?lang=${LANG}&area=${area.unit.code}&year=${year}`}><SlidersHorizontal size={16} aria-hidden /> {t("Пересчитать в браузере", "Recalculate in the browser")}</a>
         <a className="button" href={`/api/v1/workbook.xlsx?lang=${LANG}`} download><Download size={16} aria-hidden /> {t("Скачать Excel, 0,5 МБ", "Download Excel, 0.5 MB")}</a>
+        <a className="button" href={REPO}><FolderGit2 size={16} aria-hidden /> {t("Открыть код на GitHub", "Open the code on GitHub")}</a>
       </section>}
 
       <section id="sources" tabIndex={-1}>
@@ -162,7 +165,7 @@ function Trust({ passport, now, plants }: { passport?: Passport; now: AreaYear; 
   const gaps = notEstimated(passport).map(({ subsector, reason }) => GAPS[subsector ?? ""] ?? [subsector ?? "", reason]);
   return (
     <section id="trust">
-      <Tortoise pose="search" />
+      <Tortoise pose="missing" />
       <Heading icon={Gauge} title={t("Точность", "Accuracy")}>{surveyed > 0 ? t(`${percent(surveyed)} по данным заводов`, `${percent(surveyed)} from plant data`) : t("только оценки", "estimates only")}</Heading>
       <p>{surveyed > 0 && t("Остальное оценено.", "The rest is estimated.")} {t("Чем шире полоса, тем меньше точность.", "The wider the bar, the less certain the figure.")}</p>
       <ul className="spread">

@@ -1,3 +1,5 @@
+export const REPO = "https://github.com/unnobatroo/jizzakh-carbon-passport";
+
 /** Every document and dataset behind the page, and which place in it each number comes from. */
 import { ChartColumn, Factory, FileText, type LucideIcon, Map as MapIcon, Satellite, Scale, TreePine, Zap } from "lucide-react";
 import type { Calculation, Component, Plant, Step } from "./api";

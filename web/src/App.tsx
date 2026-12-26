@@ -1,4 +1,4 @@
-import { BookOpen } from "lucide-react";
+import { BookOpen, FolderGit2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { type Area, type Districts, get, type GridFactor, type Overview, type Plant, REGION, type Run } from "./api";
 import { DistrictMap } from "./DistrictMap";
@@ -8,6 +8,7 @@ import { Layers } from "./Layers";
 import { type Ground, GROUNDS } from "./grounds";
 import { METRICS } from "./metrics";
 import { Story } from "./Story";
+import { REPO } from "./sources";
 import { Tortoise } from "./Tortoise";
 import { OTHER, langQuery, remember, t } from "./lang";
 
@@ -98,6 +99,7 @@ function Page({ run, areas, districts, plants, grid }: Inventory) {
           {area.years.map((y) => <option key={y.year}>{y.year}</option>)}
         </select>
         <a href="#sources"><BookOpen size={16} aria-hidden /> <span>{t("Источники", "Sources")}</span></a>
+        <a className="repo" href={REPO}><FolderGit2 size={16} aria-hidden /> <span>GitHub</span></a>
         {!window.SNAPSHOT && <a className="lang" href={`?area=${code}&year=${year}&lang=${OTHER}`} hrefLang={OTHER} lang={OTHER} aria-label={t("English version", "Русская версия")} onClick={() => remember(OTHER)}>{t("EN", "РУ")}</a>}
       </header>
       <main className="page">

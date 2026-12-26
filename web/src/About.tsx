@@ -4,6 +4,7 @@ import { Named } from "./Cite";
 import { mass, percent, range } from "./format";
 import { Heading } from "./Heading";
 import { t } from "./lang";
+import { Tortoise } from "./Tortoise";
 
 /** What the latest runs moved, newest first. */
 const CHANGES = [
@@ -28,6 +29,7 @@ export function About({ area, region, plants, year, missing }: Props) {
   ];
   return (
     <section id="about">
+      <Tortoise pose="search" />
       <Heading icon={Info} title={t("Что здесь можно узнать", "What this page answers")} />
       <ul className="questions">
         {questions.filter(([href]) => href !== "#check" || !window.SNAPSHOT).map(([href, Icon, question, answer]) => (

@@ -6,7 +6,7 @@
       "root": ".",
       "framework": "fastapi",
       "entrypoint": "api.main:app",
-      "buildCommand": "if [ -n \"$LOAD_DATABASE_URL\" ]; then DATABASE_URL=$LOAD_DATABASE_URL uv run --no-dev sh db/prepare.sh; fi",
+      "buildCommand": "if [ -n \"$OWNER_DATABASE_URL\" ]; then DATABASE_URL=$OWNER_DATABASE_URL uv run --no-dev sh db/prepare.sh; fi",
       "functions": {
         "api/main.py": { "maxDuration": 60, "excludeFiles": "{.claude/**,discovery/**,tests/**,web/public/**,web/node_modules/**,web/dist/**}" }
       }
