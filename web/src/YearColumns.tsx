@@ -1,6 +1,5 @@
 import type { Area } from "./api";
 import { number } from "./format";
-import { isQuiet } from "./PartList";
 import { partsOf, PARTS } from "./parts";
 import { t } from "./lang";
 
@@ -9,6 +8,7 @@ type Props = { area: Area; year: number; open: string; onYear: (year: number) =>
 /** Scope 1 by year. A column shows what the total is made of; the thin line on it, the likely range. Pressing one opens that year. */
 export function YearColumns({ area, year, open, onYear }: Props) {
   const top = Math.max(...area.years.map((y) => y.gross_scope1_tco2e.high ?? 0));
+  const isShown = area.years.some((y) => partsOf(y, "scope_1").some((p) => p.part === open)); // a year without the open part goes quiet too
   const isLarge = area.years.some((y) => (y.gross_scope1_tco2e.value ?? 0) >= 1e6);
   const height = (tonnes: number) => `${(100 * tonnes) / top}%`;
   return (
@@ -20,7 +20,7 @@ export function YearColumns({ area, year, open, onYear }: Props) {
           return (
             <button key={y.year} type="button" aria-pressed={y.year === year} aria-label={`${y.year}: ${label}`} onClick={() => onYear(y.year)}>
               <span className="stack">
-                {partsOf(y, "scope_1").map((p, _, all) => <i key={p.part} data-quiet={isQuiet(all, p.part, open)} style={{ height: height(p.tco2e), background: PARTS[p.part]!.colour }} />)}
+                {partsOf(y, "scope_1").map((p) => <i key={p.part} data-quiet={(isShown && p.part !== open) || undefined} style={{ height: height(p.tco2e), background: PARTS[p.part]!.colour }} />)}
                 {low !== null && high !== null && <u style={{ bottom: height(low), height: height(high - low) }} />}
                 <b style={{ bottom: height(high ?? value ?? 0) }}>{label}</b>
               </span>

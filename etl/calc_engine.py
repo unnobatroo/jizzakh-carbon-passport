@@ -32,6 +32,18 @@ def combine_pct(*ranges: tuple[float, float]) -> tuple[float, float]:
     return min(hypot(*(low for low, _ in ranges)), 100.0), hypot(*(high for _, high in ranges))
 
 
+def net_range_pct(growth: float, growth_pct: tuple[float, float], released: float, released_pct: tuple[float, float]) -> tuple[float, float]:
+    """The (low, high) range of released - growth, in percent of its size. Both are given as positive amounts.
+
+    Their errors add in tonnes. A percentage of the net alone would shrink to nothing in a year when the two cancel.
+    """
+    if not (net := abs(released - growth)):
+        return 0.0, 0.0
+    low = hypot(growth * growth_pct[1], released * released_pct[0])
+    high = hypot(growth * growth_pct[0], released * released_pct[1])
+    return low / net, high / net
+
+
 def _check_no_break(first: int, last: int, breaks: Collection[int]) -> None:
     """A break in year b means b and later years are not comparable with earlier ones."""
     if crossed := [b for b in breaks if first < b <= last]:

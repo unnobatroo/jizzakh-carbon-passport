@@ -5,6 +5,7 @@ import io
 import json
 import re
 import zipfile
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -63,6 +64,22 @@ def test_the_workbook_agrees_with_the_passports(run, lang):
     stored = conn.execute("SELECT sum(gross_scope1_tco2e + gross_scope2_tco2e + lulucf_net_flux_tco2e) FROM passport_values p "
                           "JOIN spatial_units u ON u.id = p.spatial_unit_id WHERE inventory_run_id = %s AND unit_type = 'region'", [run_id]).fetchone()[0]
     assert total == pytest.approx(stored)
+
+
+def test_a_run_on_replaced_factors_gets_no_calculation_that_does_not_give_its_figures(run):
+    """After a new version of a factor, the steps would show the new one beside the old run's tonnes."""
+    conn, run_id = run
+    found = {"id": run_id, "version_tag": "workings", "created_at": datetime.now(UTC), "gwp_ar_version": "AR5"}
+    before = load_factors(conn, 2025)
+    growth, tonnes = before["orchard_growth", None], conn.execute(
+        "SELECT sum(mass_t), sum(activity_value) FROM activity_observations WHERE inventory_run_id = %s AND year = 2025 AND subsector = 'orchards'", [run_id]).fetchone()
+    conn.execute("INSERT INTO emission_factors (sector, activity_type, value, unit, uncertainty_low_pct, uncertainty_high_pct, is_placeholder_default, source_ref, valid_from, version) "
+                 "VALUES ('lulucf', 'orchard_growth', %s, 'tC/ha/yr', 46, 46, true, 'test', 1990, 9)", [growth["value"] / 5])
+    old, new = (workings.working(f, "orchards", "CO2", 2025) for f in (before, load_factors(conn, 2025)))
+    assert workings.still_give(old, "orchards", tonnes[1], None, tonnes[0], 1)
+    assert not workings.still_give(new, "orchards", tonnes[1], None, tonnes[0], 1)
+    with pytest.raises(workbook.OutdatedRun):
+        workbook.build(conn, found)
 
 
 def test_both_languages_name_the_same_things():

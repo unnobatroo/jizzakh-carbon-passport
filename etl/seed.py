@@ -60,15 +60,22 @@ def seed(conn: psycopg.Connection) -> None:
             conn.execute(
                 "INSERT INTO admin_crosswalk SELECT id, %s, %s, %s FROM spatial_units WHERE unit_type = 'district' AND code = %s "
                 "ON CONFLICT DO NOTHING", [scheme, external_id, remark, row["soato"]])
+    # An edited row replaces the loaded one: a plant's district may be corrected, and published passports are frozen.
     # `kind` says what a site is. Sites without a figure carry the reason in every run: see SITES in etl/run.py.
     for row in _read("db/seeds/point_sources.csv"):
-        conn.execute(
+        loaded = conn.execute(
             "INSERT INTO point_sources (name, sector, subsector, reporting_district_id, assignment_basis, geom, legal_name, stir, ifut, "
             "legal_district_id, eia_category, commissioning_year, external_ids, source_ref) SELECT %(name)s, %(sector)s, %(kind)s, id, "
             "%(basis)s, ST_SetSRID(ST_MakePoint(%(lon)s, %(lat)s), 4326), %(legal_name)s, %(stir)s, %(ifut)s, "
             "(SELECT id FROM spatial_units WHERE unit_type = 'district' AND code = %(legal_district)s), %(eia_category)s, "
             "%(commissioning_year)s, coalesce(%(external_ids)s::jsonb, '{}'), %(source_ref)s FROM spatial_units "
-            "WHERE unit_type = 'district' AND code = %(district)s ON CONFLICT DO NOTHING", row)
+            "WHERE unit_type = 'district' AND code = %(district)s ON CONFLICT (name) DO UPDATE SET (sector, subsector, reporting_district_id, "
+            "assignment_basis, geom, legal_name, stir, ifut, legal_district_id, eia_category, commissioning_year, external_ids, source_ref) = "
+            "(EXCLUDED.sector, EXCLUDED.subsector, EXCLUDED.reporting_district_id, EXCLUDED.assignment_basis, EXCLUDED.geom, "
+            "EXCLUDED.legal_name, EXCLUDED.stir, EXCLUDED.ifut, EXCLUDED.legal_district_id, EXCLUDED.eia_category, "
+            "EXCLUDED.commissioning_year, EXCLUDED.external_ids, EXCLUDED.source_ref)", row).rowcount
+        if not loaded:
+            raise ValueError(f"{row['name']}: no district with code {row['district']}")
 
 
 def load_factors(conn: psycopg.Connection, year: int) -> dict[tuple[str, str | None], dict]:

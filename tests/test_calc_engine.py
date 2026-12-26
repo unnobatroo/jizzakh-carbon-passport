@@ -11,6 +11,7 @@ from etl.calc_engine import (
     annual_cropland_flux_tco2,
     combine_pct,
     forest_flux_tco2,
+    net_range_pct,
     orchard_flux_tco2,
     overlap_splice,
     point_source_series,
@@ -153,3 +154,10 @@ def test_orchard_growth_clearing_and_maturity():
 def test_orchards_need_every_year():
     with pytest.raises(ValueError, match="every year"):
         orchard_flux_tco2({2015: 1, 2017: 1}, 2.1, 63)
+
+
+def test_growth_and_clearing_that_cancel_keep_their_errors():
+    low, high = net_range_pct(100, (75, 75), 101, (75, 75))
+    assert low == high == pytest.approx(75 * hypot(100, 101))  # in percent of a net of 1
+    assert net_range_pct(100, (10, 20), 0, (35, 80)) == (20, 10)  # more growth means a lower flux
+    assert net_range_pct(0, (10, 20), 50, (35, 80)) == (35, 80)

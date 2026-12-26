@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { type Area, type Districts, get, type GridFactor, type Overview, type Plant, REGION, type Run } from "./api";
 import { DistrictMap } from "./DistrictMap";
 import { areaName } from "./format";
-import { Info } from "./Info";
+import { Draft } from "./Info";
 import { Layers } from "./Layers";
 import { METRICS } from "./metrics";
 import { Story } from "./Story";
@@ -84,7 +84,7 @@ function Page({ run, areas, districts, plants, grid }: Inventory) {
     <>
       <header className="top">
         <strong>{t("Углеродный паспорт", "Carbon passport")}</strong>
-        {!run.is_published && <Info about={t("Что значит «черновик»", "What “draft” means")} className="draft" trigger={t("Черновик", "Draft")}><p>{t("Цифры ещё не утверждены.", "The figures are not approved yet.")}</p></Info>}
+        {!run.is_published && <Draft />}
         <select aria-label={t("Территория", "Area")} value={code} onChange={(e) => onArea(e.target.value)}>
           {areas.map(({ unit }) => <option key={unit.code} value={unit.code}>{areaName(unit)}</option>)}
         </select>
@@ -99,7 +99,7 @@ function Page({ run, areas, districts, plants, grid }: Inventory) {
           <DistrictMap {...{ districts, areas, plants, metric, year }} selected={code} pinned={pinned} onSelect={(next) => onArea(next === code ? REGION : next)} />
           <Layers chosen={layer} onChoose={setLayer} />
         </div>
-        <Story {...{ areas, area, plants, grid, metric, year, pinned, onArea, onYear, onPin }} onLayer={setLayer} />
+        <Story {...{ areas, area, plants, grid, metric, year, pinned, onArea, onYear, onPin }} isDraft={!run.is_published} onLayer={setLayer} />
       </main>
     </>
   );

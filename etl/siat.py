@@ -60,11 +60,12 @@ def parse(data: bytes, is_share: bool = False) -> Table:
     """Columns are found by header, because some tables list years out of order.
 
     SIAT writes 0 for "not published". A year's district zeros are real only if the districts add up to the region.
+    Quarters count from January, so the latest quarter of a year stands for it.
     For percentages, which do not add up, a year counts as published when any district is above zero.
     """
     rows = {}
     for row in csv.DictReader(io.StringIO(data.decode("utf-8-sig"))):
-        years = {int(k[:4]): float(v) for k, v in row.items() if re.match(r"(19|20)\d\d($|-)", k) and v}
+        years = {int(k[:4]): float(v) for k, v in sorted(row.items()) if re.match(r"(19|20)\d\d($|-)", k) and v}
         rows[row["Code"]] = years
     region = rows.get(REGION, {})
     districts = {code: years for code, years in rows.items() if len(code) == 7 and code.startswith(REGION)}

@@ -25,7 +25,7 @@ function eventOf(note: Note, plants: Plant[]): Event {
       return { ...about, kind: "data", when, title: t(`${name}: выпуск неизвестен`, `${name}: output unknown`), text: t(`Для каждого года взято среднее за 2021–2023: ${whole(cement / 1000)} тыс. т цемента.`, `Every year uses the 2021–2023 average: ${whole(cement / 1000)} kt of cement.`), cites: kilns(t("Выпуск цемента", "Cement output")) };
     }
     case "estimated_output":
-      if (name === "Jizzax sement") return { ...about, kind: "data", when, title: t(`${name}: выпуск оценён`, `${name}: output estimated`), text: t("По числу ночей, когда спутник видел горячую печь. Точность ±40%.", "From the number of nights a satellite saw the kiln hot. Accurate to ±40%."), cites: kilns(t("Выпуск цемента", "Cement output")) };
+      if (name === "Jizzax sement") return { ...about, kind: "data", when, title: t(`${name}: выпуск оценён`, `${name}: output estimated`), text: t("По числу ночей, когда спутник видел горячую печь. Возможная ошибка от −40% до +70%.", "From the number of nights a satellite saw the kiln hot. It may be off by −40% to +70%."), cites: kilns(t("Выпуск цемента", "Cement output")) };
       return { ...about, kind: "data", when, title: t(`${name}: выпуск оценён`, `${name}: output estimated`), text: t("По производству цемента в стране.", "From the country’s cement output."), cites: [{ source: "siat", place: t("таблица 3902", "table 3902"), what: t("Производство цемента", "Cement output") }] };
     case "series_break":
       return note.subsectors.includes("cement_fuel")

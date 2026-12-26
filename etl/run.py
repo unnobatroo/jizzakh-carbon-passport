@@ -16,12 +16,14 @@ import psycopg
 
 from etl import boundaries, cement, greenness, land_cover, siat, snapshots
 from etl.calc_engine import (
+    C_TO_CO2,
     N2O_N_TO_N2O,
     Estimate,
     allocate,
     annual_cropland_flux_tco2,
     combine_pct,
     forest_flux_tco2,
+    net_range_pct,
     orchard_flux_tco2,
     surrogate_backcast,
 )
@@ -175,9 +177,11 @@ def build(conn: psycopg.Connection, tag: str) -> int:
     t = {name: siat.load(name) for name in siat.TABLES}
     snap = {name: ids[siat.file_name(name)] for name in siat.TABLES}
     # Only the grid factor changes between 2015 and 2025; any other factor with narrower validity needs a yearly lookup too.
-    factors, grid = load_factors(conn, YEARS[-1]), {y: load_factors(conn, y)["grid_electricity", "CO2"] for y in YEARS}
-    if any(f["valid_from"] > YEARS[0] for key, f in factors.items() if key != ("grid_electricity", "CO2")):
-        raise ValueError("a factor starts inside the run's years: look factors up by year")
+    by_year = {y: load_factors(conn, y) for y in YEARS}
+    factors, grid = by_year[YEARS[-1]], {y: of_year["grid_electricity", "CO2"] for y, of_year in by_year.items()}
+    fixed = [{key: f["id"] for key, f in of_year.items() if key != ("grid_electricity", "CO2")} for of_year in by_year.values()]
+    if any(ids_of_year != fixed[-1] for ids_of_year in fixed):
+        raise ValueError("a factor changes inside the run's years: look factors up by year")
 
     def f(activity: str, gas: str | None = None) -> float:
         return factors[activity, gas]["value"]
@@ -224,8 +228,11 @@ def build(conn: psycopg.Connection, tag: str) -> int:
     power |= {2015: surrogate_backcast(first, power[first], {y: t["population"].region[y] for y in (2015, first)}, 15)[2015]}
     mwh = {y: (power[y].value - kiln_gwh[y]) * 1000 for y in YEARS}
     for y, g in grid.items():
+        # 10% by judgement for a published year; the year carried back has the wider range of its method.
+        supplied = (10, 10) if power[y].method == "measured" else (power[y].low_pct, power[y].high_pct)
         out.shared(times(mwh, g["value"]), by_population, "population", years=[y], activity=(mwh, "MWh"),
-                   low_high=combine_pct((10, 10), (g["uncertainty_low_pct"], g["uncertainty_high_pct"])), gas="CO2", subsector="grid_electricity",
+                   series_method="uncalibrated_proxy" if power[y].method == "measured" else power[y].method,
+                   low_high=combine_pct(supplied, (g["uncertainty_low_pct"], g["uncertainty_high_pct"])), gas="CO2", subsector="grid_electricity",
                    scope="scope_2", gpc_sector="stationary_energy", emission_factor_id=g["id"], snapshot_id=snap["electricity"],
                    source_ref="SIAT 2684 less the cement plants; 2015 carried back by population")
 
@@ -254,6 +261,9 @@ def build(conn: psycopg.Connection, tag: str) -> int:
         "sheep": (times({y: t["sheep_goats"].region[y] for y in YEARS}, 1000), by_meat, "herd", "sheep_goats"),
         "horses": ({y: t["horses"].region[y] for y in YEARS}, by_meat, "herd", "horses"),
     }
+    # Indirect N2O is a ratio on top of the direct N2O, so its range counts only for its part of the sum.
+    ratio = f("soils_indirect_ratio", "N2O")
+    indirect = tuple(pct * ratio / (1 + ratio) for pct in u("soils_indirect_ratio", "N2O"))
     for animal, (heads, weights, share, table) in herds.items():
         farm = {"gpc_sector": "afolu", "snapshot_id": snap[table], "source_ref": f"SIAT {siat.TABLES[table][0]}, regional herd",
                 "breaks": (CATTLE_BREAK,) if "cattle" in animal else ()}
@@ -263,16 +273,16 @@ def build(conn: psycopg.Connection, tag: str) -> int:
                        subsector=name, emission_factor_id=fid(name, species), **farm)
         stored = f(f"manure_{animal}", "N2O") * f("manure_indirect_ratio", "N2O")
         excreted = f(f"nitrogen_excretion_{animal}")
-        spread = excreted * f("manure_on_soils", "N2O") * (1 + f("soils_indirect_ratio", "N2O"))
-        out.shared(times(heads, stored + spread), weights, share, combine_pct(u(f"nitrogen_excretion_{animal}"), u("soils_indirect_ratio", "N2O")),
+        spread = excreted * f("manure_on_soils", "N2O") * (1 + ratio)
+        out.shared(times(heads, stored + spread), weights, share, combine_pct((5, 5), u(f"nitrogen_excretion_{animal}"), u("manure_on_soils", "N2O"), indirect),
                    gas="N2O", activity=(heads, "head"), subsector=f"manure_on_soils_{animal}", emission_factor_id=fid("manure_on_soils", "N2O"), **farm)
 
     # ---------------------------------------------------------------- fertiliser
     irrigated, irrigated_nat = siat.held(t["irrigated_sown"].region), t["irrigated_sown"].country
     nitrogen = times(scaled(nat["fertiliser_n_kt"], irrigated_nat, {y: irrigated(y) for y in YEARS}), 1000)
     direct = f("managed_soils_direct", "N2O") * N2O_N_TO_N2O
-    out.shared(times(nitrogen, direct * (1 + f("soils_indirect_ratio", "N2O"))), by_crops, "crops",
-               combine_pct((30, 30), u("soils_indirect_ratio", "N2O")), gas="N2O", activity=(nitrogen, "t N"), gpc_sector="afolu", subsector="fertiliser",
+    out.shared(times(nitrogen, direct * (1 + ratio)), by_crops, "crops",
+               combine_pct((30, 30), u("managed_soils_direct", "N2O"), indirect), gas="N2O", activity=(nitrogen, "t N"), gpc_sector="afolu", subsector="fertiliser",
                emission_factor_id=fid("managed_soils_direct", "N2O"), snapshot_id=ids[NATIONAL_FILE],
                source_ref="National inventory Table 5.24 x Jizzakh's share of irrigated sown area (SIAT 2760, 2025 held at 2024)")
 
@@ -282,9 +292,12 @@ def build(conn: psycopg.Connection, tag: str) -> int:
     area = siat.held(t["orchards"].region)
     start = min(t["orchards"].region)
     flux = orchard_flux_tco2({y: area(y) for y in range(start, YEARS[-1] + 1)}, f("orchard_growth"), f("orchard_mature_stock"))
-    out.shared(flux, by_fruit, "orchards", u("orchard_growth"), gas="CO2", activity=({y: area(y) for y in YEARS}, "ha"), subsector="orchards",
-               emission_factor_id=fid("orchard_growth"), snapshot_id=snap["orchards"],
-               source_ref="SIAT 2043, fruit area from 2010, 2025 held at 2024. Each planting is followed by age, so the flux is not area x one rate", **land)
+    for y in YEARS:
+        # Only orchards standing in the first year have been cleared so far, at full stock. etl/workings.py raises when that ends.
+        cleared = max(area(y - 1) - area(y), 0.0) * f("orchard_mature_stock") * C_TO_CO2
+        out.shared(flux, by_fruit, "orchards", net_range_pct(cleared - flux[y], u("orchard_growth"), cleared, u("orchard_mature_stock")), years=[y],
+                   gas="CO2", activity=({y: area(y)}, "ha"), subsector="orchards", emission_factor_id=fid("orchard_growth"), snapshot_id=snap["orchards"],
+                   source_ref="SIAT 2043, fruit area from 2010, 2025 held at 2024. Each planting is followed by age, so the flux is not area x one rate", **land)
     woods = land_cover.forest()
     growth, stock = f("forest_growth_juniper"), f("forest_stock_juniper")
     for code in codes:
@@ -292,9 +305,11 @@ def build(conn: psycopg.Connection, tag: str) -> int:
             out.add(district=code, year=year, subsector="annual_cropland", gas="CO2", mass_t=annual_cropland_flux_tco2(0), data_tier=1,
                     uncertainty_low_pct=0, uncertainty_high_pct=0, source_ref="Annual crops release what they take up: zero on any area, so no activity figure is stored", **land)
             lost = woods[code][f"loss_{year}"]
-            low, high = combine_pct((30, 30), u("forest_growth_juniper"))
+            released = lost * stock * C_TO_CO2
+            flux = forest_flux_tco2(woods[code]["mask"], growth, lost, stock, "hansen")
+            low, high = net_range_pct(released - flux, combine_pct((30, 30), u("forest_growth_juniper")), released, combine_pct((30, 30), u("forest_stock_juniper")))
             out.add(district=code, year=year, subsector="forest", gas="CO2", data_tier=1, uncertainty_low_pct=low, uncertainty_high_pct=high,
-                    mass_t=forest_flux_tco2(woods[code]["mask"], growth, lost, stock, "hansen"), activity_value=woods[code]["mask"],
+                    mass_t=flux, activity_value=woods[code]["mask"],
                     activity_unit="ha", emission_factor_id=fid("forest_growth_juniper"), snapshot_id=ids[land_cover.FOREST_FILE],
                     source_ref="Fixed forest mask (Hansen and WorldCover agreeing); loss from Hansen; juniper rates", **land)
             for scope, sector, subsector, species, reason in NOT_INCLUDED:

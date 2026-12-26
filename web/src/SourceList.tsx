@@ -9,7 +9,7 @@ import { t } from "./lang";
 const day = (iso: string) => new Date(iso).toLocaleDateString(LOCALE, { day: "numeric", month: "long", year: "numeric" }).replace(" г.", "").replaceAll(" ", "\u00a0");
 
 /** The list that every small book on the page points to. */
-export function Sources({ passport }: { passport: Passport }) {
+export function SourceList({ passport }: { passport: Passport }) {
   return (
     <>
       <ul className="sources">

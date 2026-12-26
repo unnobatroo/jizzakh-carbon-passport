@@ -8,6 +8,7 @@ import json
 import os
 import re
 import sys
+from math import isclose
 from pathlib import Path
 from typing import Literal
 
@@ -143,6 +144,10 @@ class Sheet:
         self.sheet.autofilter(0, 0, self.row - 1, self.last_column)
 
 
+class OutdatedRun(ValueError):
+    """The run rests on factors or source files that have been replaced since, so its calculation cannot be written out again."""
+
+
 def build(conn: psycopg.Connection, run: dict, lang: Lang = "ru") -> bytes:
     def t(ru: str, en: str) -> str: return ru if lang == "ru" else en
     names = NAMES[lang]
@@ -253,6 +258,8 @@ def build(conn: psycopg.Connection, run: dict, lang: Lang = "ru") -> bytes:
             amount, rate, unit = float(r["tonnes"]), 1.0, "t CO2"
         else:
             amount = worked(t("количество", "amount"), w.quantity, subsector, gas, year, where) if w.quantity else float(r["activity_value"] if r["plant"] else regional[year, subsector, gas])
+            if not w.rate and r["emission_factor_id"] not in rate_at:
+                raise OutdatedRun(run["version_tag"])
             rate = worked(t("тонн на единицу", "tonnes per unit"), w.rate, subsector, gas, year, where) if w.rate else rate_at[r["emission_factor_id"]]
             if w.is_co2e:
                 gwp = 1.0
@@ -261,6 +268,8 @@ def build(conn: psycopg.Connection, run: dict, lang: Lang = "ru") -> bytes:
         row = calc.row + 1
         value = {k: v[1] if isinstance(v, tuple) else v for k, v in (("amount", amount), ("share", share), ("rate", rate), ("gwp", gwp))}
         here = value["amount"] * value["share"]
+        if not isclose(here * value["rate"] * value["gwp"], r["tonnes"] * r["gwp"], rel_tol=1e-6, abs_tol=1e-3):
+            raise OutdatedRun(run["version_tag"])
         calc.add(year, area[r["code"]], names["components"][subsector] + (f", {r['plant'].replace(BUILDER, '')}" if r["plant"] else ""), gases[gas], scopes[r["scope"]], amount, share,
                  (f"F{row}*G{row}", here), names["units"][unit], rate, gwp, (f"H{row}*J{row}*K{row}", here * value["rate"] * value["gwp"]))
 

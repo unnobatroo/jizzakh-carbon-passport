@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from api.main import app, connection
 from etl import cement, greenness, siat, snapshots
+from etl import seed as seeds
 from etl.run import build, national
 from etl.seed import REGION, load_factors
 
@@ -27,6 +28,10 @@ def test_siat_zero_means_missing_unless_the_districts_add_up():
 def test_siat_years_follow_the_header_not_the_position():
     t = siat.parse(table("2020,2010,2015", "1708,R,3,1,2"))
     assert t.region == {2020: 3, 2010: 1, 2015: 2}
+
+
+def test_the_latest_quarter_stands_for_its_year():
+    assert siat.parse(table("2026-Q4,2026-Q3", "1708,R,4,3")).region == {2026: 4}
 
 
 def test_zomin_and_zarbdor_are_rebuilt_on_todays_boundaries():
@@ -205,6 +210,47 @@ def test_greenness_is_stored_from_2019_and_changes_no_total(run, monkeypatch):
             # Summing in another order moves the last digits of a float
             same = pytest.approx(b[column], abs=1e-6) if isinstance(b[column], float) else b[column]
             assert a[column] == same, column
+
+
+def test_ranges_do_not_shrink_when_growth_and_clearing_cancel(run):
+    """In 2017 cleared orchards released almost exactly what the young ones took up."""
+    conn, run_id = run
+    ranges = {y: (v, low, high) for y, v, low, high in conn.execute(
+        "SELECT year, lulucf_net_flux_tco2e, lulucf_low_tco2e, lulucf_high_tco2e FROM passport_values p JOIN spatial_units u "
+        "ON u.id = p.spatial_unit_id WHERE inventory_run_id = %s AND unit_type = 'region'", [run_id])}
+    flux, low, high = ranges[2017]
+    assert low < flux - 25_000 and high > flux + 25_000
+
+
+def test_soil_n2o_range_holds_the_direct_factor(run):
+    conn, run_id = run
+    [(low, high)] = conn.execute("SELECT DISTINCT uncertainty_low_pct, uncertainty_high_pct FROM activity_observations "
+                                 "WHERE inventory_run_id = %s AND subsector = 'fertiliser'", [run_id]).fetchall()
+    # nitrogen 30%, direct factor -70% to +200%, and the indirect ratio's -90% to +300% on a quarter of the sum
+    assert (low, high) == (pytest.approx(79.4, abs=0.1), pytest.approx(215.7, abs=0.1))
+
+
+def test_electricity_carried_back_says_so_and_has_the_wider_range(run):
+    conn, run_id = run
+    rows = {y: (m, h) for y, m, h in conn.execute("SELECT DISTINCT year, series_method, uncertainty_high_pct FROM activity_observations "
+                                                  "WHERE inventory_run_id = %s AND subsector = 'grid_electricity'", [run_id])}
+    assert rows[2015][0] == "spliced_surrogate" and rows[2016][0] == "uncalibrated_proxy"
+    assert rows[2015][1] > rows[2016][1]
+
+
+def test_an_edited_plant_replaces_the_loaded_one_and_an_unknown_district_is_refused(conn, monkeypatch):
+    real = seeds._read
+
+    def edited(district):
+        return lambda path: [r | {"district": district} if r["name"] == cement.AMMC else r for r in real(path)] if "point_sources" in path else real(path)
+
+    monkeypatch.setattr(seeds, "_read", edited(HUAXIN_DISTRICT))
+    seeds.seed(conn)
+    assert conn.execute("SELECT code FROM spatial_units u JOIN point_sources p ON p.reporting_district_id = u.id WHERE p.name = %s",
+                        [cement.AMMC]).fetchone()[0] == HUAXIN_DISTRICT
+    monkeypatch.setattr(seeds, "_read", edited("1708999"))
+    with pytest.raises(ValueError, match="1708999"):
+        seeds.seed(conn)
 
 
 @pytest.fixture(scope="module")
