@@ -25,7 +25,7 @@ export function App() {
   };
   useEffect(load, []);
   if (failed)
-    return <main className="message" role="alert"><Tortoise pose="lost" /><h1>Данные не загрузились</h1><p>Сервер не ответил. Попробуйте ещё раз через минуту.</p><button type="button" onClick={load}>Попробовать ещё раз</button></main>;
+    return <main className="message" role="alert"><Tortoise pose="lost" /><h1>Данные не загрузились</h1><p>Сервер не отвечает. Попробуйте через минуту.</p><button type="button" onClick={load}>Повторить</button></main>;
   if (!inventory) return <Loading />;
   return <Page {...inventory} />;
 }
@@ -60,12 +60,22 @@ function viewFromAddress(areas: Area[]): View {
 function Page({ run, areas, districts, plants }: Inventory) {
   const [{ code, year }, setView] = useState(() => viewFromAddress(areas));
   const [layer, setLayer] = useState("total");
+  const [pinned, setPinned] = useState("");
   useEffect(() => {
     if (!window.SNAPSHOT) history.replaceState(null, "", `?area=${code}&year=${year}${location.hash}`);
   }, [code, year]);
 
   const area = areas.find((a) => a.unit.code === code)!;
-  const onArea = (next: string) => setView((v) => ({ ...v, code: next }));
+  const onArea = (next: string) => {
+    setPinned("");
+    setView((v) => ({ ...v, code: next }));
+  };
+  /** Shows a plant on the map in the year of its event. Pressing again goes back. */
+  const onPin = (plant: string, next: number) => {
+    setPinned(pinned === plant && year === next ? "" : plant);
+    onYear(next);
+    document.querySelector(".map")!.scrollIntoView({ block: "nearest" });
+  };
   const onYear = (next: number) => setView((v) => ({ ...v, year: next }));
   const metric = METRICS.find((m) => m.key === layer)!;
 
@@ -73,21 +83,21 @@ function Page({ run, areas, districts, plants }: Inventory) {
     <>
       <header className="top">
         <strong>Углеродный паспорт</strong>
-        {!run.is_published && <Info about="Что значит «черновик»" className="draft" trigger="Черновик"><p>Эти цифры ещё никто не утвердил. Не используйте их в официальных документах.</p></Info>}
+        {!run.is_published && <Info about="Что значит «черновик»" className="draft" trigger="Черновик"><p>Цифры ещё не утверждены.</p></Info>}
         <select aria-label="Территория" value={code} onChange={(e) => onArea(e.target.value)}>
           {areas.map(({ unit }) => <option key={unit.code} value={unit.code}>{areaName(unit)}</option>)}
         </select>
         <select aria-label="Год" value={year} onChange={(e) => onYear(Number(e.target.value))}>
           {area.years.map((y) => <option key={y.year}>{y.year}</option>)}
         </select>
-        <a href="#sources"><BookOpen size={18} aria-hidden /> Источники</a>
+        <a href="#sources"><BookOpen size={16} aria-hidden /> Источники</a>
       </header>
       <main className="page">
         <div className="map">
-          <DistrictMap {...{ districts, areas, plants, metric, year }} selected={code} onSelect={(next) => onArea(next === code ? REGION : next)} />
+          <DistrictMap {...{ districts, areas, plants, metric, year }} selected={code} pinned={pinned} onSelect={(next) => onArea(next === code ? REGION : next)} />
           <Layers chosen={layer} onChoose={setLayer} />
         </div>
-        <Story {...{ areas, area, plants, metric, year, onArea, onYear }} onLayer={setLayer} />
+        <Story {...{ areas, area, plants, metric, year, pinned, onArea, onYear, onPin }} onLayer={setLayer} />
       </main>
     </>
   );

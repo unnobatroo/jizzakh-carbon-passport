@@ -19,22 +19,37 @@ maplibregl.setWorkerUrl(workerUrl);
 const BOX: [[number, number], [number, number]] = [[65.9, 38.85], [69.6, 41.65]];
 const TILES = new URL(`${import.meta.env.BASE_URL}tiles/{z}/{x}/{y}.webp`, document.baseURI).href.replace(/%7B/g, "{").replace(/%7D/g, "}");
 const STYLE: StyleSpecification = { version: 8, sources: {}, layers: [{ id: "ground", type: "background", paint: { "background-color": "#4a423a" } }] };
-/** Where a label would cover its neighbour or a plant, it moves a little, in degrees. */
-const NUDGE: Record<string, [number, number]> = {
-  "1708201": [-0.04, 0], "1708212": [0, -0.09], "1708215": [0.06, 0], "1708220": [0.05, 0], "1708225": [0.1, 0.05], "1708228": [0.2, 0.01], "1708401": [-0.03, 0.02],
-};
+/** Where a name would cover its neighbour or a plant, it moves a little, in pixels, so close up it is back at its place. */
+const NUDGE: Record<string, [number, number]> = { "1708212": [6, 34], "1708225": [10, 20], "1708228": [40, -6] };
 
 /** Close up, the town itself has a label. */
 const JIZZAKH_CITY = "1708401";
+
+/** Hides the pins and names that a panel, the edge of the map or each other would cut. */
+function tidy(map: HTMLElement) {
+  const edge = map.getBoundingClientRect();
+  const taken = [...map.querySelectorAll(".shown, .layers, .maplibregl-ctrl")].map((e) => e.getBoundingClientRect());
+  const pins: DOMRect[] = [];
+  for (const label of [...map.querySelectorAll<HTMLElement>(".plant:not(.pinned)"), ...map.querySelectorAll<HTMLElement>(".district")]) {
+    const { x, y, width, height } = label.getBoundingClientRect();
+    const box = new DOMRect(x + 6, y + 3, width - 12, height - 6); // the letters without most of the padding
+    const isPlant = label.matches(".plant"); // two plants may overlap a little
+    const isFree = box.left >= edge.left && box.right <= edge.right && box.top >= edge.top && box.bottom <= edge.bottom
+      && ![...taken, ...(isPlant ? [] : pins)].some((t) => box.left < t.right && box.right > t.left && box.top < t.bottom && box.bottom > t.top);
+    if ("hovered" in label.dataset) continue; // the caption grows while a name is under the pointer
+    label.style.visibility = isFree ? "" : "hidden";
+    if (isFree) (isPlant ? pins : taken).push(box);
+  }
+}
 
 /** How strongly a district is coloured. The power keeps small districts apart beside one very large one. */
 const tint = (share: number) => 0.8 * share ** 0.7;
 /** The caption sits above the region. */
 const aroundRegion = () => (innerWidth <= 960 ? { top: 84, right: 12, bottom: 44, left: 12 } : { top: 128, right: 24, bottom: 32, left: 24 });
 
-type Props = { districts: Districts; areas: Area[]; plants: Plant[]; metric: Metric; year: number; selected: string; onSelect: (code: string) => void };
+type Props = { districts: Districts; areas: Area[]; plants: Plant[]; metric: Metric; year: number; selected: string; pinned: string; onSelect: (code: string) => void };
 
-export function DistrictMap({ districts, areas, plants, metric, year, selected, onSelect }: Props) {
+export function DistrictMap({ districts, areas, plants, metric, year, selected, pinned, onSelect }: Props) {
   const map = useRef<MapRef>(null);
   const [hovered, setHovered] = useState("");
   const boundsOf = useMemo(() => {
@@ -48,7 +63,17 @@ export function DistrictMap({ districts, areas, plants, metric, year, selected, 
 
   // MapLibre jumps instead of flying when the reader prefers reduced motion.
   const show = useCallback((duration: number) => map.current?.fitBounds(boundsOf(selected), { padding: selected === REGION ? aroundRegion() : innerWidth <= 960 ? 44 : 72, maxZoom: 10.5, duration }), [selected, boundsOf]);
-  useEffect(() => void show(900), [show]);
+  useEffect(() => {
+    const plant = plants.find((p) => p.name === pinned);
+    if (plant) map.current?.flyTo({ center: [plant.lon, plant.lat], zoom: 10, offset: [0, innerWidth <= 960 ? 60 : 0], duration: 900 }); // clear of the caption
+    else show(900);
+  }, [show, pinned, plants]);
+
+  const tidyUp = () => {
+    const container = map.current?.getContainer().closest<HTMLElement>(".map");
+    if (container) tidy(container);
+  };
+  useEffect(tidyUp); // a wider caption or pin can cover other names
 
   // One scale for all years, so a district that darkens means a figure that grows.
   const largest = useMemo(() => Math.max(...areas.filter((a) => a.unit.code !== REGION).flatMap((a) => a.years.map(metric.value))), [areas, metric]);
@@ -64,8 +89,8 @@ export function DistrictMap({ districts, areas, plants, metric, year, selected, 
       ref={map} mapLib={maplibregl} mapStyle={STYLE} initialViewState={{ bounds: boundsOf(selected), fitBoundsOptions: { padding: aroundRegion() } }} maxBounds={BOX} minZoom={5.5} maxZoom={12}
       dragRotate={false} touchPitch={false} cooperativeGestures attributionControl={false} interactiveLayerIds={["districts"]} cursor={hovered ? "pointer" : "grab"}
       locale={{ "ScaleControl.Kilometers": "км", "ScaleControl.Meters": "м", "NavigationControl.ZoomIn": "Приблизить", "NavigationControl.ZoomOut": "Отдалить", "Map.Title": "Карта районов", "CooperativeGesturesHandler.WindowsHelpText": "Чтобы приблизить карту, прокручивайте с клавишей Ctrl", "CooperativeGesturesHandler.MacHelpText": "Чтобы приблизить карту, прокручивайте с клавишей ⌘", "CooperativeGesturesHandler.MobileHelpText": "Двигайте карту двумя пальцами" }}
-      onMouseMove={(e) => isOnMap(e) && setHovered(code(e))} onMouseOut={() => setHovered("")} onClick={(e) => isOnMap(e) && code(e) && onSelect(code(e))}
-      onResize={() => show(0)}
+      onMouseMove={(e) => isOnMap(e) && setHovered(code(e))} onMouseOut={(e) => !(e.originalEvent.relatedTarget as Element | null)?.closest(".district") && setHovered("")} onClick={(e) => isOnMap(e) && code(e) && onSelect(code(e))}
+      onResize={() => show(0)} onRender={tidyUp}
       onLoad={(e) => e.target.keyboard.disable()} // arrow keys belong to the page
     >
       <Source id="satellite" type="raster" tiles={[TILES]} tileSize={1024} /* half the pixels in the file, for high-density screens */ minzoom={5} maxzoom={10} bounds={[...BOX[0], ...BOX[1]]}>
@@ -78,42 +103,39 @@ export function DistrictMap({ districts, areas, plants, metric, year, selected, 
         <Layer id="borders" type="line" paint={{ "line-color": "#ffffff", "line-opacity": 0.75, "line-width": 1 }} />
         <Layer id="chosen" type="line" filter={["in", ["get", "code"], ["literal", [selected, hovered]]]} paint={{ "line-color": "#ffffff", "line-width": 3 }} />
       </Source>
-      <Reference isClose={!isRegion} />
+      <Reference isClose={!isRegion || pinned !== ""} />
       {districts.features.map(({ properties: { code, lon, lat } }) => {
         const area = areas.find((a) => a.unit.code === code)!;
-        const [east, north] = NUDGE[code] ?? [0, 0];
-        if (code === selected || (!isRegion && code === JIZZAKH_CITY)) return null; // the caption names it, and towns need the room
-        const value = metric.label(valueOf(area));
-        const Main = PARTS[biggestFirst(area.years.find((y) => y.year === year)!, "scope_1")[0]!.part]!.icon;
+                if (code === selected || (!isRegion && code === JIZZAKH_CITY)) return null; // the caption names it, and towns need the room
         return (
-          <Marker key={code} longitude={lon + east} latitude={lat + north} style={{ zIndex: code === hovered ? 2 : undefined }}>
-            <button type="button" className="district" aria-label={`${shortName(area.unit)}, ${value}`} data-hovered={code === hovered || undefined} onPointerEnter={() => setHovered(code)} onPointerLeave={() => setHovered("")} onFocus={() => setHovered(code)} onBlur={() => setHovered("")} onClick={() => onSelect(code)}>
+          <Marker key={code} longitude={lon} latitude={lat} offset={isRegion ? NUDGE[code] : undefined} style={{ zIndex: code === hovered ? 2 : undefined }}>
+            <button type="button" className="district" aria-label={`${shortName(area.unit)}, ${metric.label(valueOf(area))}`} data-hovered={code === hovered || undefined} onPointerEnter={() => setHovered(code)} onPointerLeave={() => setHovered("")} onFocus={() => setHovered(code)} onBlur={() => setHovered("")} onClick={() => onSelect(code)}>
               {shortName(area.unit)}
-              {isRegion && valueOf(area) > 0 && <b>{metric.key === "total" && <Main size={14} aria-hidden />}{value}</b>}
             </button>
           </Marker>
         );
       })}
-      {plants.map((plant, i) => {
+      {plants.map((plant) => {
         const now = plant.years.find((y) => y.year === year)!;
         return (
-          <Marker key={plant.name} longitude={plant.lon} latitude={plant.lat} offset={isRegion ? [i ? -9 : 9, i ? -7 : 7] : [0, 0]} /* 9 km apart, so far out they would overlap */ style={{ zIndex: 1 }}>
-            <Info about={plantName(plant.name)} className="plant" trigger={<><Factory size={14} aria-hidden />{!isRegion && <span>{plantName(plant.name)}</span>}</>}>
+          <Marker key={plant.name} longitude={plant.lon} latitude={plant.lat} anchor="bottom" style={{ zIndex: plant.name === pinned ? 3 : 1 }}>
+            <Info about={plantName(plant.name)} className={`plant${now.scope1_tco2e > 0 ? "" : " idle"}${plant.name === pinned ? " pinned" : ""}`} trigger={<><Factory size={14} aria-hidden />{(!isRegion || pinned === plant.name) && <span>{plantName(plant.name)}</span>}</>}>
               <strong>{plantName(plant.name)}</strong>
-              {now.cement_t ? <p>{mass(now.cement_t)} цемента и {mass(now.scope1_tco2e)} CO₂ за {year} год.</p> : <p>В {year} году завода ещё не было.</p>}
+              <p>{!now.cement_t ? "Ещё не построен" : now.scope1_tco2e > 0 ? "Печь работает" : "Печь не работает, только помол"}</p>
+              {now.cement_t ? <dl className="rows"><div><dt>Цемент</dt><dd>{mass(now.cement_t)}</dd></div><div><dt>Прямые выбросы</dt><dd>{mass(now.scope1_tco2e)}</dd></div></dl> : null}
             </Info>
           </Marker>
         );
       })}
-      <div className="shown" data-open={hovered || !isRegion || undefined} aria-live="polite">
+      <div className="shown" aria-live="polite">
         <span><metric.icon size={16} aria-hidden /> {metric.title}, {year}</span>
         <b>{shortName(shown.unit)} <em>{metric.label(metric.value(shown.years.find((y) => y.year === year)!))}</em></b>
         {isRegion && !hovered && <small>0 <i style={{ background: `linear-gradient(to right, ${[0, 0.1, 0.4, 1].map((v) => `color-mix(in srgb, ${metric.colour} ${100 * tint(v)}%, #b5a99a) ${100 * v}%`)})` }} /> {metric.label(largest)}</small>}
         {hovered && <Parts of={shown} year={year} />}
       </div>
-      <NavigationControl showCompass={false} position="bottom-right" />
       <ScaleControl position="bottom-left" />
-      <AttributionControl compact={false} position="bottom-left" />
+      <AttributionControl compact={false} position="bottom-right" />
+      <NavigationControl showCompass={false} position="bottom-right" />
     </Map>
   );
 }

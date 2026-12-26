@@ -1,73 +1,86 @@
 import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Calculation, Step } from "./api";
-import { Cite } from "./Cite";
+import { Named } from "./Cite";
 import { exact, exactPercent, mass, whole } from "./format";
 import { amountOf, type Group, heatOf, inSoldUnits, type Item, perOne, unitOf, withoutHeat } from "./groups";
 import { type Cite as Origin, factorCites, inputCites, shareCites, stepCites, warmingCite } from "./sources";
 import { gasName, sharedBy, stepName, unitName } from "./words";
 
+type Props = { group: Group; year: number };
+
 /** One row of a part: an equation that reads left to right, and opens to where its two numbers come from. */
-export function Formula({ group, exclusive, year }: { group: Group; exclusive: string; year: number }) {
-  const { name, items, amount, unit, tco2e } = group;
-  const [figure, counted] = amountOf(amount, unit);
+export function Formula({ group, exclusive, year }: Props & { exclusive: string }) {
   return (
     <details className="formula" name={exclusive}>
       <summary>
-        <span className="name">{name}</span>
-        <span className="count">{figure} <small>{counted}</small></span>
-        <span className="each"><i>×</i> {perOne(tco2e / amount, unit)}<small>{unitOf(unit).per}</small></span>
-        <span className="sum"><i>=</i> <b>{mass(Math.abs(tco2e))}</b></span>
+        <span className="name">{group.name}</span>
+        <Factors {...group} />
+        <span className="sum"><i>=</i> <b>{mass(Math.abs(group.tco2e))}</b></span>
         <ChevronDown size={16} aria-hidden className="chevron" />
       </summary>
-      <div className="origins">
-        {items[0]!.component.subsector === "forest" ? <Origins title="Как получилось"><Steps {...items[0]!} steps={[...items[0]!.calculation.quantity, ...items[0]!.calculation.rate]} year={year} /></Origins> : <><Count group={group} year={year} /><Each group={group} year={year} /></>}
-      </div>
+      <Origins group={group} year={year} />
     </details>
   );
 }
 
-const Origins = ({ title, children }: { title: string; children: ReactNode }) => <section><h3>{title}</h3><dl className="ledger">{children}</dl></section>;
+/** The only row of a part. The part has already given its name and its result. */
+export const OnlyFormula = ({ group, year }: Props) => (
+  <div className="formula">
+    <p className="equation"><Factors {...group} /></p>
+    <Origins group={group} year={year} />
+  </div>
+);
 
-/** Where the count comes from: a regional figure, and this district's share of it. */
-function Count({ group: { items, amount, unit }, year }: { group: Group; year: number }) {
+function Factors({ amount, unit, tco2e }: Group) {
+  const [figure, counted] = amountOf(amount, unit);
+  return (
+    <>
+      <span className="count">{figure} <small>{counted}</small></span>
+      <span className="each"><i>×</i> {perOne(tco2e / amount, unit)}<small>{unitOf(unit).per}</small></span>
+    </>
+  );
+}
+
+function Origins({ group, year }: Props) {
+  const [first] = group.items;
+  if (first!.component.subsector === "forest") return <div className="origins"><dl className="ledger"><Steps {...first!} steps={[...first!.calculation.quantity, ...first!.calculation.rate]} year={year} /></dl></div>;
+  return <div className="origins"><Count group={group} year={year} /><Each group={group} year={year} /></div>;
+}
+
+/** Where the count comes from: a regional figure, and this district's share of it. A count taken as it stands needs only its source. */
+function Count({ group: { items, amount, unit }, year }: Props) {
   const { component, calculation } = items[0]!;
   const { region_activity, shared_by } = calculation;
   const region = region_activity === null ? null : inSoldUnits(calculation, region_activity);
   const isShared = region !== null && shared_by !== null && amount < region * 0.9999;
   const steps = withoutHeat(calculation);
-  const show = (v: number) => { const [figure, of] = amountOf(v, unit); return <><b>{figure}</b> {of}</>; };
+  const cites = steps.length ? steps.flatMap((s) => stepCites(s, component.subsector)) : inputCites(component);
+  if (!isShared && steps.length < 2) return <h3 className="single"><Named name="Количество" cites={cites} /></h3>;
+  const [figure, counted] = amountOf(region ?? 0, unit);
   return (
-    <Origins title={`Откуда ${amountOf(amount, unit).join(" ")}`}>
-      <Steps component={component} steps={steps} year={year} />
-      {steps.length !== 1 && <Line name={isShared || shared_by ? "В области" : "За год"} cites={steps.length ? [] : inputCites(component)} isResult={steps.length > 0}>{steps.length > 0 && "= "}{show(isShared ? region : amount)}</Line>}
-      {isShared && <Line name="Доля района" note={sharedBy(shared_by)} cites={shareCites(shared_by)}>× <b>{exactPercent(amount / region)}</b></Line>}
-      {isShared && <Line name="В районе" isResult>= {show(amount)}</Line>}
-    </Origins>
+    <section>
+      <h3>Количество</h3>
+      <dl className="ledger">
+        {steps.length > 1 && <Steps component={component} steps={steps} year={year} />}
+        {isShared && <Line name="В области" cites={steps.length > 1 ? [] : cites} isResult={steps.length > 1}>{steps.length > 1 && "= "}<b>{figure}</b> {counted}</Line>}
+        {isShared && <Line name="Доля района" note={sharedBy(shared_by)} cites={shareCites(shared_by)}>× <b>{exactPercent(amount / region)}</b></Line>}
+      </dl>
+    </section>
   );
 }
 
 /** What one unit gives: a line for each process and gas, adding up to the figure in the equation. */
-function Each({ group: { items, amount, unit, tco2e }, year }: { group: Group; year: number }) {
-  const { one } = unitOf(unit);
+function Each({ group: { items, amount, unit, tco2e }, year }: Props) {
   const [only] = items;
-  if (items.length === 1 && only!.calculation.rate.length) {
-    return (
-      <Origins title={`Сколько на ${one}`}>
-        <Steps {...only!} steps={only!.calculation.rate} year={year} />
-        <Warming {...only!} />
-        <Line name="На единицу" isResult>= <b>{perOne(tco2e / amount, unit)}</b> CO₂-экв.</Line>
-      </Origins>
-    );
-  }
+  const isSteps = items.length === 1 && only!.calculation.rate.length > 0;
   const largest = [...items].sort((a, b) => Math.abs(b.calculation.tco2e) - Math.abs(a.calculation.tco2e));
   return (
     <section>
-      <h3>Сколько на {one}</h3>
-      <div className="gases">
-        {largest.map((item) => <Gas key={item.component.subsector + item.calculation.gas} item={item} amount={amount} unit={unit} isSmall={item.calculation.tco2e < tco2e * 0.01} year={year} />)}
-        <p className="gas total"><span>Всего</span><b>{perOne(tco2e / amount, unit)}</b></p>
-      </div>
+      <h3>На {unitOf(unit).one}</h3>
+      {isSteps
+        ? <dl className="ledger"><Steps {...only!} steps={only!.calculation.rate} year={year} /><Warming {...only!} /></dl>
+        : <div className="gases">{largest.map((item) => <Gas key={item.component.subsector + item.calculation.gas} item={item} amount={amount} unit={unit} isSmall={item.calculation.tco2e < tco2e * 0.01} year={year} />)}</div>}
     </section>
   );
 }
@@ -82,7 +95,7 @@ function Gas({ item, amount, unit, isSmall, year }: { item: Item; amount: number
   const isWarming = isStronger(c) && c.gas !== "CO2e";
   const line = (
     <>
-      <span><Named name={label || gasName(c.gas)} cites={steps.length ? [] : cites} />{steps.length > 0 && <ChevronDown size={14} aria-hidden className="chevron" />}</span>
+      <span><Named name={label || gasName(c.gas)} cites={steps.length ? [] : cites} />{steps.length > 0 && <ChevronDown size={16} aria-hidden className="chevron" />}</span>
       <b>{perOne(c.tco2e / amount, unit)}</b>
       {(label || isWarming) && <small>{label && gasName(c.gas)} {isWarming && `${perOne(c.tco2e / c.gwp100! / amount, unit)} × ${whole(c.gwp100!)}`}</small>}
     </>
@@ -94,7 +107,7 @@ function Gas({ item, amount, unit, isSmall, year }: { item: Item; amount: number
       <summary className={className}>{line}</summary>
       <dl className="ledger">
         <Steps component={component} steps={steps} year={year} />
-        {c.factor && <Line name={`${gasName(c.gas)} на единицу тепла`} cites={cites}>× <b>{exact(c.factor.value * 1000)}</b> кг/ТДж</Line>}
+        {c.factor && <Line name={`${gasName(c.gas)} на ТДж`} cites={cites}>× <b>{exact(c.factor.value * 1000)}</b> кг</Line>}
         <Warming calculation={c} />
       </dl>
     </details>
@@ -102,23 +115,17 @@ function Gas({ item, amount, unit, isSmall, year }: { item: Item; amount: number
 }
 
 const Warming = ({ calculation: c }: Pick<Item, "calculation">) =>
-  isStronger(c) && c.gas !== "CO2e" && !c.rate.some((s) => s.unit === "t CO2e") && <Line name={`${gasName(c.gas)} сильнее CO₂`} cites={[warmingCite(c.gas, c.gwp100!)]}>× <b>{whole(c.gwp100!)}</b></Line>;
+  isStronger(c) && c.gas !== "CO2e" && !c.rate.some((s) => s.unit === "t CO2e") && <Line name={`ПГП ${gasName(c.gas)}`} cites={[warmingCite(c.gas, c.gwp100!)]}>× <b>{whole(c.gwp100!)}</b></Line>;
 
 const SIGNS = { x: "×", "/": "÷", "+": "+", "-": "−", min: "≤" };
 
-/** Every number on its own line. A year is named when it is not the year on the page. */
+/** Every number on its own line. A year is named when it is not the year on the page. Uptake is shown without its minus, like its result. */
 const Steps = ({ steps, component, year }: Pick<Item, "component"> & { steps: Step[]; year: number }) =>
   steps.map((s, i) => (
     <Line key={i} name={stepName(s.name)} note={s.year === year ? undefined : `за ${s.year} год`} cites={stepCites(s, component.subsector)}>
-      {i > 0 && SIGNS[s.op]} <b>{exact(s.value)}</b> {unitName(s.unit)}
+      {i > 0 && SIGNS[s.op]} <b>{exact(s.name === "carbon_to_co2" ? Math.abs(s.value) : s.value)}</b> {unitName(s.unit)}
     </Line>
   ));
-
-/** Keeps the source number on the line of the last word. */
-const Named = ({ name, cites }: { name: string; cites: Origin[] }) => {
-  const last = name.lastIndexOf(" ") + 1;
-  return <>{name.slice(0, last)}<span className="keep">{name.slice(last)}<Cite cites={cites} /></span></>;
-};
 
 type LineProps = { name: string; note?: string; cites?: Origin[]; isResult?: boolean; children: ReactNode };
 const Line = ({ name, note, cites = [], isResult, children }: LineProps) => (

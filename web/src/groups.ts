@@ -26,15 +26,15 @@ export function groupsOf(components: Component[]): Group[] {
 type Unit = { amount: string; per: string; one: string; scale?: number; size?: number };
 /** `scale` turns the stored unit into the one shown, `size` is how many of the small unit it holds. */
 const UNITS: Record<string, Unit> = {
-  mln_m3: { amount: "млн м³", per: "/м³", one: "один кубометр", size: 1e6 },
-  MWh: { amount: "млн кВт·ч", per: "/кВт·ч", one: "один киловатт-час", scale: 1e-3, size: 1e3 },
-  t: { amount: "т", per: "/т", one: "одну тонну" },
-  "t N": { amount: "т азота", per: "/т", one: "одну тонну азота" },
-  "t cement": { amount: "т цемента", per: "/т", one: "одну тонну цемента" },
-  ha: { amount: "га", per: "/га", one: "один гектар" },
-  people: { amount: "чел.", per: "", one: "одного жителя" },
-  "private cars": { amount: "машин", per: "", one: "одну легковую машину" },
-  head: { amount: "голов", per: "", one: "одну голову" },
+  mln_m3: { amount: "млн м³", per: "/м³", one: "кубометр", size: 1e6 },
+  MWh: { amount: "млн кВт·ч", per: "/кВт·ч", one: "киловатт-час", scale: 1e-3, size: 1e3 },
+  t: { amount: "т", per: "/т", one: "тонну" },
+  "t N": { amount: "т азота", per: "/т", one: "тонну азота" },
+  "t cement": { amount: "т цемента", per: "/т", one: "тонну цемента" },
+  ha: { amount: "га", per: "/га", one: "гектар" },
+  people: { amount: "чел.", per: "", one: "жителя" },
+  "private cars": { amount: "машин", per: "", one: "машину" },
+  head: { amount: "голов", per: "", one: "голову" },
 };
 export const unitOf = (unit: string) => UNITS[unit]!;
 

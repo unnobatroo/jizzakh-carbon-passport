@@ -15,5 +15,5 @@ export const METRICS: Metric[] = [
   { key: "person", icon: User, title: "На жителя", colour: EMITTED, value: (y) => y.tco2e_per_capita ?? 0, label: (v) => `${number(v)}\u00a0т` },
   ...["afolu", "stationary_energy", "cement", "transportation", "waste"].map(partMetric),
   { key: "electricity", icon: Zap, title: "Электричество", colour: PARTS.grid_electricity!.colour, value: (y) => y.gross_scope2_tco2e.value ?? 0, label: mass },
-  { key: "trees", icon: TreePine, title: "Поглотили деревья", colour: PARTS.orchards!.colour, value: (y) => -(y.lulucf_net_flux_tco2e.value ?? 0), label: mass },
+  { key: "trees", icon: TreePine, title: "Поглощение", colour: PARTS.orchards!.colour, value: (y) => -(y.lulucf_net_flux_tco2e.value ?? 0), label: mass },
 ];

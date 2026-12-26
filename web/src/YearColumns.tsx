@@ -1,17 +1,14 @@
-import { CalendarCheck, Database } from "lucide-react";
-import type { Area, Plant } from "./api";
+import type { Area } from "./api";
 import { number } from "./format";
 import { partsOf, PARTS } from "./parts";
-import { eventOf } from "./words";
 
-type Props = { area: Area; plants: Plant[]; year: number; onYear: (year: number) => void };
+type Props = { area: Area; year: number; onYear: (year: number) => void };
 
 /** Scope 1 by year. A column shows what the total is made of; the thin line on it, the likely range. Pressing one opens that year. */
-export function YearColumns({ area, plants, year, onYear }: Props) {
+export function YearColumns({ area, year, onYear }: Props) {
   const top = Math.max(...area.years.map((y) => y.gross_scope1_tco2e.high ?? 0));
   const isLarge = top >= 1e6;
   const height = (tonnes: number) => `${(100 * tonnes) / top}%`;
-  const events = area.notes.filter((n) => n.scopes.includes("scope_1")).map((n) => eventOf(n, plants)).sort((a, b) => a.year - b.year);
   return (
     <>
       <div className="years" role="group" aria-label={`Выбросы по годам, ${isLarge ? "млн" : "тыс."} т CO₂-экв.`}>
@@ -32,18 +29,8 @@ export function YearColumns({ area, plants, year, onYear }: Props) {
       </div>
       <ul className="legend" aria-hidden="true">
         {partsOf(area.years.at(-1)!, "scope_1").map((p) => <li key={p.part}><i style={{ background: PARTS[p.part]!.colour }} />{PARTS[p.part]!.name}</li>)}
-        <li><u />вероятный диапазон</li>
+        <li><u />диапазон</li>
       </ul>
-      {[true, false].map((isReal) => {
-        const [Icon, title] = isReal ? [CalendarCheck, "Что произошло"] : [Database, "Что изменилось только в данных"];
-        const listed = events.filter((e) => e.isReal === isReal);
-        return listed.length > 0 && (
-          <div key={title} className="events">
-            <h3><Icon size={18} aria-hidden /> {title}</h3>
-            <ul>{listed.map((e) => <li key={e.when + e.text}><b>{e.when}</b><span>{e.text}</span></li>)}</ul>
-          </div>
-        );
-      })}
     </>
   );
 }
