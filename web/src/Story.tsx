@@ -43,7 +43,7 @@ export function Story({ areas, area, plants, grid, metric, year, pinned, onArea,
           <h1>{mass(emitted)} <small>{t("CO₂-экв.", "CO₂e")}</small></h1>
           <p>{t("Прямые выбросы", "Direct emissions")}<br /><small>{t("диапазон", "range")} {range(now.gross_scope1_tco2e)}</small></p>
         </div>
-        <Mix parts={parts} />
+        <Mix parts={parts} open={metric.key} />
         {failed && <p role="alert">{t("Расчёты не загрузились.", "The calculations did not load.")} <button type="button" onClick={retry}>{t("Повторить", "Try again")}</button></p>}
         <PartList parts={parts} components={components} year={year} onToggle={(part, isOpen) => onLayer((was) => (isOpen ? part : was === part ? "total" : was))} />
         <dl className="facts">
@@ -55,7 +55,7 @@ export function Story({ areas, area, plants, grid, metric, year, pinned, onArea,
       </section>
 
       {isRegion && <Findings region={area} {...{ plants, grid, pinned, onPin }} />}
-      <Change area={area} year={year} onYear={onYear} />
+      <Change area={area} year={year} open={metric.key} onYear={onYear} />
       <Timeline {...{ area, plants, pinned, onPin }} />
 
       <section id="districts">
@@ -125,7 +125,7 @@ function place(areas: Area[], { unit }: Area, metric: Metric, year: number): str
   return rows[own]!.value > 0 ? t(`${own + 1}-е место из ${rows.length}`, `No. ${own + 1} of ${rows.length}`) : t("здесь нет", "none here");
 }
 
-function Change({ area, year, onYear }: Pick<Props, "area" | "year" | "onYear">) {
+function Change({ area, year, open, onYear }: Pick<Props, "area" | "year" | "onYear"> & { open: string }) {
   const [first, last] = [area.years[0]!, area.years.at(-1)!];
   const total = (y: typeof first) => y.gross_scope1_tco2e.value ?? 0;
   const share = total(last) / total(first) - 1;
@@ -135,7 +135,7 @@ function Change({ area, year, onYear }: Pick<Props, "area" | "year" | "onYear">)
     <section id="years">
       <Heading icon={ChartColumn} title={t("Выбросы по годам", "Emissions by year")}>{share > 0 ? "+" : "−"}{percent(Math.abs(share))} {t(`с ${first.year} года`, `since ${first.year}`)}</Heading>
       <p>{t("Главные изменения", "Largest changes")}: {moved.map(({ part, by }) => `${PARTS[part]!.name.toLowerCase()} ${change(by)}`).join(", ")}.</p>
-      <YearColumns area={area} year={year} onYear={onYear} />
+      <YearColumns area={area} year={year} open={open} onYear={onYear} />
     </section>
   );
 }

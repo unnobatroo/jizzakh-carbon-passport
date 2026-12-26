@@ -34,7 +34,10 @@ export function PartList({ parts, components, year, onToggle }: Props) {
   );
 }
 
-/** What a figure is made of, as one bar. */
-export const Mix = ({ parts, colour }: { parts: Slice[]; colour?: string }) => (
-  <span className="mix" aria-hidden="true">{parts.map(({ part, tco2e }) => <i key={part} style={{ flexGrow: Math.abs(tco2e), background: colour ?? PARTS[part]!.colour }} />)}</span>
+/** What a figure is made of, as one bar. With one part open, the rest go quiet. */
+export const Mix = ({ parts, colour, open }: { parts: Slice[]; colour?: string; open?: string }) => (
+  <span className="mix" aria-hidden="true">{parts.map(({ part, tco2e }) => <i key={part} data-quiet={isQuiet(parts, part, open)} style={{ flexGrow: Math.abs(tco2e), background: colour ?? PARTS[part]!.colour }} />)}</span>
 );
+
+/** Whether another part of the same bar is the open one. */
+export const isQuiet = (parts: Slice[], part: string, open?: string) => (part !== open && parts.some((p) => p.part === open)) || undefined;
