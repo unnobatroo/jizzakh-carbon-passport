@@ -50,7 +50,7 @@ uv run discovery/sanity_check.py --odiac          # Zafarobod against Zomin, liv
 
 `uv run --group satellite python -m etl.run --refresh` downloads every source again first. Set `DATABASE_URL` to use another server.
 
-Roads, towns, lakes and parks on the map load from OpenFreeMap (OpenStreetMap data), and the map works without them. The satellite tiles are stored in `web/public/tiles/`. `uv run --group satellite python -m etl.satellite_tiles` rebuilds them from open Sentinel-2 scenes at about 15 m a pixel. It needs about 5 GB of memory and up to half an hour.
+Roads, towns, lakes and parks on the map load from OpenFreeMap (OpenStreetMap data), and the map works without them. The satellite tiles are stored in `web/public/tiles/`. `uv run --group satellite python -m etl.satellite_tiles` rebuilds them from open Sentinel-2 scenes at about 15 m a pixel. It needs about 5 GB of memory and up to half an hour. The land cover and forest layers are in `web/public/ground/`, and `uv run --group satellite python -m etl.ground_tiles` redraws them.
 
 The interface is in Russian and English (`web/src/lang.ts` picks one from `?lang=`, the last choice or the system). Its words live beside each other in the components and in `web/src/words.ts`, `web/src/parts.ts` and `web/src/names.{ru,en}.json`, which the workbook shares, and its source list in `web/src/sources.ts`.
 
@@ -65,6 +65,10 @@ uv run --env-file .env --group gee python -m discovery.gee_check    # Dynamic Wo
 ```
 
 `GET /api/v1/passports/1708225?year=2025&run=latest` gives a passport and `/api/v1/passports/1708225/timeseries` all its years. `1708` is the region. `/api/v1/passports` holds every area and year, `/api/v1/point-sources` the plants and `/api/v1/layers/geojson` the outlines.
+
+## Licences
+
+Code: [Apache 2.0](LICENSE). The project's own data and texts: [CC BY 4.0](DATA-LICENSE). Every source keeps its own licence, listed there and in [data/snapshots/index.json](data/snapshots/index.json).
 
 ## Rules the database enforces
 

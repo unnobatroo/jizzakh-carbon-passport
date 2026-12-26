@@ -1,5 +1,6 @@
 import { BookOpen, ChartColumn, ChevronDown, Download, FileSpreadsheet, Gauge, type LucideIcon, MapPin, Scale, TreePine, User, SlidersHorizontal, Zap } from "lucide-react";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
+import { About } from "./About";
 import { Advice } from "./Advice";
 import { type Area, type AreaYear, type GridFactor, type Passport, type Plant, REGION, type Slice } from "./api";
 import { Axis, lines, marksTo, unitFor } from "./Axis";
@@ -29,7 +30,8 @@ type Props = {
 export function Story({ areas, area, plants, grid, metric, year, pinned, isDraft, onArea, onYear, onPin, onLayer }: Props) {
   const { passport, failed, isOld, retry } = usePassport(area.unit.code, year);
   const now = area.years.find((y) => y.year === year)!;
-  const region = areas.find((a) => a.unit.code === REGION)!.years.find((y) => y.year === year)!;
+  const wholeRegion = areas.find((a) => a.unit.code === REGION)!;
+  const region = wholeRegion.years.find((y) => y.year === year)!;
   const isRegion = area.unit.code === REGION;
   const [emitted, electricity, land, net] = [now.gross_scope1_tco2e.value ?? 0, now.gross_scope2_tco2e.value ?? 0, now.lulucf_net_flux_tco2e.value ?? 0, now.net_territorial_tco2e.value ?? 0];
   const parts = biggestFirst(now, "scope_1");
@@ -56,6 +58,7 @@ export function Story({ areas, area, plants, grid, metric, year, pinned, isDraft
         </dl>
       </section>
 
+      <About {...{ area, plants, year }} region={wholeRegion} missing={passport && notEstimated(passport).length} />
       {isRegion && <Findings region={area} {...{ plants, grid, pinned, onPin }} />}
       <Change area={area} year={year} open={metric.key} onYear={onYear} />
       <Timeline {...{ area, plants, year, pinned, onPin }} />
@@ -121,6 +124,10 @@ const More = ({ title, children }: { title: string; children: ReactNode }) => (
   <details className="more"><summary>{title} <ChevronDown size={16} aria-hidden className="chevron" /></summary>{children}</details>
 );
 
+/** Single dumps have no figure of their own, but their methane is in household waste: "included elsewhere" in the GPC standard. */
+const isElsewhere = (e: Passport["exclusions"][number]) => e.subsector === "dump_sites";
+const notEstimated = ({ exclusions }: Passport) => exclusions.filter((e) => !isElsewhere(e));
+
 /** Where the open district stands among the others. */
 function place(areas: Area[], { unit }: Area, metric: Metric, year: number): string {
   const rows = ranked(areas, metric, year);
@@ -152,7 +159,7 @@ function Trust({ passport, now, plants }: { passport?: Passport; now: AreaYear; 
   const marks = marksTo(Math.max(...parts.map((p) => p.high ?? p.tco2e)));
   const top = marks.at(-1)!;
   const [overlap] = passport.possible_overlaps;
-  const gaps = passport.exclusions.map(({ subsector, reason }) => GAPS[subsector ?? ""] ?? [subsector ?? "", reason]);
+  const gaps = notEstimated(passport).map(({ subsector, reason }) => GAPS[subsector ?? ""] ?? [subsector ?? "", reason]);
   return (
     <section id="trust">
       <Tortoise pose="search" />
@@ -172,9 +179,11 @@ function Trust({ passport, now, plants }: { passport?: Passport; now: AreaYear; 
         })}
         <li aria-hidden="true"><span /><span className="track"><Axis marks={marks} {...unitFor(top)} /></span></li>
       </ul>
-      <More title={`${t("Не учтено", "Not counted")}: ${passport.exclusions.length}`}>
+      <More title={`${t("Не учтено", "Not counted")}: ${gaps.length}`}>
         <p>{t("Нет данных по области", "No data for the region")}: {gaps.filter(([, why]) => !why).map(([name]) => name.toLowerCase()).join(", ")}.</p>
         <dl className="table">{gaps.filter(([, why]) => why).map(([name, why]) => <div key={name}><dt>{name}</dt><dd>{why}</dd></div>)}</dl>
+        {passport.exclusions.some(isElsewhere) && <p><b>{GAPS.dump_sites![0]}:</b> {GAPS.dump_sites![1]}.</p>}
+        <p className="fine">{t("По стандарту GPC: NE, «не оценено». Свалки: IE, «учтено в другом месте».", "In the GPC standard: NE, “not estimated”. Dumps are IE, “included elsewhere”.")}</p>
       </More>
       {overlap && overlap.up_to_tco2e > 0 && (
         <More title={`${t("Возможный двойной счёт: до", "Possible double counting: up to")} ${mass(overlap.up_to_tco2e)}`}>

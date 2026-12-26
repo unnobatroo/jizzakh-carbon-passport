@@ -5,6 +5,7 @@ import { DistrictMap } from "./DistrictMap";
 import { areaName } from "./format";
 import { Draft } from "./Info";
 import { Layers } from "./Layers";
+import { type Ground, GROUNDS } from "./grounds";
 import { METRICS } from "./metrics";
 import { Story } from "./Story";
 import { Tortoise } from "./Tortoise";
@@ -61,6 +62,7 @@ function viewFromAddress(areas: Area[]): View {
 function Page({ run, areas, districts, plants, grid }: Inventory) {
   const [{ code, year }, setView] = useState(() => viewFromAddress(areas));
   const [layer, setLayer] = useState("total");
+  const [ground, setGround] = useState<Ground>();
   const [pinned, setPinned] = useState("");
   useEffect(() => {
     if (!window.SNAPSHOT) history.replaceState(null, "", `?area=${code}&year=${year}${langQuery}${location.hash}`);
@@ -79,6 +81,10 @@ function Page({ run, areas, districts, plants, grid }: Inventory) {
   };
   const onYear = (next: number) => setView((v) => ({ ...v, year: next }));
   const metric = METRICS.find((m) => m.key === layer)!;
+  const onLayer: typeof setLayer = (next) => {
+    setGround(undefined);
+    setLayer(next);
+  };
 
   return (
     <>
@@ -96,10 +102,10 @@ function Page({ run, areas, districts, plants, grid }: Inventory) {
       </header>
       <main className="page">
         <div className="map">
-          <DistrictMap {...{ districts, areas, plants, metric, year }} selected={code} pinned={pinned} onSelect={(next) => onArea(next === code ? REGION : next)} />
-          <Layers chosen={layer} onChoose={setLayer} />
+          <DistrictMap {...{ districts, areas, plants, metric, ground, year }} selected={code} pinned={pinned} onSelect={(next) => onArea(next === code ? REGION : next)} />
+          <Layers chosen={ground?.key ?? layer} onChoose={(key) => (METRICS.some((m) => m.key === key) ? onLayer(key) : setGround(GROUNDS.find((g) => g.key === key)))} />
         </div>
-        <Story {...{ areas, area, plants, grid, metric, year, pinned, onArea, onYear, onPin }} isDraft={!run.is_published} onLayer={setLayer} />
+        <Story {...{ areas, area, plants, grid, metric, year, pinned, onArea, onYear, onPin }} isDraft={!run.is_published} onLayer={onLayer} />
       </main>
     </>
   );

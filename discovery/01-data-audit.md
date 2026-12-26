@@ -85,7 +85,7 @@ The AMMC plant shows no lasting coal pile while its kiln ran, so its fuel is tak
 
 ### National inventory reports
 
-The [2024 inventory in English](https://unfccc.int/sites/default/files/resource/NIR%20Uzb_eng_26_06_2024%20%D1%84%D0%B8%D0%BD%D0%B0%D0%BB.pdf) covers 1990–2021. Table 3.2.1.3 (p. 36) gives a nationally approved heat content for natural gas, 33.99 TJ per million m³, and uses the IPCC default carbon content, 15.3 tC/TJ. The heat content no longer needs a placeholder.
+The [2024 inventory in English](https://unfccc.int/sites/default/files/resource/NIR%20Uzb_eng_26_06_2024%20%D1%84%D0%B8%D0%BD%D0%B0%D0%BB.pdf) covers 1990–2021. By 26 December 2026 the site had replaced this file with the newer edition ([record](https://unfccc.int/documents/640099)). Table 3.2.1.3 (p. 36) gives a nationally approved heat content for natural gas, 33.99 TJ per million m³, and uses the IPCC default carbon content, 15.3 tC/TJ. The heat content no longer needs a placeholder.
 
 The newest, [1990–2022 in Russian](https://unfccc.int/sites/default/files/resource/NIR_BTR_kadastrGHG_Uzbekistan_0.pdf), was read in full on 25 December 2026 from a copy Jalol supplied. Page numbers are the printed ones.
 

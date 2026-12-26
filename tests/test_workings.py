@@ -2,7 +2,6 @@
 
 import csv
 import io
-import json
 import re
 import zipfile
 from datetime import UTC, datetime
@@ -31,7 +30,7 @@ def test_the_steps_give_every_row_of_the_run(run):
     regional = {}
     for _, _, year, subsector, gas, activity, *_ in rows:
         regional[year, subsector, gas] = regional.get((year, subsector, gas), 0) + (activity or 0)
-    names, checked = json.dumps(workbook.NAMES), 0
+    checked = 0
     for district, plant, year, subsector, gas, activity, tonnes, factor, gwp in rows:
         w = workings.working(factors[year], subsector, gas, year, district, plant)
         if w is None:
@@ -48,7 +47,7 @@ def test_the_steps_give_every_row_of_the_run(run):
             rate /= gwp
         assert amount * rate == pytest.approx(tonnes, abs=1e-6), (subsector, gas, district or plant, year)
         for step in w.quantity + w.rate:
-            assert f'"{step.name}"' in names and f'"{step.unit}"' in names, step
+            assert all(step.name in n["steps"] and (not step.unit or step.unit in n["units"]) for n in workbook.NAMES.values()), step
     assert checked > 4000
 
 

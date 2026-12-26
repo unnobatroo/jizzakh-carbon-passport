@@ -1,5 +1,5 @@
 /** Every document and dataset behind the page, and which place in it each number comes from. */
-import { ChartColumn, Factory, FileText, type LucideIcon, Map as MapIcon, Satellite, TreePine, Zap } from "lucide-react";
+import { ChartColumn, Factory, FileText, type LucideIcon, Map as MapIcon, Satellite, Scale, TreePine, Zap } from "lucide-react";
 import type { Calculation, Component, Plant, Step } from "./api";
 import { precise } from "./format";
 import { partOf } from "./parts";
@@ -19,9 +19,18 @@ export const SOURCES: Source[] = [
   { id: "kilns", title: t("Снимки цементных печей", "Images of cement kilns"), by: t("Landsat 8 и 9 (USGS), Sentinel-2 (Copernicus), VIIRS (NASA FIRMS), Climate TRACE", "Landsat 8 and 9 (USGS), Sentinel-2 (Copernicus), VIIRS (NASA FIRMS), Climate TRACE"), about: t("Годы работы печей и топливо", "Years the kilns ran, and their fuel"), icon: Satellite, url: LANDSAT },
   { id: "grid", title: t("CO₂ электростанций и выработка", "CO₂ of power plants, and generation"), by: "Climate TRACE v7; Ember, 2026. CC BY 4.0", about: t("CO₂ в сети за 2024 и 2025 годы", "Grid CO₂ in 2024 and 2025"), icon: Zap, url: "https://ember-energy.org/data/yearly-electricity-data/" },
   { id: "forest", title: t("Карты леса", "Forest maps"), by: t("Hansen, Мэрилендский университет; ESA WorldCover", "Hansen, University of Maryland; ESA WorldCover"), about: t("Площадь леса и потери", "Forest area and losses"), icon: TreePine, url: HANSEN },
-  { id: "land", title: t("Sentinel-2 и карта земного покрова", "Sentinel-2 and a land cover map"), by: t("Copernicus; Esri и Impact Observatory", "Copernicus; Esri and Impact Observatory"), about: t("Фон карты, зелёный покров", "Map background, green cover"), icon: Satellite, url: `https://developers.google.com/earth-engine/datasets/catalog/COPERNICUS_S2_SR_HARMONIZED?hl=${LANG}` },
+  { id: "land", title: t("Sentinel-2 и карта земного покрова", "Sentinel-2 and a land cover map"), by: t("Copernicus; Esri и Impact Observatory", "Copernicus; Esri and Impact Observatory"), about: t("Фон карты, слой земного покрова, зелёный покров", "Map background, land cover layer, green cover"), icon: Satellite, url: `https://developers.google.com/earth-engine/datasets/catalog/COPERNICUS_S2_SR_HARMONIZED?hl=${LANG}` },
   { id: "osm", title: "OpenStreetMap", by: t("Участники OpenStreetMap, ODbL; плитки OpenFreeMap и OpenMapTiles", "OpenStreetMap contributors, ODbL; tiles by OpenFreeMap and OpenMapTiles"), about: t("Дороги, города, озёра, заповедники, свалки, кирпичные заводы", "Roads, towns, lakes, nature reserves, dumps, brick works"), icon: MapIcon, url: `https://www.openstreetmap.org/copyright/${LANG}` },
+  { id: "law", title: t("Закон № ЗРУ-1073", "Law No. O‘RQ-1073"), by: t("Lex.uz, 7 июля 2025", "Lex.uz, 7 July 2025. In Russian"), about: t("Об ограничении выбросов парниковых газов", "On limiting greenhouse gas emissions"), icon: Scale, url: "https://lex.uz/ru/docs/7618153" },
   { id: "borders", title: t("Границы районов", "District boundaries"), by: t("OCHA и ФАО, 2026, CC BY-IGO", "OCHA and FAO, 2026, CC BY-IGO"), about: t("Временные, до границ из кадастра", "Temporary, until the cadastre provides its own"), icon: MapIcon, url: "https://data.humdata.org/dataset/cod-ab-uzb" },
+];
+
+/** Read beside the figures, never put into them. */
+export const CHECKS: Pick<Source, "title" | "about" | "url">[] = [
+  { title: "Climate TRACE", about: t("где искать заводы", "where to look for plants"), url: "https://climatetrace.org/data" },
+  { title: "NASA FIRMS", about: t("работает ли печь: тепло по ночам", "whether a kiln runs: heat at night"), url: "https://firms.modaps.eosdis.nasa.gov/map/" },
+  { title: "CTrees", about: t("запас углерода в лесу", "carbon stock in forests"), url: "https://ctrees.org/" },
+  { title: "ESA CCI Biomass", about: t("запас углерода в лесу", "carbon stock in forests"), url: "https://climate.esa.int/en/projects/biomass/" },
 ];
 
 /** One number's origin: the source, the place in it with a link straight there, and what was taken. */
@@ -76,15 +85,15 @@ function placeOf(reference: string): string {
 /** A factor of 0.061 t reads better as 61 kg. */
 export const kilograms = (tonnes: number) => (tonnes < 1 ? `${precise(tonnes * 1000)}\u00a0${t("кг", "kg")}` : `${precise(tonnes)} ${t("т", "t")}`);
 
-/** The earlier inventory, in English. */
-const EARLIER = "https://unfccc.int/sites/default/files/resource/NIR%20Uzb_eng_26_06_2024%20%D1%84%D0%B8%D0%BD%D0%B0%D0%BB.pdf";
+/** The UN site has replaced the file of the earlier edition, so the link opens the record it was filed under. */
+const EARLIER = "https://unfccc.int/documents/640099";
 const reference = (ref: string): Omit<Cite, "what" | "isDefault"> => {
   if (ref.startsWith("Climate TRACE")) return gridCite(t("CO₂ электростанций ÷ выработка", "CO₂ of power plants ÷ generation"), "");
   if (ref.startsWith("CERR/UNDP")) return plantTable("", ref.includes("default") ? t(", значение по умолчанию", ", default value") : "");
   if (ref.startsWith("CERR")) return { source: "cement", place: ref.includes("IEA") ? t("с. 10, по данным МЭА", "p. 9, from the IEA") : t("с. 10, коэффициент МГЭИК", "p. 9, IPCC default"), url: `${CEMENT_FILE}#page=${t(10, 9)}` };
   if (ref.includes("value from IPCC")) return { source: "inventory", place: t("МГЭИК 2006, т. 2, табл. 2.5; диапазон из кадастра, с. 61", "IPCC 2006, Vol. 2, Table 2.5; range from the inventory"), url: "https://www.ipcc-nggip.iges.or.jp/public/2006gl/vol2.html" };
   const isEarlier = ref.includes("1990-2021");
-  return { source: "inventory", place: `${isEarlier ? t("издание 1990–2021, ", "1990–2021 edition, ") : ""}${placeOf(ref)}`, url: isEarlier ? EARLIER : INVENTORY_FILE };
+  return { source: "inventory", place: `${isEarlier ? t("издание 1990–2021, снятое с сайта, ", "1990–2021 edition, since taken down, ") : ""}${placeOf(ref)}`, url: isEarlier ? EARLIER : INVENTORY_FILE };
 };
 
 export function factorCites(subsector: string, { factor, gas }: Calculation): Cite[] {

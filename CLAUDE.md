@@ -81,7 +81,7 @@ Use these exact standards and real-world implementations as architectural refere
 1. **Administrative Boundaries (Admin 0 to 2):** HDX COD-AB Uzbekistan (OCHA/FAO, Jan 2026, GeoJSON/SHP, CC BY-IGO). Filter to Jizzakh region's 13 Admin-2 units and map to Uzbekistan `SOATO/MHOBT` codes.
    * URL: https://data.humdata.org/dataset/cod-ab-uzb
 2. **Industrial Point Sources (2015 to 2026):**
-   * **Climate TRACE v6** (CC BY 4.0): Asset-level coordinates and modeled CO2e (includes Huaxin Cement Jizzakh and AMMC Jizzakh Cement Plant). API base: `https://api.climatetrace.org/v6` | Downloads: https://climatetrace.org/data
+   * **Climate TRACE v7** (CC BY 4.0): Asset-level coordinates and modeled CO2e (includes Huaxin Cement Jizzakh and AMMC Jizzakh Cement Plant). API base: `https://api.climatetrace.org/v7` | Downloads: https://climatetrace.org/data
    * **Global Energy Monitor (Global Cement and Concrete Tracker, July 2026 release):** Plant kiln technology (dry/wet), capacities, ownership, and operating status to avoid backcasting unbuilt plants.
      * URL: https://globalenergymonitor.org/projects/global-cement-concrete-tracker
 3. **Historical Gridded Emissions (Backcast Priors):**
@@ -113,9 +113,8 @@ Use these exact standards and real-world implementations as architectural refere
 Inspect and reuse these battle-tested open-source tools rather than reinventing geospatial/accounting primitives:
 
 * **Domain Reference Architecture:**
-  * `Open-Earth-Foundation/CityCatalyst` (GPC-compliant city GHGI data flows & baseline modeling): https://github.com/Open-Earth-Foundation/CityCatalyst
-  * `iClimate/ghgpy` (IPCC 2006 + 2019 Refinements Python GHG engine with `UNumber` uncertainty propagation): https://github.com/iClimate/ghgpy
-  * `climatetracecoalition/climate-trace-tools` (Official Python client for Climate TRACE v6 API): https://github.com/climatetracecoalition/climate-trace-tools
+  * `Open-Earth-Foundation/CityCatalyst` (GPC-compliant city GHGI data flows & baseline modeling; AGPL, so read it but copy no code): https://github.com/Open-Earth-Foundation/CityCatalyst
+  * `climatetracecoalition/climate-trace-tools` (Official Python client for Climate TRACE v7 API): https://github.com/climatetracecoalition/climate-trace-tools
 * **Database & Spatial Indexing:**
   * **PostgreSQL 16 + PostGIS** (source of truth) + **Alembic** migrations.
   * `uber/h3-py` (H3 Res 7 ~5.16 km2 rural, Res 8 ~0.74 km2 urban/industrial): https://github.com/uber/h3-py

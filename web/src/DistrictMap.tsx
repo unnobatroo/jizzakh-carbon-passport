@@ -7,6 +7,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type Area, type Districts, type Plant, REGION, type Scope } from "./api";
 import { mass, shortName } from "./format";
+import { type Ground, GROUNDS } from "./grounds";
 import { Info } from "./Info";
 import { biggestFirst, type Metric, PARTS } from "./parts";
 import { Mix } from "./PartList";
@@ -19,7 +20,7 @@ maplibregl.setWorkerUrl(workerUrl);
 
 /** The tiles and their limits come from etl/satellite_tiles.py. */
 const BOX: [[number, number], [number, number]] = [[65.9, 38.85], [69.6, 41.65]];
-const TILES = new URL(`${import.meta.env.BASE_URL}tiles/{z}/{x}/{y}.webp`, document.baseURI).href.replace(/%7B/g, "{").replace(/%7D/g, "}");
+const tilesIn = (folder: string) => new URL(`${import.meta.env.BASE_URL}${folder}/{z}/{x}/{y}.webp`, document.baseURI).href.replace(/%7B/g, "{").replace(/%7D/g, "}");
 const STYLE: StyleSpecification = { version: 8, sources: {}, layers: [{ id: "ground", type: "background", paint: { "background-color": "#4a423a" } }] };
 /** Where a name would cover its neighbour or a plant, it moves a little, in pixels, so close up it is back at its place. */
 const NUDGE: Record<string, [number, number]> = { "1708212": [6, 34], "1708225": [10, 20], "1708228": [40, -6] };
@@ -50,9 +51,9 @@ const tint = (share: number) => 0.8 * share ** 0.7;
 /** The caption sits above the region. */
 const aroundRegion = () => (innerWidth <= 960 ? { top: 84, right: 12, bottom: 44, left: 12 } : { top: 128, right: 24, bottom: 32, left: 24 });
 
-type Props = { districts: Districts; areas: Area[]; plants: Plant[]; metric: Metric; year: number; selected: string; pinned: string; onSelect: (code: string) => void };
+type Props = { districts: Districts; areas: Area[]; plants: Plant[]; metric: Metric; ground?: Ground; year: number; selected: string; pinned: string; onSelect: (code: string) => void };
 
-export function DistrictMap({ districts, areas, plants, metric, year, selected, pinned, onSelect }: Props) {
+export function DistrictMap({ districts, areas, plants, metric, ground, year, selected, pinned, onSelect }: Props) {
   const map = useRef<MapRef>(null);
   const [hovered, setHovered] = useState("");
   const boundsOf = useMemo(() => {
@@ -97,12 +98,17 @@ export function DistrictMap({ districts, areas, plants, metric, year, selected, 
       onResize={() => show(0)} onRender={tidyUp}
       onLoad={(e) => e.target.keyboard.disable()} // arrow keys belong to the page
     >
-      <Source id="satellite" type="raster" tiles={[TILES]} tileSize={1024} /* half the pixels in the file, for high-density screens */ minzoom={5} maxzoom={10} bounds={[...BOX[0], ...BOX[1]]}>
+      <Source id="satellite" type="raster" tiles={[tilesIn("tiles")]} tileSize={1024} /* half the pixels in the file, for high-density screens */ minzoom={5} maxzoom={10} bounds={[...BOX[0], ...BOX[1]]}>
         <Layer id="satellite" type="raster" paint={{ "raster-saturation": isRegion ? -0.35 : 0 }} />
       </Source>
+      {GROUNDS.map(({ key }) => (
+        <Source key={key} id={key} type="raster" tiles={[tilesIn(`ground/${key}`)]} tileSize={512} minzoom={5} maxzoom={10} bounds={[...BOX[0], ...BOX[1]]}>
+          <Layer id={key} type="raster" layout={{ visibility: ground?.key === key ? "visible" : "none" }} paint={{ "raster-resampling": "nearest", "raster-opacity": 0.85 }} />
+        </Source>
+      ))}
       <Source id="districts" type="geojson" data={districts}>
         <Layer id="districts" type="fill" paint={isRegion
-          ? { "fill-color": metric.colour, "fill-opacity": ["match", ["get", "code"], ...strength, 0] as unknown as ExpressionSpecification }
+          ? { "fill-color": metric.colour, "fill-opacity": ground ? 0 : ["match", ["get", "code"], ...strength, 0] as unknown as ExpressionSpecification }
           : { "fill-color": "#21201c", "fill-opacity": ["case", ["==", ["get", "code"], selected], 0, 0.45] }} />
         <Layer id="borders" type="line" paint={{ "line-color": "#ffffff", "line-opacity": 0.75, "line-width": 1 }} />
         <Layer id="chosen" type="line" filter={["in", ["get", "code"], ["literal", [selected, hovered]]]} paint={{ "line-color": "#ffffff", "line-width": 3 }} />
@@ -125,11 +131,11 @@ export function DistrictMap({ districts, areas, plants, metric, year, selected, 
         </Marker>
       ))}
       <div className="shown" aria-live="polite">
-        <span><metric.icon size={16} aria-hidden /> {metric.title}, {year}</span>
-        <b>{shortName(shown.unit)} <em>{metric.label(valueOf(shown))}</em></b>
-        {isRegion && !hovered && <small>0 <i style={{ background: `linear-gradient(to right, ${[0, 0.1, 0.4, 1].map((v) => `color-mix(in srgb, ${metric.colour} ${100 * tint(v)}%, #b5a99a) ${100 * v}%`)})` }} /> {metric.label(largest)}</small>}
-        {isRegion && !hovered && <small><i className="ring" /> {t("место без оценки выбросов", "place without an estimate")}</small>}
-        {hovered && <Parts of={shown} year={year} scope={metric.key === "electricity" ? "scope_2" : metric.key === "trees" ? "lulucf" : "scope_1"} />}
+        {ground ? <GroundKey {...ground} /> : <span><metric.icon size={16} aria-hidden /> {metric.title}, {year}</span>}
+        {!ground && <b>{shortName(shown.unit)} <em>{metric.label(valueOf(shown))}</em></b>}
+        {!ground && isRegion && !hovered && <small>0 <i style={{ background: `linear-gradient(to right, ${[0, 0.1, 0.4, 1].map((v) => `color-mix(in srgb, ${metric.colour} ${100 * tint(v)}%, #b5a99a) ${100 * v}%`)})` }} /> {metric.label(largest)}</small>}
+        {!ground && isRegion && !hovered && <small><i className="ring" /> {t("место без оценки выбросов", "place without an estimate")}</small>}
+        {!ground && hovered && <Parts of={shown} year={year} scope={metric.key === "electricity" ? "scope_2" : metric.key === "trees" ? "lulucf" : "scope_1"} />}
       </div>
       <ScaleControl position="bottom-left" />
       <AttributionControl compact={false} position="bottom-right" />
@@ -137,6 +143,15 @@ export function DistrictMap({ districts, areas, plants, metric, year, selected, 
     </Map>
   );
 }
+
+/** What the colours of a map mean, and whose map it is. */
+const GroundKey = ({ icon: Icon, title, source, legend }: Ground) => (
+  <>
+    <b><span><Icon size={16} aria-hidden /> {title}</span></b>
+    <ul className="key">{legend.map(([colour, name]) => <li key={name}><i style={{ background: colour }} />{name}</li>)}</ul>
+    <small className="from">{source}</small>
+  </>
+);
 
 /** A cement plant, dark in the years its kiln runs. */
 function Kiln({ plant, year, isPinned, isNamed }: { plant: Plant; year: number; isPinned: boolean; isNamed: boolean }) {
