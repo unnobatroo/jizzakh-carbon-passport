@@ -10,7 +10,7 @@ Each row is a disagreement found in live data. "Rule" is what I recommend the pr
 | **Which district holds AMMC Jizzakh Cement?** | Specification and registered office: Zafarobod | HDX, OpenStreetMap and GADM: Forish. It is 1.8 km from Zafarobod on HDX | **Ask the partner.** Forish until confirmed |
 | **2025 kiln emissions, both plants** | CERR/UNDP survey: 1,919,500 t process and fuel | Climate TRACE: 567,905 t | Survey for 2025. Climate TRACE is 3.4 times lower |
 | AMMC, 2025 | Survey: grinding only, no kiln CO2 | Climate TRACE: 33,788 t CO2, with zero in six months | Survey. Both point to a stopped kiln |
-| **Who emitted 496,900 t in 2025?** | Survey: "Jizzakh Cement MCJ", 648,000 t cement, a kiln | No directory lists the company, and satellite heat shows no other large kiln | Left out and listed. Probably a duplicate entry, not proven |
+| **Who emitted 496,900 t in 2025?** | Survey: "Jizzakh Cement MCJ", 648,000 t cement, a kiln | No directory lists the company. Earlier heat checks looked only at the two known plants | **Corrected 26 December 2026.** A third plant stands in Forish (40.3843, 67.4390): built 2021–2024, hot at night on 49 dates in 2025. Very probably this entry; the owner is inferred. Still left out until Jalol approves. [Evidence](../docs/05-gap-closing-and-procurement.md#22-cement-and-lime) |
 | "Nearly 1 Mt a year combined" | Specification | 0.91 Mt (Climate TRACE 2024); 1.69 Mt (Climate TRACE 2021); 1.92 Mt (survey 2025) | Drop the phrase |
 | Huaxin capacity | GEM: 1.66 Mt cement, 2.00 Mt clinker | Survey: 2.00 Mt cement capacity, 1.94 Mt made | GEM's two figures look swapped. Use the survey |
 | AMMC capacity | GEM: 1.35 Mt | Survey: 1.00 Mt of grinding | Ask the plant |
@@ -50,6 +50,9 @@ A possible explanation for the first two rows: official statistics give Zafarobo
 | Kiln fuel | Survey: 846,400 t CO2, equal to 444 million m³ if it is all gas | Would be 59% of all distributed gas | Kilns may buy gas outside the distributor. Ask before subtracting |
 | Gas heat content | National inventory: 33.99 TJ per million m³ | CERR report: 36.0 | National inventory |
 | Grid factor | CERR report: 0.569 t/MWh, credited to the IEA's 2024 edition | [UN standard baseline of 2013](https://cdm.unfccc.int/sunsetcms/storage/contents/stored-file-20150727172951410/Standardized%20Baseline_PSB005_ver01.0.pdf): 0.569 operating margin, expired 2016 | The match suggests an old number reused. **Placeholder** until the Center gives an annual factor |
+| **Grid intensity, 2025** | [Ember](https://ember-energy.org/data/yearly-electricity-data/): 0.997 t/MWh | Climate TRACE power plant CO2 over Ember's generation: 0.456. In use: 0.569 | Ember counts the life cycle, with gas leaks upstream. Never use it for Scope 2. Direct value proposed for 2024 (0.494) and 2025 (0.456) |
+| **Low-carbon share of electricity** | Ember, 2025: 19.7% of generation, 19% of demand | The deep decarbonisation paper cited in Jalol's brief: 31% renewables as the Uzbekistan-2030 baseline | The paper was not found, so its year and definition are unknown. It may mean capacity: 26% in 2024 and 37% in 2025 on Ember's data. Use Ember, by generation |
+| Solar and wind, 2025 | Ember: 12.4% of generation | [EDB, quoted by UzDaily](https://www.uzdaily.uz/en/uzbekistan-advances-energy-transition-and-power-modernization/): 11.7% renewables in mid-2025, and over 22% in the first half in the same article | Ember, a full year with one method |
 
 ## Science conventions
 
@@ -60,4 +63,6 @@ A possible explanation for the first two rows: official statistics give Zafarobo
 | Zomin tree area | WorldCover: 13,403 ha (2020), 19,473 ha (2021) | Esri: 8,323 and 4,253 ha. Hansen, canopy above 30% in 2000: 14,437 ha | No annual map is a forest inventory. See the plan |
 | Zomin tree loss | Esri, 2020 to 2021: 4,126 ha | Hansen, 2001–2025: 71 ha | Hansen for loss |
 | Forest area | State forest fund, region: 275,200 ha (2023) | Mapped tree cover is a small fraction of that | Legal forest land is not tree cover |
+| Forest stock per hectare | National inventory, Table 6.10: 71.4 tC/ha for juniper | CTrees 2025: 23.4 in Zomin; ESA CCI 2024: 29.9; the inventory's own 29 m³/ha: 20.7 | 71.4 looks about three times too high. Change proposed, not made |
+| Orchard growth | IPCC 2006, used by the inventory: 2.1 tC/ha a year | IPCC 2019: 0.43 tC/ha a year, 8.5 at maturity | Keep 2006 (Jalol, 25 December) and show 2019 as the low end |
 | Hexagon size at this latitude | Specification: 5.16 and 0.74 km² (global averages) | Measured here: 6.12 and 0.87 km² | Compute each cell's area |
