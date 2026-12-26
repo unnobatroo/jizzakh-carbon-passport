@@ -272,7 +272,7 @@ Target: stock ±15%. For growth, a repeat visit after five years beats any singl
 N2O direct = (N_fertiliser + N_manure + N_residues) × EF1 × 44/28
 ```
 
-`EF1` is 0.010 in the national inventory. The 2019 edition gives 0.005 for dry climates, but irrigated fields may count as wet. This choice alone moves the result by half. Measure on six fields (cotton and wheat; drip, furrow and unfertilised), chambers twice a week for three weeks after each fertilising or irrigation, then every two weeks. One national campaign serves every irrigated region.
+`EF1` is 0.010 in the national inventory. The 2019 edition gives 0.005 for dry climates and 0.016 for synthetic fertiliser in wet ones. It sorts by rain, so Jizzakh is dry on paper, but irrigated fields may behave like wet ones. Fertiliser alone ranges from 34 to 80 kt between the two. Measure on six fields (cotton and wheat; drip, furrow and unfertilised), chambers twice a week for three weeks after each fertilising or irrigation, then every two weeks. One national campaign serves every irrigated region.
 
 ## 9. Joining old and new data
 
@@ -358,7 +358,7 @@ All 13 tables stay as they are.
 
 | Run | Contents | `is_series_break` |
 |---|---|---|
-| A | Forish plant, Dal Teknik, grid factor for 2024 and 2025, forest stock | none |
+| A, done as `baseline-5` | Forish plant, Dal Teknik, grid factor for 2024 and 2025, forest stock | none |
 | B | Tax Committee fuel, compressed gas overlap removed | 2024, if no shared year |
 | C | Meter totals by district | first metered year |
 | D | Livestock Tier 2 and joined head counts | 2025 break closed |

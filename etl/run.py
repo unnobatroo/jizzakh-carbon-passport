@@ -56,9 +56,9 @@ in 2025. SIAT's own note suggests that it does; the 2022 energy balance fits bet
 ranges do not cover it.
 
 Orchard growth: 2.1 tC per hectare a year up to 63, the IPCC 2006 values the national inventory uses, so the two stay comparable. The
-IPCC's 2019 values for apple-type orchards are about five times lower. With them the region's land-use removals in 2025 would be
-28 kt CO2, not 102. The ranges do not cover this either. The uptake is probably overstated: 63 tC is three times the 20.7 of the
-region's juniper forest, and growth is counted for up to 30 years without losses from pruning or replanting."""
+IPCC's 2019 values for apple-type orchards are about five times lower. With them and 24% for roots, orchards would take up 24 kt CO2
+in 2025, not 94, which is the low end of the range. The uptake is probably overstated: 63 tC is three times the 20.7 of the region's
+juniper forest, and clearing hidden by new planting is not seen. Orchards standing in 2010 count as mature and take up nothing."""
 
 # Error from sharing a regional total between districts, in percent. No source states these: they are judgement.
 SHARE = {
