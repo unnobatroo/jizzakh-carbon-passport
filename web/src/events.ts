@@ -5,8 +5,8 @@ import { type Cite, kilnImages, page, siatTable } from "./sources";
 import { plantName } from "./words";
 import { t } from "./lang";
 
-/** `when` is what the evidence allows: a month, a season or a span of years. `year` is the one to open. */
-export type Event = { kind: "opened" | "fuel" | "stopped" | "data"; year: number; when: string; title: string; text: string; cites: Cite[]; plant?: string };
+/** `when` is what the evidence allows: a month, a season or a span of years. `year` is the one to open, `month` only orders two events of one year. */
+export type Event = { kind: "opened" | "fuel" | "stopped" | "data"; year: number; month?: number; when: string; title: string; text: string; cites: Cite[]; plant?: string };
 
 function eventOf(note: Note, plants: Plant[]): Event {
   const { kind, year, year_to, plant = "" } = note;
@@ -16,9 +16,9 @@ function eventOf(note: Note, plants: Plant[]): Event {
   const about = { year, plant: plant ?? undefined };
   switch (kind) {
     case "kiln_opened":
-      return { ...about, kind: "opened", when: t(`август ${year}`, `August ${year}`), title: t(`Открылся ${name}`, `${name} opened`), text: name.startsWith("Huaxin") ? t("Печь видна на тепловых снимках со второй половины года.", "The kiln shows on thermal images from the second half of the year.") : t("До 2021 года на этом месте была степь. Печь работает на угле.", "Until 2021 this was open steppe. The kiln burns coal."), cites: kilns(t("Запуск печи", "Start of the kiln")) };
+      return { ...about, kind: "opened", month: 8, when: t(`август ${year}`, `August ${year}`), title: t(`Открылся ${name}`, `${name} opened`), text: name.startsWith("Huaxin") ? t("Печь видна на тепловых снимках со второй половины года.", "The kiln shows on thermal images from the second half of the year.") : t("До 2021 года на этом месте была степь. Печь работает на угле.", "Until 2021 this was open steppe. The kiln burns coal."), cites: kilns(t("Запуск печи", "Start of the kiln")) };
     case "kiln_stopped":
-      return { ...about, kind: "stopped", year: year - 1, when: t("около июня 2024", "about June 2024"), title: t(`Остановилась печь ${name}`, `Kiln of ${name} stopped`), text: t("На тепловых снимках печь остыла. Завод продолжает молоть цемент.", "Thermal images show the kiln has cooled. The plant still grinds cement."), cites: kilns(t("Остановка печи", "Stop of the kiln")) };
+      return { ...about, kind: "stopped", year: year - 1, month: 6, when: t("около июня 2024", "about June 2024"), title: t(`Остановилась печь ${name}`, `Kiln of ${name} stopped`), text: t("На тепловых снимках печь остыла. Завод продолжает молоть цемент.", "Thermal images show the kiln has cooled. The plant still grinds cement."), cites: kilns(t("Остановка печи", "Stop of the kiln")) };
     case "assumed_output": {
       const cement = plants.find((p) => p.name === plant)?.years.find((y) => y.year === year)?.cement_t ?? 0;
       return { ...about, kind: "data", when, title: t(`${name}: выпуск неизвестен`, `${name}: output unknown`), text: t(`Для каждого года взято среднее за 2021–2023: ${whole(cement / 1000)} тыс. т цемента.`, `Every year uses the 2021–2023 average: ${whole(cement / 1000)} kt of cement.`), cites: kilns(t("Выпуск цемента", "Cement output")) };
@@ -37,4 +37,4 @@ function eventOf(note: Note, plants: Plant[]): Event {
 const HELD: Event = { kind: "data", year: 2023, when: "2023–2025", title: t("Нет новых данных по стране", "No newer national data"), text: t("Транспорт, отходы и удобрения посчитаны по 2022 году.", "Transport, waste and fertiliser are based on 2022."), cites: [page("1990–2022", t("Итоги по стране", "National totals"))] };
 
 export const eventsOf = (notes: Note[], plants: Plant[]): Event[] =>
-  [...notes.filter((n) => n.scopes.includes("scope_1")).map((n) => eventOf(n, plants)), HELD].sort((a, b) => a.year - b.year || Number(a.kind === "data") - Number(b.kind === "data"));
+  [...notes.filter((n) => n.scopes.includes("scope_1")).map((n) => eventOf(n, plants)), HELD].sort((a, b) => a.year - b.year || Number(a.kind === "data") - Number(b.kind === "data") || (a.month ?? 0) - (b.month ?? 0));

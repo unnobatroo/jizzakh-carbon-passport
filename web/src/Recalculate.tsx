@@ -9,14 +9,15 @@ import { biggestFirst, PARTS, partOf } from "./parts";
 import { type Input, type Row, rowsOf, tonnesOf } from "./rows";
 import { Fact } from "./Story";
 import { SourceList } from "./SourceList";
+import type { Pose } from "./Tortoise";
 import { type Cite, countCites, factorCites, REPO, shareCites, stepCites, warmingCite } from "./sources";
 import { componentName, gasName, plantName, sharedBy, stepName, unitName } from "./words";
 import { t } from "./lang";
 
-const GROUPS: { scope: Scope; id: string; name: string }[] = [
-  { scope: "scope_1", id: "emissions", name: t("Выбросы", "Emissions") },
-  { scope: "lulucf", id: "uptake", name: t("Поглощение", "Uptake") },
-  { scope: "scope_2", id: "electricity", name: t("Электричество", "Electricity") },
+const GROUPS: { scope: Scope; id: string; name: string; pose: Pose }[] = [
+  { scope: "scope_1", id: "emissions", name: t("Выбросы", "Emissions"), pose: "factory" },
+  { scope: "lulucf", id: "uptake", name: t("Поглощение", "Uptake"), pose: "sapling" },
+  { scope: "scope_2", id: "electricity", name: t("Электричество", "Electricity"), pose: "bulb" },
 ];
 /** The families of this page, for its menu. */
 export const NUMBER_FAMILIES = [...GROUPS, SOURCES_FAMILY];

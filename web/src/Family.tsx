@@ -1,6 +1,6 @@
 import { Link } from "lucide-react";
-import { type ComponentProps, type ReactNode, useEffect, useState } from "react";
-import { Tortoise } from "./Tortoise";
+import { type ReactNode, useEffect, useState } from "react";
+import { type Pose, Tortoise } from "./Tortoise";
 import { t } from "./lang";
 
 /** The families of cards on the main page, in order. The first one needs no heading: it opens with the total. */
@@ -11,12 +11,12 @@ export const FAMILIES = [
 ];
 export const SOURCES_FAMILY = { id: "sources", name: t("Источники", "Sources") };
 
-type Props = { id: string; name: string; pose?: ComponentProps<typeof Tortoise>["pose"]; children: ReactNode };
+type Props = { id: string; name: string; pose: Pose; children: ReactNode };
 
 /** Cards that belong together, under a heading that is its own link. The tortoise stands on the first card. */
 export const Family = ({ id, name, pose, children }: Props) => (
   <div className="family" id={id} tabIndex={-1}>
-    <header><h2><a href={`#${id}`}>{name} <Link size={16} aria-hidden /></a></h2>{pose && <Tortoise pose={pose} />}</header>
+    <header><h2><a href={`#${id}`}>{name} <Link size={16} aria-hidden /></a></h2><Tortoise pose={pose} /></header>
     {children}
   </div>
 );
