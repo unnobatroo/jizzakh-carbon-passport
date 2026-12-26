@@ -3,6 +3,7 @@ from math import hypot
 import psycopg
 import pytest
 
+from api import main
 from etl.seed import load_factors, seed
 
 SQUARE = "ST_Multi(ST_MakeEnvelope(67.5, 40.2, 67.6, 40.3, 4326))"
@@ -331,3 +332,18 @@ def test_regional_gas_matches_the_discovery_figure(conn, live):
     f = load_factors(conn, 2025)
     tco2 = live["statistics"]["region"]["gas_mcm"]["2025"] * f["natural_gas_heat_content", None]["value"] * f["natural_gas", "CO2"]["value"]
     assert tco2 == pytest.approx(live["statistics"]["region"]["gas_tco2_2025"], rel=1e-6)
+
+
+def test_a_plant_keeps_the_part_that_is_known(conn):
+    run = new_run(conn, "plants")
+    name = "Huaxin Cement Jizzakh"
+    observe(conn, run, 100, plant=name, sector="ippu", subsector="cement_process", tier=2)
+    observe(conn, run, None, plant=name, subsector="cement_fuel", gas="CO2e", co2e=(50, "AR5"), tier=2)
+    observe(conn, run, None, plant=name, sector="ippu", subsector="lime_process", missing="not reported", tier=1)
+    conn.row_factory = psycopg.rows.dict_row
+    try:
+        [plant] = main.point_sources(conn, "plants")
+    finally:
+        conn.row_factory = psycopg.rows.tuple_row
+    assert plant["missing_reason"] is None
+    assert [(y["year"], y["scope1_tco2e"], y["data_tier"]) for y in plant["years"]] == [(2025, 150, 2)]

@@ -9,6 +9,7 @@ import io
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 from functools import cache
+from math import isclose
 from typing import Literal
 
 from etl import cement, land_cover, siat, snapshots
@@ -47,6 +48,16 @@ def result(steps: Iterable[Step]) -> float:
     for s in steps:
         start = {"x": lambda a, b: a * b, "/": lambda a, b: a / b, "+": lambda a, b: a + b, "-": lambda a, b: a - b, "min": min}[s.op](start, s.value)
     return start
+
+
+def still_give(w: Working, subsector: str, activity: float, region_activity: float | None, tco2e: float, gwp: float | None) -> bool:
+    """Whether the steps give a stored figure. They use the newest factors and files, and an older run may rest on others."""
+    def same(a, b): return isclose(a, b, rel_tol=1e-6, abs_tol=1e-3)
+    if subsector == "forest":  # its quantity is carbon, not the area that is stored
+        activity = result(w.quantity)
+    elif w.quantity and not same(result(w.quantity), activity if region_activity is None else region_activity):
+        return False
+    return not w.rate or same(activity * result(w.rate) * (1 if w.is_co2e else gwp or 1), tco2e)
 
 
 @cache
@@ -175,11 +186,11 @@ def _plant(factor, stat, subsector: str, year: int, plant: str, p: Mapping[str, 
     in_survey = year == cement.SURVEY_YEAR
     if row is None and not in_survey or in_survey and subsector != "cement_electricity":
         return None
-    default = cement.SOURCE + ", default for a plant that sent no data"
+    default = cement.DEFAULT_SOURCE
     def surveyed(op, name, value, unit): return Step(op, name, value, unit, cement.SURVEY_YEAR, file=cement.SURVEY)
     # The survey turned electricity into CO2 with one factor. It is taken out again, and the year's own factor goes in.
     power = [surveyed("x", "surveyed_cement_electricity", p["electricity_kt"] * 1000, "t CO2"),
-             Step("/", "survey_grid_factor", cement.SURVEY_GRID, "t/MWh", cement.SURVEY_YEAR, source_ref=cement.SOURCE),
+             Step("/", "survey_grid_factor", cement.SURVEY_GRID, "t/MWh", cement.SURVEY_YEAR, source_ref=cement.GRID_SOURCE),
              surveyed("/", "surveyed_cement", p["cement_kt"] * 1000, "t cement"), factor("x", "grid_factor", "grid_electricity", "CO2")]
     if in_survey:
         return Working([surveyed("x", "surveyed_cement", p["cement_kt"] * 1000, "t cement")], power)
@@ -204,5 +215,6 @@ def _plant(factor, stat, subsector: str, year: int, plant: str, p: Mapping[str, 
         else:
             rate = [Step("x", "power_per_cement", cement.KWH_PER_T / 1000, "MWh/t", cement.SURVEY_YEAR, source_ref=default), factor("x", "grid_factor", "grid_electricity", "CO2")]
     if subsector == "cement_fuel" and row["fuel"] == "gas":
-        rate = [ratio, surveyed("x", "heat_per_clinker", kcal * 4.184 / 1e6, "TJ/t"), factor("x", "gas_factor", "natural_gas", "CO2")]
+        heat = Step("x", "heat_per_clinker", kcal * 4.184 / 1e6, "TJ/t", cement.SURVEY_YEAR, **({"source_ref": default} if plant == cement.AMMC else {"file": cement.SURVEY}))
+        rate = [ratio, heat, factor("x", "gas_factor", "natural_gas", "CO2")]
     return Working(quantity, rate)

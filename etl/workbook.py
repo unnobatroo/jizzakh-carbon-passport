@@ -8,6 +8,7 @@ import json
 import os
 import re
 import sys
+from math import isclose
 from pathlib import Path
 from typing import Literal
 
@@ -39,6 +40,7 @@ CITATIONS = [
      "с. 182: 29 м³ древесины на гектар спелых хвойных, пересчитано по табл. 6.10, с. 187"),
     ("IPCC default 15.3 tC/TJ x 44/12, as used in ", "МГЭИК: 15,3 т C/ТДж × 44/12, по "),
     ("CERR for UNDP, cement baseline (2026), credited there to the IEA's 2024 edition", "CERR для ПРООН, цементная отрасль (2026), со ссылкой на МЭА, 2024"),
+    ("CERR/UNDP cement baseline 2026", "CERR и ПРООН, цементная отрасль (2026)"), ("default for a plant that sent no data", "по умолчанию для завода без данных"),
     ("CERR for UNDP, cement baseline (2026), default factor", "CERR для ПРООН, цементная отрасль (2026), значение по умолчанию"),
     ("CO2 of Uzbek power plants, over Ember yearly generation (CC BY 4.0, file of 1 December 2026)",
      "CO₂ электростанций Узбекистана, делённый на годовую выработку по Ember (CC BY 4.0, файл от 1 декабря 2026)"),
@@ -141,6 +143,10 @@ class Sheet:
 
     def close(self) -> None:
         self.sheet.autofilter(0, 0, self.row - 1, self.last_column)
+
+
+class OutdatedRun(ValueError):
+    """The run rests on factors or source files that have been replaced since, so its calculation cannot be written out again."""
 
 
 def build(conn: psycopg.Connection, run: dict, lang: Lang = "ru") -> bytes:
@@ -246,6 +252,8 @@ def build(conn: psycopg.Connection, run: dict, lang: Lang = "ru") -> bytes:
         year, subsector, gas = r["year"], r["subsector"], r["gas"]
         w = workings.working(factors[year], subsector, gas, year, r["code"], r["plant"])
         where = r["plant"] or (area[r["code"]] if subsector == "forest" else t("вся область", "whole region"))
+        if r["allocation_method"] and (r["allocation_method"], year, r["code"]) not in share_at:
+            raise OutdatedRun(run["version_tag"])
         share = share_at[r["allocation_method"], year, r["code"]] if r["allocation_method"] else 1.0
         gwp = 1.0 if gas in ("CO2", "CO2e") else warming_at[gas]
         unit = r["activity_unit"]
@@ -253,6 +261,8 @@ def build(conn: psycopg.Connection, run: dict, lang: Lang = "ru") -> bytes:
             amount, rate, unit = float(r["tonnes"]), 1.0, "t CO2"
         else:
             amount = worked(t("количество", "amount"), w.quantity, subsector, gas, year, where) if w.quantity else float(r["activity_value"] if r["plant"] else regional[year, subsector, gas])
+            if not w.rate and r["emission_factor_id"] not in rate_at:
+                raise OutdatedRun(run["version_tag"])
             rate = worked(t("тонн на единицу", "tonnes per unit"), w.rate, subsector, gas, year, where) if w.rate else rate_at[r["emission_factor_id"]]
             if w.is_co2e:
                 gwp = 1.0
@@ -261,6 +271,8 @@ def build(conn: psycopg.Connection, run: dict, lang: Lang = "ru") -> bytes:
         row = calc.row + 1
         value = {k: v[1] if isinstance(v, tuple) else v for k, v in (("amount", amount), ("share", share), ("rate", rate), ("gwp", gwp))}
         here = value["amount"] * value["share"]
+        if not isclose(here * value["rate"] * value["gwp"], r["tonnes"] * r["gwp"], rel_tol=1e-6, abs_tol=1e-3):
+            raise OutdatedRun(run["version_tag"])
         calc.add(year, area[r["code"]], names["components"][subsector] + (f", {r['plant'].replace(BUILDER, '')}" if r["plant"] else ""), gases[gas], scopes[r["scope"]], amount, share,
                  (f"F{row}*G{row}", here), names["units"][unit], rate, gwp, (f"H{row}*J{row}*K{row}", here * value["rate"] * value["gwp"]))
 

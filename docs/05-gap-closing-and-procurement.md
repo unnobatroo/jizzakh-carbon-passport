@@ -200,7 +200,7 @@ Uncertainty is the present range for the regional figure. "Expected" values are 
 | Enteric methane: dairy, other cattle, sheep, goats, horses (5) | 1,528 | ±30% | 2019 factors as a cross-check | Animal register, breed and age | No satellite helps | Weight, milk and feed survey | ±20% | **Fund via grant** (small) |
 | Manure methane (5) and manure N2O (5) | 232 | −38 to +57% | – | Large farms' manure systems | – | Same survey, storage questions | ±35% | **Fund via grant** (same visit) |
 | Nitrogen excreted (5) | in the row below | ±50% | – | Feed protein tables, Livestock Institute | – | Feed samples | ±25% | **Fund via grant** (same visit) |
-| Soil N2O: fertiliser, manure on soils, two indirect ratios (4) | 550 | −100 to +304% | Show both ends of the 2019 factor: 0.005 dry, 0.016 wet. See the note below | Fertiliser sales by district | – | Gas chambers on irrigated fields, two seasons | ±70% | **Request** sales; chambers only nationally |
+| Soil N2O: fertiliser, manure on soils, two indirect ratios (4) | 550 | −89 to +219% | Show both ends of the 2019 factor: 0.005 dry, 0.016 wet. See the note below | Fertiliser sales by district | – | Gas chambers on irrigated fields, two seasons | ±70% | **Request** sales; chambers only nationally |
 | Orchard growth and mature stock (2) | −94 | ±75% | 2019 values as the low end | Planting-year register | – | 60 orchards | ±25% | **Fund via grant** (small) |
 | Forest stock (1) | indicator | 20.7, range −35 to +80%; was 71.4 | CTrees or ESA CCI | Forestry Agency plots | Planet or Chloris, section 4 | 40 plots, then drone LiDAR | ±15% | **Do now** |
 
@@ -374,7 +374,7 @@ Renting or borrowing the leak camera cuts the total by about half. Buy it only f
 
 | Programme | What was verified | Fit |
 |---|---|---|
-| [IKI Small Grants](https://www.international-climate-initiative.com/en/find-funding/small-grants/small-grants-2026/) | €60,000 to €200,000. **Closes 8 January 2027.** Projects start from the second quarter of 2028. For small organisations based in a developing country | Right size, slow. The applicant must be a local organisation |
+| [IKI Small Grants](https://www.international-climate-initiative.com/en/find-funding/small-grants/small-grants-2026/) | €60,000 to €200,000. **Closes 8 January 2027.** Projects start from the second quarter of 2028. For small organisations based in a developing country, and only for nature-based solutions | Does not fit: carbon accounting is not a nature-based solution |
 | World Bank market programme (PMI) | Supports the plant reporting roadmap above | Best fit for plant data |
 | World Bank geospatial project | $35 million, 2025–2030, Cadastre Agency | Borders |
 | [GIZ regional grant](https://frank.uz/en/news-en/uzbekistan-will-attract-a-e9-million-giz-grant-for-regional-development-and-green-projects/) | €9 million, 2026–2029, extra pilots named in **Bakhmal** | Orchards and livestock in Bakhmal |

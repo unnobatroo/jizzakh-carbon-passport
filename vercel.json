@@ -14,7 +14,7 @@
     "web": {
       "root": "web",
       "framework": "vite",
-      "headers": [{ "source": "/tiles/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] }]
+      "headers": [{ "source": "/(tiles|ground)/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] }]
     }
   },
   "rewrites": [

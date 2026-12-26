@@ -8,10 +8,10 @@ Each row is a disagreement found in live data. "Rule" is what I recommend the pr
 |---|---|---|---|
 | **Which district holds Huaxin?** | HDX and GADM: Zafarobod. The plant's [impact assessment](https://ewsdata.rightsindevelopment.org/files/documents/80/IFC-42380.pdf) also says Zafarobod | OpenStreetMap: Forish, 230 m outside Zafarobod | Zafarobod, the site address, until a cadastre polygon settles it |
 | **Which district holds AMMC Jizzakh Cement?** | Specification and registered office: Zafarobod | HDX, OpenStreetMap and GADM: Forish. It is 1.8 km from Zafarobod on HDX | **Ask the partner.** Forish until confirmed |
-| **2025 kiln emissions, both plants** | CERR/UNDP survey: 1,919,500 t process and fuel | Climate TRACE: 567,905 t | Survey for 2025. Climate TRACE is 3.4 times lower |
+| **2025 kiln emissions, Huaxin and AMMC** | CERR/UNDP survey: 1,422,600 t process and fuel, all Huaxin | Climate TRACE: 567,905 t | Survey for 2025. Climate TRACE is 2.5 times lower, and lists neither Jizzax sement (496,900 t) nor Dal Teknik (11,800 t) |
 | AMMC, 2025 | Survey: grinding only, no kiln CO2 | Climate TRACE: 33,788 t CO2, with zero in six months | Survey. Both point to a stopped kiln |
 | **Who emitted 496,900 t in 2025?** | Survey: "Jizzakh Cement MCJ", 648,000 t cement, a kiln | No directory lists the company. Earlier heat checks looked only at the two known plants | **Corrected 26 December 2026.** A third plant stands in Forish (40.3843, 67.4390): built 2021–2024, hot at night on 49 dates in 2025. Jalol confirmed the owner, "Jizzax sement" MCHJ. In run `baseline-5`. [Evidence](../docs/05-gap-closing-and-procurement.md#22-cement-and-lime) |
-| "Nearly 1 Mt a year combined" | Specification | 0.91 Mt (Climate TRACE 2024); 1.69 Mt (Climate TRACE 2021); 1.92 Mt (survey 2025) | Drop the phrase |
+| "Nearly 1 Mt a year combined" | Specification | 0.91 Mt (Climate TRACE 2024); 1.69 Mt (Climate TRACE 2021); 1.42 Mt (survey 2025) | Drop the phrase |
 | Huaxin capacity | GEM: 1.66 Mt cement, 2.00 Mt clinker | Survey: 2.00 Mt cement capacity, 1.94 Mt made | GEM's two figures look swapped. Use the survey |
 | AMMC capacity | GEM: 1.35 Mt | Survey: 1.00 Mt of grinding | Ask the plant |
 | Huaxin parts and total | Process, fuel and power add up to 1,512.9 kt | Same table states 1,455.8 kt | Ask CERR; carry the 4% gap as uncertainty |

@@ -113,24 +113,32 @@ def quieten_surroundings(picture: Image.Image, transform) -> Image.Image:
     return Image.composite(picture, around, inside)
 
 
-if __name__ == "__main__":
-    Image.MAX_IMAGE_PIXELS = None
-    top = max(ZOOMS)
-    left, first, right, last = grid(top)
-    metres = 2 * EDGE / 2**top / SIZE
-    shape = ((last - first + 1) * SIZE, (right - left + 1) * SIZE)
-    transform = from_origin(left * SIZE * metres - EDGE, EDGE - first * SIZE * metres, metres, metres)
-    picture = quieten_surroundings(Image.fromarray(mosaic(shape, transform).transpose(1, 2, 0)), transform)
-    shutil.rmtree(TILES, ignore_errors=True)
+def canvas(size: int) -> tuple[tuple[int, int], rasterio.Affine]:
+    """The shape and place of a picture that fills the tiles of the closest zoom."""
+    left, first, right, last = grid(max(ZOOMS))
+    metres = 2 * EDGE / 2 ** max(ZOOMS) / size
+    return ((last - first + 1) * size, (right - left + 1) * size), from_origin(left * size * metres - EDGE, EDGE - first * size * metres, metres, metres)
+
+
+def cut(picture: Image.Image, size: int, folder: Path, shrink_with=Image.Resampling.LANCZOS, **options) -> None:
+    """Writes the picture as tiles for every zoom."""
+    left, first, _, _ = grid(max(ZOOMS))
+    shutil.rmtree(folder, ignore_errors=True)
     for zoom in reversed(ZOOMS):
-        shrink = 2 ** (top - zoom)
-        scaled = picture.resize((math.ceil(picture.width / shrink), math.ceil(picture.height / shrink)), Image.Resampling.LANCZOS)
+        shrink = 2 ** (max(ZOOMS) - zoom)
+        scaled = picture.resize((math.ceil(picture.width / shrink), math.ceil(picture.height / shrink)), shrink_with)
         west, north, east, south = grid(zoom)
         for x in range(west, east + 1):
             for y in range(north, south + 1):
-                corner = (x * SIZE - left * SIZE // shrink, y * SIZE - first * SIZE // shrink)
-                file = TILES / str(zoom) / str(x) / f"{y}.webp"
+                corner = (x * size - left * size // shrink, y * size - first * size // shrink)
+                file = folder / str(zoom) / str(x) / f"{y}.webp"
                 file.parent.mkdir(parents=True, exist_ok=True)
-                scaled.crop((*corner, corner[0] + SIZE, corner[1] + SIZE)).save(file, quality=74, method=5)
-    files = list(TILES.rglob("*.webp"))
-    print(len(files), "tiles,", sum(f.stat().st_size for f in files) // 1_000_000, "MB")
+                scaled.crop((*corner, corner[0] + size, corner[1] + size)).save(file, method=5, **options)
+    files = list(folder.rglob("*.webp"))
+    print(folder.name, len(files), "tiles,", round(sum(f.stat().st_size for f in files) / 1e6, 1), "MB")
+
+
+if __name__ == "__main__":
+    Image.MAX_IMAGE_PIXELS = None
+    shape, transform = canvas(SIZE)
+    cut(quieten_surroundings(Image.fromarray(mosaic(shape, transform).transpose(1, 2, 0)), transform), SIZE, TILES, quality=74)

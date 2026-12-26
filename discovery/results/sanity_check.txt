@@ -28,7 +28,7 @@
   TRAP  the API's area totals already net off land-use removals: subtract that sector before calling anything gross
   TRAP  wastewater model puts 551,303 people in Arnasoy; the official population is 42,500
   TRAP  CO2e uses GWP 27.0 for CH4 (AR6), not the 28 used under AR5: fetch gases separately and convert ourselves
-  TRAP  2025 cement: Climate TRACE 567,905 t, plant survey 1,919,500 t (3.4x)
+  TRAP  2025 cement: Climate TRACE 567,905 t, plant survey 1,422,600 t (2.5x)
 
 4. Land cover
   Zafarobod: IO trees 2017-2025 [0, 0, 10, 0, 1, 1, 1, 13, 2] ha; WorldCover trees 63 then 65 ha; Hansen canopy >30% 14 ha, 25-year loss 4.7 ha

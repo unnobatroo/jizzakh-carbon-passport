@@ -1,7 +1,8 @@
 import { ChevronDown } from "lucide-react";
+import type { CSSProperties } from "react";
 import type { Component, Slice } from "./api";
 import { Formula, OnlyFormula } from "./Formula";
-import { mass, percent } from "./format";
+import { change, mass, percent } from "./format";
 import { groupsOf } from "./groups";
 import { PARTS, partOf } from "./parts";
 
@@ -9,6 +10,7 @@ type Props = { parts: Slice[]; components: Component[]; year: number; onToggle?:
 
 /** Parts of one figure, the largest first. Each opens to its calculations. */
 export function PartList({ parts, components, year, onToggle }: Props) {
+  const isMixed = parts.some((p) => p.tco2e > 0) && parts.some((p) => p.tco2e < 0); // orchards cleared while the forest grows: no shares of a whole
   const whole = parts.reduce((sum, p) => sum + Math.abs(p.tco2e), 0);
   return (
     <div className="parts">
@@ -20,8 +22,8 @@ export function PartList({ parts, components, year, onToggle }: Props) {
             <summary>
               <Icon size={16} color={ink} aria-hidden />
               <span className="name">{name}</span>
-              <b>{mass(Math.abs(tco2e))}</b>
-              <span className="share">{percent(Math.abs(tco2e) / whole)}</span>
+              <b>{scope === "lulucf" && tco2e > 0 ? change(tco2e) : isMixed ? mass(tco2e) : mass(Math.abs(tco2e))}</b>
+              <span className="share">{!isMixed && percent(Math.abs(tco2e) / whole)}</span>
               <ChevronDown size={16} aria-hidden className="chevron" />
             </summary>
             <div className="formulas">
@@ -36,7 +38,7 @@ export function PartList({ parts, components, year, onToggle }: Props) {
 
 /** What a figure is made of, as one bar. With one part open, the rest go quiet. */
 export const Mix = ({ parts, colour, open }: { parts: Slice[]; colour?: string; open?: string }) => (
-  <span className="mix" aria-hidden="true">{parts.map(({ part, tco2e }) => <i key={part} data-quiet={isQuiet(parts, part, open)} style={{ flexGrow: Math.abs(tco2e), background: colour ?? PARTS[part]!.colour }} />)}</span>
+  <span className="mix" aria-hidden="true" style={{ "--whole": parts.reduce((sum, p) => sum + Math.abs(p.tco2e), 0) } as CSSProperties}>{parts.map(({ part, tco2e }) => <i key={part} data-quiet={isQuiet(parts, part, open)} style={{ width: `calc(100% * ${Math.abs(tco2e)} / var(--whole))`, background: colour ?? PARTS[part]!.colour }} />)}</span>
 );
 
 /** Whether another part of the same bar is the open one. */

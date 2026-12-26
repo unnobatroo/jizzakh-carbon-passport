@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from psycopg.rows import dict_row
 from pydantic import BaseModel
 
-from etl import workbook, workings
+from etl import cement, workbook, workings
 from etl.seed import DEFAULT_DATABASE_URL, load_factors
 
 app = FastAPI(title="Jizzakh carbon passport", version="0.1.0")
@@ -356,7 +356,8 @@ def passport(conn: Conn, code: Code, year: int = 2025, run: RunTag = "latest") -
     for component in components:
         for c in component["calculations"]:
             steps = workings.working(factors, component["subsector"], c["gas"], year, code if unit["unit_type"] == "district" else None, c["plant"])
-            if steps:
+            region_activity = c["region_activity"] if c["shared_by"] else None
+            if steps and workings.still_give(steps, component["subsector"], c["activity_value"], region_activity, c["tco2e"], c["gwp100"]):
                 c |= {"quantity": [asdict(s) for s in steps.quantity], "rate": [asdict(s) for s in steps.rate]}
     road = sum(c["tco2e"] for c in components if c["subsector"] == "road")
     overlap = {"subsector": "road", "up_to_tco2e": road * factors["road_cng_share", None]["value"],
@@ -398,9 +399,10 @@ def point_sources(conn: Conn, run: RunTag = "latest") -> list[PointSource]:
         "JOIN (SELECT point_source_id, CASE WHEN bool_and(reason IS NOT NULL) THEN max(reason) END AS reason, "
         "      coalesce(jsonb_agg(jsonb_build_object('year', year, 'scope1_tco2e', s1, 'scope2_tco2e', s2, 'cement_t', cement, 'data_tier', tier) "
         "                         ORDER BY year) FILTER (WHERE reason IS NULL), '[]') AS years "
-        "      FROM (SELECT point_source_id, year, max(missing_reason) AS reason, coalesce(sum(mass_t * gwp100) FILTER (WHERE scope = 'scope_1'), 0) AS s1, "
-        "            coalesce(sum(mass_t * gwp100) FILTER (WHERE scope = 'scope_2'), 0) AS s2, max(activity_value) AS cement, min(data_tier) AS tier "
-        "            FROM activity_observations o JOIN gwp_values g ON g.gas = o.gas AND g.gwp_ar_version = %(ar)s "
+        "      FROM (SELECT point_source_id, year, CASE WHEN bool_and(missing_reason IS NOT NULL) THEN max(missing_reason) END AS reason, coalesce(sum(coalesce(mass_t * gwp100, emissions_tco2e)) FILTER (WHERE scope = 'scope_1'), 0) AS s1, "
+        "            coalesce(sum(coalesce(mass_t * gwp100, emissions_tco2e)) FILTER (WHERE scope = 'scope_2'), 0) AS s2, "
+        "            max(activity_value) FILTER (WHERE activity_unit = 't cement') AS cement, min(data_tier) FILTER (WHERE missing_reason IS NULL) AS tier "
+        "            FROM activity_observations o LEFT JOIN gwp_values g ON g.gas = o.gas AND g.gwp_ar_version = %(ar)s "
         "            WHERE inventory_run_id = %(id)s GROUP BY 1, 2) by_year GROUP BY 1) y ON y.point_source_id = p.id "
         "ORDER BY p.name", {"id": (found := _run(conn, run))["id"], "ar": found["gwp_ar_version"]}).fetchall()
 
@@ -409,8 +411,19 @@ def point_sources(conn: Conn, run: RunTag = "latest") -> list[PointSource]:
 def workbook_file(conn: Conn, run: RunTag = "latest", lang: workbook.Lang = "ru") -> Response:
     """The whole calculation in Excel, in Russian or English, as live formulas over the numbers the sources print."""
     found = _run(conn, run)
-    return Response(workbook.build(conn, found, lang), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    try:
+        book = workbook.build(conn, found, lang)
+    except workbook.OutdatedRun as error:
+        raise HTTPException(409, f"run '{error}' rests on earlier factors or sources: its workbook can no longer be made") from error
+    return Response(book, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     headers={"Content-Disposition": f'attachment; filename="jizzakh-carbon-passport-{found["version_tag"]}-{lang}.xlsx"'})
+
+
+@app.get("/api/v1/names")
+def names(conn: Conn, lang: workbook.Lang = "ru") -> dict[str, Any]:
+    """What the site, the workbook and the notebook call each thing, the formulas they show, and where each factor is printed."""
+    printed = conn.execute("SELECT DISTINCT source_ref FROM emission_factors").fetchall()
+    return workbook.NAMES[lang] | {"citations": {f["source_ref"]: workbook.citation(f["source_ref"], lang) for f in [*printed, {"source_ref": cement.DEFAULT_SOURCE}, {"source_ref": cement.GRID_SOURCE}]}}
 
 
 @app.get("/api/v1/layers/geojson")

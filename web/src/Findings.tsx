@@ -1,11 +1,12 @@
 import { Lightbulb, MapPin } from "lucide-react";
 import { useState } from "react";
 import type { Area, GridFactor, Plant } from "./api";
+import { Axis, lines, marksTo } from "./Axis";
 import { Named } from "./Cite";
 import { LOCALE, mass, number, percent } from "./format";
 import { Heading } from "./Heading";
 import { PARTS } from "./parts";
-import type { Cite } from "./sources";
+import { type Cite, gridCite, kilnImages, page, plantTable } from "./sources";
 import { t } from "./lang";
 
 /** The files of etl/site_pictures.py, a clear day a year, and what they show. */
@@ -22,27 +23,28 @@ const FORISH_PLANT = "Jizzax sement";
 
 /** Carbon in the juniper forest, t/ha: the inventory's juniper row against its own 29 m³/ha of wood. */
 const FOREST: [name: string, stock: number][] = [[t("было", "before"), 71.4], [t("стало", "now"), 20.7]];
-const FOREST_CITES: Cite[] = [{ source: "inventory", place: t("табл. 6.10 и с. 182", "Table 6.10 and section 6.3.1"), what: t("Запас углерода и запас древесины, 29 м³/га", "Carbon stock and wood stock, 29 m³/ha") }];
-const PLANT_CITES: Cite[] = [{ source: "kilns", place: "2019–2026", what: t("Снимки площадки", "Images of the site") }, { source: "cement", place: t("табл. 4.2", "Table 4.2"), what: t("Выбросы за 2025 год, оценка опроса", "Emissions in 2025, survey estimate") }];
-const GRID_CITES: Cite[] = [{ source: "grid", place: "2021–2025", what: t("CO₂ электростанций и выработка", "CO₂ of power plants, and generation") }];
+const FOREST_CITES: Cite[] = [page(t("табл. 6.10 и с. 182", "Table 6.10 and section 6.3.1"), t("Запас углерода и запас древесины, 29 м³/га", "Carbon stock and wood stock, 29 m³/ha"))];
+const plantCites = (plant: Plant): Cite[] => [kilnImages(t("Снимки площадки", "Images of the site"), "2019–2026", plant), plantTable(t("Выбросы за 2025 год, оценка опроса", "Emissions in 2025, survey estimate"))];
+const GRID_CITES: Cite[] = [gridCite("2021–2025", t("CO₂ электростанций и выработка", "CO₂ of power plants, and generation"))];
 
-type Props = { region: Area; plants: Plant[]; grid: GridFactor[]; pinned: string; onPin: (plant: string, year: number) => void };
+type Props = { region: Area; plants: Plant[]; grid: GridFactor[]; year: number; pinned: string; onPin: (plant: string, year: number) => void };
 
 /** What the latest check changed in the picture of the region. */
-export function Findings({ region, plants, grid, pinned, onPin }: Props) {
+export function Findings({ region, plants, grid, year, pinned, onPin }: Props) {
   const plant = plants.find((p) => p.name.startsWith(FORISH_PLANT))!;
   const emitted = plant.years.at(-1)!;
   const total = region.years.find((y) => y.year === emitted.year)!.gross_scope1_tco2e.value!;
   const last = grid.at(-1)!;
   const before = grid.find((g) => g.year === 2023)!;
-  const top = Math.max(...grid.map((g) => g.t_per_mwh));
+  const marks = marksTo(1000 * Math.max(...grid.map((g) => g.t_per_mwh)));
+  const top = marks.at(-1)! / 1000;
   return (
     <section id="findings">
       <Heading icon={Lightbulb} title={t("Главные выводы", "Main findings")} />
       <Film />
       <div className="finding">
-        <h3><Named name={t("Новый цементный завод в Фарише", "A new cement plant in Forish")} cites={PLANT_CITES} /></h3>
-        <button type="button" className="pin" aria-pressed={pinned === plant.name} onClick={() => onPin(plant.name, emitted.year)}><MapPin size={16} aria-hidden /> {t("На карте", "On the map")}</button>
+        <h3><Named name={t("Новый цементный завод в Фарише", "A new cement plant in Forish")} cites={plantCites(plant)} /></h3>
+        <button type="button" className="pin" aria-pressed={pinned === plant.name && year === emitted.year} onClick={() => onPin(plant.name, emitted.year)}><MapPin size={16} aria-hidden /> {t("На карте", "On the map")}</button>
         <p>{t(
           <>Jizzax sement работает с августа 2024 года. За {emitted.year} год он выбросил около {mass(emitted.scope1_tco2e)}, это {percent(emitted.scope1_tco2e / total)} выбросов области.</>,
           <>Jizzax sement has been running since August 2024. In {emitted.year} it emitted about {mass(emitted.scope1_tco2e)}, or {percent(emitted.scope1_tco2e / total)} of the region’s emissions.</>,
@@ -51,23 +53,27 @@ export function Findings({ region, plants, grid, pinned, onPin }: Props) {
       <div className="findings">
         <div>
           <h3><Named name={t("Электричество стало чище", "Electricity got cleaner")} cites={GRID_CITES} /></h3>
-          <div className="grid" role="img" aria-label={`${t("CO₂ в сети, кг на кВт·ч", "Grid CO₂, kg per kWh")}: ${grid.map((g) => `${g.year}: ${g.t_per_mwh.toLocaleString(LOCALE)}`).join(", ")}`}>
-            {grid.map(({ year, t_per_mwh }) => (
-              <span key={year} title={`${year}: ${Math.round(1000 * t_per_mwh)} ${t("г", "g")}`}>
-                {(year === before.year || year === last.year) && <b>{Math.round(1000 * t_per_mwh)}</b>}
-                <i style={{ height: `${(100 * t_per_mwh) / top}%`, background: PARTS.grid_electricity!.colour, opacity: year > before.year ? 1 : 0.4 }} />
-                {(year === grid[0]!.year || year === before.year || year === last.year) && <small>{year}</small>}
-              </span>
-            ))}
+          <div className="plot">
+            <small>{t("г CO₂ на кВт·ч", "g CO₂ per kWh")}</small>
+            <Axis marks={marks} />
+            <div className="grid lined" style={lines(marks)} role="img" aria-label={`${t("CO₂ в сети, кг на кВт·ч", "Grid CO₂, kg per kWh")}: ${grid.map((g) => `${g.year}: ${g.t_per_mwh.toLocaleString(LOCALE)}`).join(", ")}`}>
+              {grid.map(({ year, t_per_mwh }) => (
+                <span key={year} title={`${year}: ${Math.round(1000 * t_per_mwh)} ${t("г", "g")}`}>
+                  {(year === before.year || year === last.year) && <b>{Math.round(1000 * t_per_mwh)}</b>}
+                  <i style={{ height: `${(100 * t_per_mwh) / top}%`, background: PARTS.grid_electricity!.colour }} data-quiet={year <= before.year || undefined} />
+                  {(year === grid[0]!.year || year === before.year || year === last.year) && <small>{year}</small>}
+                </span>
+              ))}
+            </div>
           </div>
           <p>{t(
-            <>Граммов CO₂ на кВт·ч. За два года на {percent(1 - last.t_per_mwh / before.t_per_mwh)} меньше: заработали солнечные и ветровые станции.</>,
-            <>Grams of CO₂ per kWh. Down {percent(1 - last.t_per_mwh / before.t_per_mwh)} in two years, as solar and wind farms started up.</>,
+            <>За два года на {percent(1 - last.t_per_mwh / before.t_per_mwh)} меньше: заработали солнечные и ветровые станции.</>,
+            <>Down {percent(1 - last.t_per_mwh / before.t_per_mwh)} in two years, as solar and wind farms started up.</>,
           )}</p>
         </div>
         <div>
           <h3><Named name={t("Углерода в лесах втрое меньше", "Forests hold a third of the carbon we thought")} cites={FOREST_CITES} /></h3>
-          <dl className="stock">{FOREST.map(([name, stock], i) => <div key={name}><dt>{name}</dt><dd><i style={{ width: `${(100 * stock) / FOREST[0]![1]}%`, background: PARTS.forest!.colour, opacity: i ? 1 : 0.4 }} /><b>{number(stock)}</b></dd></div>)}</dl>
+          <dl className="stock">{FOREST.map(([name, stock], i) => <div key={name}><dt>{name}</dt><dd><i style={{ width: `${(100 * stock) / FOREST[0]![1]}%`, background: PARTS.forest!.colour, opacity: i ? 1 : 0.4 }} /><b>{number(stock)}&nbsp;{t("т/га", "t/ha")}</b></dd></div>)}</dl>
           <p>{t("Тонн углерода на гектар арчи. По двум спутниковым картам от 19 до 30. Годовое поглощение от этого не меняется.", "Tonnes of carbon per hectare of juniper. Two satellite maps give 19 to 30. The yearly uptake does not change.")}</p>
         </div>
       </div>

@@ -2,9 +2,9 @@
 
 import csv
 import io
-import json
 import re
 import zipfile
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -30,7 +30,7 @@ def test_the_steps_give_every_row_of_the_run(run):
     regional = {}
     for _, _, year, subsector, gas, activity, *_ in rows:
         regional[year, subsector, gas] = regional.get((year, subsector, gas), 0) + (activity or 0)
-    names, checked = json.dumps(workbook.NAMES), 0
+    checked = 0
     for district, plant, year, subsector, gas, activity, tonnes, factor, gwp in rows:
         w = workings.working(factors[year], subsector, gas, year, district, plant)
         if w is None:
@@ -47,7 +47,7 @@ def test_the_steps_give_every_row_of_the_run(run):
             rate /= gwp
         assert amount * rate == pytest.approx(tonnes, abs=1e-6), (subsector, gas, district or plant, year)
         for step in w.quantity + w.rate:
-            assert f'"{step.name}"' in names and f'"{step.unit}"' in names, step
+            assert all(step.name in n["steps"] and (not step.unit or step.unit in n["units"]) for n in workbook.NAMES.values()), step
     assert checked > 4000
 
 
@@ -65,10 +65,26 @@ def test_the_workbook_agrees_with_the_passports(run, lang):
     assert total == pytest.approx(stored)
 
 
+def test_a_run_on_replaced_factors_gets_no_calculation_that_does_not_give_its_figures(run):
+    """After a new version of a factor, the steps would show the new one beside the old run's tonnes."""
+    conn, run_id = run
+    found = {"id": run_id, "version_tag": "workings", "created_at": datetime.now(UTC), "gwp_ar_version": "AR5"}
+    before = load_factors(conn, 2025)
+    growth, tonnes = before["orchard_growth", None], conn.execute(
+        "SELECT sum(mass_t), sum(activity_value) FROM activity_observations WHERE inventory_run_id = %s AND year = 2025 AND subsector = 'orchards'", [run_id]).fetchone()
+    conn.execute("INSERT INTO emission_factors (sector, activity_type, value, unit, uncertainty_low_pct, uncertainty_high_pct, is_placeholder_default, source_ref, valid_from, version) "
+                 "VALUES ('lulucf', 'orchard_growth', %s, 'tC/ha/yr', 46, 46, true, 'test', 1990, 9)", [growth["value"] / 5])
+    old, new = (workings.working(f, "orchards", "CO2", 2025) for f in (before, load_factors(conn, 2025)))
+    assert workings.still_give(old, "orchards", tonnes[1], None, tonnes[0], 1)
+    assert not workings.still_give(new, "orchards", tonnes[1], None, tonnes[0], 1)
+    with pytest.raises(workbook.OutdatedRun):
+        workbook.build(conn, found)
+
+
 def test_both_languages_name_the_same_things():
     ru, en = workbook.NAMES["ru"], workbook.NAMES["en"]
     assert ru.keys() == en.keys()
     assert all(ru[k].keys() == en[k].keys() for k in ru if k != "method")
     assert [(m["part"], bool(m["own"])) for m in ru["method"]] == [(m["part"], bool(m["own"])) for m in en["method"]]
-    refs = {row["source_ref"] for row in csv.DictReader(Path("db/seeds/emission_factors.csv").read_text().splitlines())}
+    refs = {row["source_ref"] for row in csv.DictReader((Path(__file__).parents[1] / "db/seeds/emission_factors.csv").read_text().splitlines())} | {cement.DEFAULT_SOURCE, cement.GRID_SOURCE}
     assert not [c for c in map(workbook.citation, refs) if re.search(r"\b(Table|section|range|over|inventory|p)\b", c)]

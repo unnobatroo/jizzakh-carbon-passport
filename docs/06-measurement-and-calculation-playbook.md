@@ -278,7 +278,7 @@ N2O direct = (N_fertiliser + N_manure + N_residues) × EF1 × 44/28
 
 | Situation | Method (2019 Refinement, Volume 1, Chapter 5) | In the code |
 |---|---|---|
-| Old and new both exist for one or more years | **Overlap:** `y_t = x_t × Σy_overlap / Σx_overlap` | `overlap_splice` |
+| Old and new both exist for one or more years | **Overlap:** `y_t = x_t × mean(y_i / x_i)` over the shared years | `overlap_splice` |
 | No shared year, but a driver is known | **Surrogate:** `y_t = y_0 × s_t / s_0` | `surrogate_backcast` |
 | A year is missing in the middle | **Interpolate**, marked | not built |
 | Plant opened or closed | Zero outside its life, never spliced | `point_source_series` |
@@ -358,7 +358,7 @@ All 13 tables stay as they are.
 
 | Run | Contents | `is_series_break` |
 |---|---|---|
-| A, done as `baseline-5` | Forish plant, Dal Teknik, grid factor for 2024 and 2025, forest stock | none |
+| A, done as `baseline-5` | Forish plant, Dal Teknik, grid factor for 2024 and 2025, forest stock. `baseline-6` keeps every figure and corrects the ranges of soil N2O, land use and 2015 electricity | none |
 | B | Tax Committee fuel, compressed gas overlap removed | 2024, if no shared year |
 | C | Meter totals by district | first metered year |
 | D | Livestock Tier 2 and joined head counts | 2025 break closed |

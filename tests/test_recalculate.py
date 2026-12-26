@@ -1,0 +1,32 @@
+"""The page where a reader changes the numbers must start from the passport's own tonnes."""
+
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from tests.test_run import client, run  # noqa: F401  (one inventory, and the API over it)
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs Node.js 22.18 or later")
+def test_the_page_works_out_every_passport(client):  # noqa: F811
+    areas = client.get("/api/v1/passports").json()["units"]
+    passports = [client.get(f"/api/v1/passports/{a['unit']['code']}?year={y['year']}").json() for a in areas for y in a["years"]]
+    answer = subprocess.run(["node", Path(__file__).with_name("recalculate.mjs")], input=json.dumps(passports), capture_output=True, text=True, check=True).stdout
+    for passport, rows in zip(passports, json.loads(answer), strict=True):
+        where = passport["unit"]["name_en"], passport["year"]
+        for row in rows:
+            assert row["now"] == pytest.approx(row["was"], rel=1e-6, abs=1e-3), (*where, row["subsector"])
+        for scope, figure in (("scope_1", "gross_scope1_tco2e"), ("scope_2", "gross_scope2_tco2e"), ("lulucf", "lulucf_net_flux_tco2e")):
+            assert sum(r["now"] for r in rows if r["scope"] == scope) == pytest.approx(passport[figure]["value"], abs=0.01), (*where, scope)
+        # One key is one number, and the grid factor is the same field for the grid and for every plant.
+        inputs = [i for r in rows for i in r["inputs"]]
+        assert len({i["key"] for i in inputs}) == len({(i["key"], i["value"], i["unit"]) for i in inputs}), where
+        assert len({i["key"] for i in inputs if i["name"] == "grid_factor"}) == 1, where
+        people = {i["value"]: i["key"] for i in inputs if i["unit"] == "people" and i["name"].startswith("household")}
+        assert all(i["key"] == people[i["value"]] for i in inputs if i["name"] == "residents" and i["value"] in people), where
+        for row in rows:
+            if row["subsector"] == "grid_electricity":
+                assert row["doubled"] == pytest.approx(2 * row["now"]), where

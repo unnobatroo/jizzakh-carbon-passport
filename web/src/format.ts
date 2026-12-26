@@ -7,7 +7,7 @@ const tenths = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 1, maximum
 const hundredths = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const significant = new Intl.NumberFormat(LOCALE, { maximumSignificantDigits: 3 });
 const fourDigits = new Intl.NumberFormat(LOCALE, { maximumSignificantDigits: 4 });
-const minus = (s: string) => s.replace("-", "−");
+const minus = (s: string) => s.replace(/^-(?=0([.,]0+)?$)/, "").replace("-", "−");
 
 /** Whole from 100 up, one decimal below. */
 export const number = (v: number) => minus((Math.abs(v) >= 100 ? round : tenths).format(v));
@@ -22,19 +22,20 @@ export const exactPercent = (share: number) => `${fourDigits.format(100 * share)
 
 const MILLIONS = t("\u00a0млн\u00a0т", "\u00a0Mt");
 const THOUSANDS = t("\u00a0тыс.\u00a0т", "\u00a0kt");
+const TONNES = t("\u00a0т", "\u00a0t");
+const unitOf = (text: string) => [MILLIONS, THOUSANDS, TONNES].find((unit) => text.endsWith(unit))!;
 /** Tonnes in the unit a person would say. */
 export function mass(tonnes: number): string {
   const size = Math.abs(tonnes);
   if (size >= 1e6) return `${precise(tonnes / 1e6)}${MILLIONS}`;
   if (size >= 1000) return `${number(tonnes / 1000)}${THOUSANDS}`;
-  return `${whole(tonnes)}\u00a0${t("т", "t")}`;
+  return `${whole(tonnes)}${TONNES}`;
 }
 /** «5,73–7,23 млн т»: the unit once, unless the two ends need different ones. */
 export function range({ low, high }: Figure): string {
   if (low === null || high === null) return t("нет", "none");
-  const [from, to] = [low, high].map((v) => (Math.abs(v) >= 1e6 ? `${hundredths.format(v / 1e6)}${MILLIONS}` : mass(v))) as [string, string];
-  const unit = to.slice(to.indexOf("\u00a0"));
-  return `${from.endsWith(unit) ? from.slice(0, -unit.length) : from}–${to}`;
+  const [from, to] = [low, high].map((v) => (Math.abs(v) >= 1e6 ? `${minus(hundredths.format(v / 1e6))}${MILLIONS}` : mass(v))) as [string, string];
+  return `${unitOf(from) === unitOf(to) ? from.slice(0, -unitOf(to).length) : from}–${to}`;
 }
 export const percent = (share: number) => (share > 0 && share < 0.001 ? t("<0,1%", "<0.1%") : `${(share < 0.1 ? tenths : round).format(100 * share)}%`);
 export const people = (v: number) => 

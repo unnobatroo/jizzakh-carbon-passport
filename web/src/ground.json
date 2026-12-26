@@ -1,0 +1,4 @@
+{
+  "land": { "crop": "#c98a4b", "grass": "#e3dcb4", "tree": "#208368", "built": "#21201c", "bare": "#a59b8f", "water": "#6fb1dc", "wetland": "#7a87c6" },
+  "forest": { "standing": "#4cc38a", "lost": "#ff4d00" }
+}
