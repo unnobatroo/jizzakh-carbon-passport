@@ -7,7 +7,6 @@ import { t } from "./lang";
 
 /** What the latest runs moved, newest first. */
 const CHANGES = [
-  t("Диапазоны почв, садов, леса и электричества пересчитаны. Сами цифры не изменились.", "The ranges of soils, orchards, forest and electricity were worked out again. The figures themselves did not move."),
   t("Добавлен третий цементный завод в Фарише: +497 тыс. т в 2025 году.", "A third cement plant, in Forish, was added: +497 kt in 2025."),
   t("Коэффициент электросети теперь свой для каждого года: 0,569 т CO₂ на МВт·ч до 2023 года, 0,456 в 2025.", "The grid factor now changes by year: 0.569 t CO₂ per MWh to 2023, 0.456 in 2025."),
   t("Запас углерода в арчовом лесу снижен с 71,4 до 20,7 т/га.", "The carbon stock of juniper forest went down from 71.4 to 20.7 t/ha."),

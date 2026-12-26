@@ -54,7 +54,7 @@ Roads, towns, lakes and parks on the map load from OpenFreeMap (OpenStreetMap da
 
 The interface is in Russian and English (`web/src/lang.ts` picks one from `?lang=`, the last choice or the system). Its words live beside each other in the components and in `web/src/words.ts`, `web/src/parts.ts` and `web/src/names.{ru,en}.json`, which the workbook shares, and its source list in `web/src/sources.ts`.
 
-`vercel.json` puts the page and the API on Vercel as two services, over any PostgreSQL with PostGIS. The API reads through `DATABASE_URL`, which should be an account that can only read. To load a new run, set `OWNER_DATABASE_URL` for one build; without it the build leaves the database alone.
+`vercel.json` puts the page and the API on Vercel as two services, over any PostgreSQL with PostGIS. The API reads through `DATABASE_URL`, which should be an account that can only read. To load a new run, set `LOAD_DATABASE_URL` for one build; without it the build leaves the database alone.
 
 Google Earth Engine is optional. The peak greenness it gives is stored in `data/snapshots/ndvi_p90.csv`, so runs never call it. To rebuild that table, sign in once, put `GEE_PROJECT_ID=your-project-id` in `.env`, then:
 
