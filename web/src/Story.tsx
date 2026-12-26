@@ -95,7 +95,8 @@ export function Story({ areas, area, plants, grid, metric, year, pinned, onArea,
       </section>
 
       <section id="sources" tabIndex={-1}>
-        <Heading icon={BookOpen} title="Источники"><Tortoise pose="read" /></Heading>
+        <Tortoise pose="read" />
+        <Heading icon={BookOpen} title="Источники" />
         {passport && <Sources passport={passport} />}
       </section>
     </div>
@@ -144,6 +145,7 @@ function Trust({ passport, now, plants }: { passport?: Passport; now: AreaYear; 
   const gaps = passport.exclusions.map(({ subsector, reason }) => GAPS[subsector ?? ""] ?? [subsector ?? "", reason]);
   return (
     <section id="trust">
+      <Tortoise pose="search" />
       <Heading icon={Gauge} title="Точность">{surveyed > 0 ? `${percent(surveyed)} по данным заводов` : "только оценки"}</Heading>
       <p>{surveyed > 0 && "Остальное оценено."} Чем шире полоса, тем меньше точность.</p>
       <ul className="spread">
@@ -160,7 +162,7 @@ function Trust({ passport, now, plants }: { passport?: Passport; now: AreaYear; 
         })}
       </ul>
       <More title={`Не учтено: ${passport.exclusions.length}`}>
-        <div className="lead"><Tortoise pose="search" /><p>Нет данных по области: {gaps.filter(([, why]) => !why).map(([name]) => name.toLowerCase()).join(", ")}.</p></div>
+        <p>Нет данных по области: {gaps.filter(([, why]) => !why).map(([name]) => name.toLowerCase()).join(", ")}.</p>
         <dl className="table">{gaps.filter(([, why]) => why).map(([name, why]) => <div key={name}><dt>{name}</dt><dd>{why}</dd></div>)}</dl>
       </More>
       {overlap && overlap.up_to_tco2e > 0 && (

@@ -6,6 +6,7 @@
 import io
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -19,12 +20,46 @@ from etl.run import SHARE, drivers
 from etl.seed import DEFAULT_DATABASE_URL, REGION, load_factors
 
 NAMES = json.loads((Path(__file__).parents[1] / "web/src/names.json").read_text())
-SCOPES = {"scope_1": "Прямые", "scope_2": "Электричество", "lulucf": "Деревья"}
+SCOPES = {"scope_1": "Прямые", "scope_2": "Электричество", "lulucf": "Поглощение"}
+BUILDER = " (AMMC-built)"  # set aside from the plant's name, as on the site
 GASES = {"CO2": "CO₂", "CH4": "CH₄", "CH4_fossil": "CH₄ (из топлива)", "N2O": "N₂O", "CO2e": "CO₂-экв."}
 OPS = {"x": "×", "/": "÷", "+": "+", "-": "−", "min": "не больше"}
 FORMULAS = {"x": "{0}*{1}", "/": "{0}/{1}", "+": "{0}+{1}", "-": "{0}-{1}", "min": "MIN({0},{1})"}
 SHARE_TITLES = {"population": "по жителям", "gas": "по жителям с газом", "lpg": "по жителям без газа", "crops": "по посевам",
                 "orchards": "по садам", "cows": "по молоку", "herd": "по скоту на мясо"}
+
+# The factor table cites in English. The workbook is read in Russian.
+CITATIONS = [
+    ("NIR 1990-2022: gas-fuelled road CO2 8,787 Gg (key category table) of 16,710 Gg CO2e from road transport (Table 3.23), 2022",
+     "Кадастр Узбекистана 1990–2022, данные за 2022 год: 8787 тыс. т CO₂ от машин на газе из 16 710 тыс. т CO₂-экв. автотранспорта (табл. 3.23)"),
+    ("p. 182: 29 m3 of wood per hectare of mature conifers; converted with the rates of its Table 6.10, p. 187",
+     "с. 182: 29 м³ древесины на гектар спелых хвойных, пересчитано по табл. 6.10, с. 187"),
+    ("IPCC default 15.3 tC/TJ x 44/12, as used in ", "МГЭИК: 15,3 т C/ТДж × 44/12, по "),
+    ("CERR for UNDP, cement baseline (2026), credited there to the IEA's 2024 edition", "CERR для ПРООН, цементная отрасль (2026), со ссылкой на МЭА, 2024"),
+    ("CERR for UNDP, cement baseline (2026), default factor", "CERR для ПРООН, цементная отрасль (2026), значение по умолчанию"),
+    ("CO2 of Uzbek power plants, over Ember yearly generation (CC BY 4.0, file of 1 December 2026)",
+     "CO₂ электростанций Узбекистана, делённый на годовую выработку по Ember (CC BY 4.0, файл от 1 декабря 2026)"),
+    (", read through the UK emission factor review (Defra, cat07/1501271257)", ", по обзору Defra (cat07/1501271257)"),
+    ("value from IPCC 2006 Vol. 2 Table 2.5 through the Defra review", "значение МГЭИК 2006, т. 2, табл. 2.5, по обзору Defra"),
+    ("over herds in Tables 5.9 and 5.10", "делённая на поголовье из табл. 5.9 и 5.10,"), ("over nitrogen excreted (Tables", "делённая на азот в навозе (табл."), ("over Table", "делённая на табл."),
+    ("Uzbekistan inventory", "Кадастр Узбекистана"), ("Tashkent", "Ташкент,"), ("January", "январь"),
+    ("IPCC 2019 Refinement", "МГЭИК 2019,"), ("IPCC 2006", "МГЭИК 2006,"), (" Vol.", " т."), (" Ch.", ", гл."), ("2 Table", "2, табл."), ("4 Table", "4, табл."), ("5 Table", "5, табл."), ("10 Table", "10, табл."), ("11 Table", "11, табл."),
+    ("developing countries", "развивающиеся страны"), ("Asia", "Азия"), ("temperate perennial crops", "многолетние культуры умеренного пояса"), ("dry climates", "сухой климат"),
+    ("combined range", "диапазон"), ("and range", "диапазон"), ("range", "диапазон"), ("section", "раздел"), ("Table", "табл."), ("pp.", "с."), ("p.", "с."),
+]
+
+
+def citation(reference: str) -> str:
+    for english, russian in CITATIONS:
+        reference = reference.replace(english, russian)
+    return re.sub(r"(?<=\d)-(?=\d)", "–", re.sub(r"(?<=\d) (?=с\. |диапазон|делённая)", ", ", reference))
+
+
+def file_title(name: str) -> str:
+    stem = name.split(".")[0]
+    table = stem.removeprefix("siat_")
+    return NAMES["files"][stem] if stem in NAMES["files"] else f"SIAT, таблица {table}: {NAMES['tables'][table]}"
+
 
 GUIDE = """Как читать
 Это расчёт всех цифр углеродного паспорта Джизакской области за 2015–2025 годы. Каждый итог здесь — формула. Числа из источников можно менять, и всё пересчитается.
@@ -35,12 +70,12 @@ GUIDE = """Как читать
 Расчёт: одна строка на каждый показатель, газ, район и год.
 Шаги: откуда берутся количество в области и сложные коэффициенты. Последняя ячейка столбца «Результат» идёт в расчёт.
 Доли: чем делили цифру области между районами.
-Коэффициенты: сколько газа даёт единица топлива или одно животное. Отмечены стандартные значения МГЭИК, которые ждут замены на национальные.
-Источники: файлы, из которых взяты числа, с датой загрузки и контрольной суммой SHA-256.
+Коэффициенты: сколько газа даёт единица топлива или одно животное. Отмечены временные значения: их заменят, когда появятся национальные.
+Источники: откуда взяты числа, дата загрузки и контрольная сумма SHA-256 каждого файла.
 
 Что важно помнить
 Это черновик. Почти все цифры районов, кроме цемента, — доли от цифры области.
-Электричество не входит в баланс. Баланс = прямые выбросы + деревья. Минус у деревьев значит поглощение.
+Электричество не входит в баланс. Чистый баланс = прямые выбросы + поглощение. Поглощение записано со знаком минус.
 Площадь зелени никогда не вычитается из выбросов.
 Диапазоны неопределённости здесь не считаются, они есть в паспорте."""
 
@@ -59,8 +94,9 @@ ORDER BY o.year, u.code, o.scope, o.subsector, o.gas
 class Sheet:
     """Rows written one under the other. A formula is stored with its result, so that viewers which never recalculate show it too."""
 
-    def __init__(self, book: xlsxwriter.Workbook, name: str, columns: dict[str, int], bold, number):
+    def __init__(self, book: xlsxwriter.Workbook, name: str, columns: dict[str, int], bold, number, text):
         self.sheet, self.name, self.number, self.row = book.add_worksheet(name), name, number, 1
+        self.text = text
         self.sheet.write_row(0, 0, columns, bold)
         for i, width in enumerate(columns.values()):
             self.sheet.set_column(i, i, width)
@@ -72,7 +108,7 @@ class Sheet:
             if isinstance(cell, tuple):
                 self.sheet.write_formula(self.row, column, "=" + cell[0], self.number, cell[1])
             elif cell is not None:
-                self.sheet.write(self.row, column, cell, self.number if isinstance(cell, float) else None)
+                self.sheet.write(self.row, column, cell, self.number if isinstance(cell, float) else self.text if isinstance(cell, str) else None)
         self.row += 1
         return self.row - 1
 
@@ -92,8 +128,10 @@ def build(conn: psycopg.Connection, run: dict) -> bytes:
 
     out = io.BytesIO()
     book = xlsxwriter.Workbook(out, {"in_memory": True})
-    bold = book.add_format({"bold": True, "text_wrap": True, "valign": "top", "bottom": 1})
+    bold = book.add_format({"bold": True, "text_wrap": True, "valign": "top", "bottom": 1, "indent": 1})
     number = book.add_format({"num_format": "#,##0.######"})
+    whole = book.add_format({"num_format": "#,##0"})
+    text = book.add_format({"indent": 1})  # keeps a unit off the number before it
     guide = book.add_worksheet("Как читать")
     guide.set_column(0, 0, 120, book.add_format({"text_wrap": True, "valign": "top"}))
     heading = book.add_format({"bold": True, "font_size": 14})
@@ -101,16 +139,19 @@ def build(conn: psycopg.Connection, run: dict) -> bytes:
         guide.write(i, 0, line, heading if line in ("Как читать", "Листы", "Что важно помнить") else None)
     guide.write(len(GUIDE.split("\n")) + 1, 0, f"Расчёт {run['version_tag']} от {run['created_at']:%d.%m.%Y}")
 
-    def sheet(name, **columns): return Sheet(book, name, {k.replace("_", " "): v for k, v in columns.items()}, bold, number)
-    totals = sheet("Итоги", Год=7, Территория=26, Прямые_выбросы=16, Электричество=16, Деревья=16, Баланс=16, Прямые_в_паспорте=16,
-                   Электричество_в_паспорте=16, Деревья_в_паспорте=16, Наибольшая_разница=16)
-    calc = sheet("Расчёт", Год=7, Район=24, Показатель=38, Газ=12, Раздел=14, Количество_в_области=20, Доля_района=14, Количество_здесь=18, Единица=14,
-                 Тонн_газа_на_единицу=18, Сильнее_CO2=12, Тонн_CO2экв=18)
-    steps = sheet("Шаги", Показатель=38, Газ=12, Год=7, Где=26, Для_чего=22, Действие=12, Что=46, Число=18, Единица=18, Год_числа=10, Источник=70, Результат=20)
-    shares = sheet("Доли", Год=7, Район=24, **{"Жители,_тыс.": 14, "Жильё_с_газом,_%": 14, "Посевы,_га": 14, "Сады,_га": 14, "Молоко,_тыс._т": 14,
-                   "Скот_на_мясо,_тыс._т": 14, "Жители_с_газом": 14, "Жители_без_газа": 14}, **{f"Доля_{title}": 14 for title in SHARE_TITLES.values()})
-    rates = sheet("Коэффициенты", Код=32, Газ=16, Число=14, Единица=18, С_года=8, Стандартное_значение_МГЭИК=16, Источник=110)
-    files = sheet("Источники", Файл=28, Ссылка=80, Лицензия=60, Загружен=22, **{"SHA-256": 68})
+    def sheet(name, columns, number=number): return Sheet(book, name, columns, bold, number, text)
+    unit_of_total = ", т CO₂-экв."
+    totals = sheet("Итоги", {"Год": 7, "Территория": 26, **{name + unit_of_total: 18 for name in (
+        "Прямые выбросы", "Электричество", "Поглощение", "Чистый баланс", "Прямые выбросы в паспорте", "Электричество в паспорте", "Поглощение в паспорте")},
+        "Наибольшая разница, т": 14}, whole)
+    calc = sheet("Расчёт", {"Год": 7, "Район": 26, "Показатель": 48, "Газ": 18, "Раздел": 16, "Количество в области": 20, "Доля района": 14, "Количество здесь": 18,
+                            "Единица": 16, "Тонн газа на единицу": 18, "Потенциал потепления": 14, "Тонн CO₂-экв.": 18})
+    steps = sheet("Шаги", {"Показатель": 38, "Газ": 18, "Год": 7, "Где": 30, "Для чего": 20, "Действие": 12, "Что": 34, "Число": 18, "Единица": 18, "Год числа": 10,
+                           "Источник": 90, "Результат": 20})
+    shares = sheet("Доли", {"Год": 7, "Район": 26, "Жители, тыс.": 14, "Жильё с газом, %": 14, "Посевы, га": 14, "Сады, га": 14, "Молоко, тыс. т": 14,
+                            "Скот на мясо, тыс. т": 14, "Жители с газом, тыс.": 14, "Жители без газа, тыс.": 14, **{f"Доля {title}": 14 for title in SHARE_TITLES.values()}})
+    rates = sheet("Коэффициенты", {"Название": 46, "Газ": 18, "Число": 14, "Единица": 22, "С года": 8, "Временное значение": 14, "Источник": 120})
+    files = sheet("Источники", {"Что": 64, "Файл": 26, "Ссылка": 80, "Лицензия, в оригинале": 60, "Загружен": 14, "SHA-256": 70})
 
     # ---------------------------------------------------------------- the shares of districts
     by = drivers({name: siat.load(name) for name in siat.TABLES})
@@ -133,7 +174,7 @@ def build(conn: psycopg.Connection, run: dict) -> bytes:
     # ---------------------------------------------------------------- factors and warming potentials
     rate_at = {}
     for (activity, gas), f in sorted({f["id"]: (key, f) for of_year in factors.values() for key, f in of_year.items()}.values(), key=lambda x: x[1]["id"]):
-        rate_at[f["id"]] = (rates.ref(rates.add(activity, GASES.get(gas, ""), float(f["value"]), f["unit"], f["valid_from"], "да" if f["is_placeholder_default"] else "", f["source_ref"]), 2), f["value"])
+        rate_at[f["id"]] = (rates.ref(rates.add(NAMES["factors"][activity], GASES.get(gas, ""), float(f["value"]), NAMES["units"][f["unit"]], f["valid_from"], "да" if f["is_placeholder_default"] else "", citation(f["source_ref"])), 2), f["value"])
     warming_at = {}
     for g in cur.execute("SELECT gas, gwp100 FROM gwp_values WHERE gwp_ar_version = %s ORDER BY gas", [run["gwp_ar_version"]]).fetchall():
         warming_at[g["gas"]] = (rates.ref(rates.add("Потенциал глобального потепления, 100 лет", GASES[g["gas"]], float(g["gwp100"]), "раз сильнее CO₂", None, "", f"МГЭИК, {run['gwp_ar_version']}"), 2), g["gwp100"])
@@ -148,8 +189,8 @@ def build(conn: psycopg.Connection, run: dict) -> bytes:
             for i, s in enumerate(items):
                 row, value = steps.row + 1, workings.result(items[: i + 1])
                 formula = f"H{row}" if i == 0 else FORMULAS[s.op].format(f"L{row - 1}", f"H{row}")
-                steps.add(NAMES["components"][subsector], GASES[gas], year, where, part, OPS[s.op] if i else "", NAMES["steps"][s.name], float(s.value),
-                          NAMES["units"][s.unit], s.year, s.file or s.source_ref or "посчитано из других строк", (formula, value))
+                steps.add(NAMES["components"][subsector], GASES[gas], year, where.replace(BUILDER, ""), part, OPS[s.op] if i else "", NAMES["steps"][s.name], float(s.value),
+                          NAMES["units"][s.unit], s.year, file_title(s.file) if s.file else citation(s.source_ref) if s.source_ref else "посчитано из других строк", (formula, value))
             step_at[key] = steps.ref(steps.row - 1, 11), workings.result(items)
         return step_at[key]
 
@@ -176,7 +217,7 @@ def build(conn: psycopg.Connection, run: dict) -> bytes:
         row = calc.row + 1
         value = {k: v[1] if isinstance(v, tuple) else v for k, v in (("amount", amount), ("share", share), ("rate", rate), ("gwp", gwp))}
         here = value["amount"] * value["share"]
-        calc.add(year, area[r["code"]], NAMES["components"][subsector] + (f", {r['plant']}" if r["plant"] else ""), GASES[gas], SCOPES[r["scope"]], amount, share,
+        calc.add(year, area[r["code"]], NAMES["components"][subsector] + (f", {r['plant'].replace(BUILDER, '')}" if r["plant"] else ""), GASES[gas], SCOPES[r["scope"]], amount, share,
                  (f"F{row}*G{row}", here), NAMES["units"][unit], rate, gwp, (f"H{row}*J{row}*K{row}", here * value["rate"] * value["gwp"]))
 
     # ---------------------------------------------------------------- totals against the passport
@@ -194,7 +235,7 @@ def build(conn: psycopg.Connection, run: dict) -> bytes:
                        (f"MAX(ABS(C{row}-G{row}),ABS(D{row}-H{row}),ABS(E{row}-I{row}))", 0.0))
 
     for name, meta in snapshots.index().items():
-        files.add(name, meta["url"], meta["licence"], meta["retrieved_at"][:10], meta["sha256"])
+        files.add(file_title(name), name, meta["url"], meta["licence"], meta["retrieved_at"][:10], meta["sha256"])
     for s in (totals, calc, steps, shares, rates, files):
         s.close()
     book.close()

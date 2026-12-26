@@ -77,8 +77,10 @@ fieldset { border: 0; padding: 0; min-width: 0; }
 .button { display: flex; align-items: center; justify-self: start; gap: 0.5rem; text-decoration: none; }
 .message button, [role="alert"] button, .button { min-height: 2.5rem; padding: 0 1rem; border: 0; border-radius: 8px; background: var(--ink); color: #fff; font-weight: 500; }
 .message button:hover, [role="alert"] button:hover, .button:hover { background: var(--sand-11); }
-.tortoise { flex: none; width: 6rem; height: auto; }
-.lead { display: flex; align-items: center; gap: 1.25rem; }
+/* It stands on the top edge of its card, in room the card leaves above itself, so it never covers text. */
+:has(> .tortoise) { position: relative; }
+.story > :has(> .tortoise) { margin-top: 4.25rem; }
+.tortoise { position: absolute; right: 1.5rem; bottom: calc(100% - 0.625rem); width: 6rem; height: auto; pointer-events: none; }
 
 /* The first moment: the same cards with grey lines where the figures will be */
 .blank { width: 13.5rem; height: 2.5rem; margin-left: auto; border-radius: 8px; background: var(--sand-3); }

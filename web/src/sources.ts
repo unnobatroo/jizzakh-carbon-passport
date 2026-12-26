@@ -2,6 +2,7 @@
 import { ChartColumn, Factory, FileText, type LucideIcon, Map as MapIcon, Satellite, TreePine, Zap } from "lucide-react";
 import type { Calculation, Component, Step } from "./api";
 import { precise } from "./format";
+import names from "./names.json";
 import { partOf } from "./parts";
 import { componentName, gasName, perUnit, stepName } from "./words";
 
@@ -21,12 +22,7 @@ export const SOURCES: Source[] = [
 /** One number's origin: the source, the place in it, and what was taken from there. */
 export type Cite = { source: string; place: string; what: string; url?: string; isDefault?: boolean };
 
-const TABLES: Record<number, string> = {
-  246: "Население", 1243: "Доля жилья с газом", 2033: "Крупный рогатый скот", 2034: "Коровы", 2035: "Овцы и козы", 2036: "Лошади", 2043: "Площадь садов",
-  2684: "Отпуск электроэнергии", 2760: "Посевы на орошаемых землях", 3549: "Легковые машины", 3728: "Отпуск природного газа", 3729: "Отпуск сжиженного газа",
-  3902: "Производство цемента", 4781: "Молоко по районам, 2026", 4783: "Скот на мясо по районам, 2026",
-};
-const table = (id: number): Cite => ({ source: "siat", place: `таблица ${id}`, what: TABLES[id] ?? "", url: `https://api.siat.stat.uz/media/uploads/sdmx/sdmx_data_${id}.csv` });
+const table = (id: number): Cite => ({ source: "siat", place: `таблица ${id}`, what: names.tables[String(id) as keyof typeof names.tables] ?? "", url: `https://api.siat.stat.uz/media/uploads/sdmx/sdmx_data_${id}.csv` });
 const page = (place: string, what: string): Cite => ({ source: "inventory", place, what });
 const INVENTORY: Record<string, string> = { road: "табл. 3.23, с. 62", household_landfill: "табл. 7.4, с. 206", household_wastewater: "табл. 7.16, с. 217", fertiliser: "табл. 5.24, с. 167" };
 
