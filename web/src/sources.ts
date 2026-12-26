@@ -1,5 +1,5 @@
 /** Every document and dataset behind the page, and which place in it each number comes from. */
-import { ChartColumn, Factory, FileText, type LucideIcon, Map as MapIcon, Satellite, TreePine } from "lucide-react";
+import { ChartColumn, Factory, FileText, type LucideIcon, Map as MapIcon, Satellite, TreePine, Zap } from "lucide-react";
 import type { Calculation, Component, Step } from "./api";
 import { precise } from "./format";
 import { partOf } from "./parts";
@@ -10,10 +10,11 @@ export const SOURCES: Source[] = [
   { id: "siat", title: "Портал SIAT", by: "Национальный комитет статистики Узбекистана", about: "Таблицы по области и районам", icon: ChartColumn, url: "https://siat.stat.uz/" },
   { id: "inventory", title: "Кадастр парниковых газов, 1990–2022", by: "Первый двухгодичный доклад Узбекистана, 2024", about: "Коэффициенты и итоги страны", icon: FileText, url: "https://unfccc.int/sites/default/files/resource/NIR_BTR_kadastrGHG_Uzbekistan_0.pdf" },
   { id: "cement", title: "Выбросы цементной отрасли", by: "CERR и ПРООН в Узбекистане, 2026", about: "Опрос заводов за 2025 год", icon: Factory, url: "https://www.undp.org/sites/g/files/zskgke326/files/2026-09/ghg_baseline_cement_eng.pdf" },
-  { id: "kilns", title: "Снимки цементных печей", by: "Landsat 8 и 9 (USGS), Sentinel-2 (Copernicus), Climate TRACE", about: "Годы работы печей и топливо", icon: Satellite, url: "https://planetarycomputer.microsoft.com/" },
+  { id: "kilns", title: "Снимки цементных печей", by: "Landsat 8 и 9 (USGS), Sentinel-2 (Copernicus), VIIRS (NASA FIRMS), Climate TRACE", about: "Годы работы печей и топливо", icon: Satellite, url: "https://planetarycomputer.microsoft.com/" },
+  { id: "grid", title: "CO₂ электростанций и выработка", by: "Climate TRACE v7; Ember, 2026. CC BY 4.0", about: "CO₂ в сети за 2024 и 2025 годы", icon: Zap, url: "https://ember-energy.org/data/yearly-electricity-data/" },
   { id: "forest", title: "Карты леса", by: "Hansen, Мэрилендский университет; ESA WorldCover", about: "Площадь леса и потери", icon: TreePine, url: "https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13/download.html" },
   { id: "land", title: "Sentinel-2 и карта земного покрова", by: "Copernicus; Esri и Impact Observatory", about: "Фон карты, зелёный покров", icon: Satellite, url: "https://developers.google.com/earth-engine/datasets/catalog/COPERNICUS_S2_SR_HARMONIZED" },
-  { id: "osm", title: "OpenStreetMap", by: "Участники OpenStreetMap, ODbL; плитки OpenFreeMap и OpenMapTiles", about: "Дороги, города, озёра, заповедники", icon: MapIcon, url: "https://www.openstreetmap.org/copyright" },
+  { id: "osm", title: "OpenStreetMap", by: "Участники OpenStreetMap, ODbL; плитки OpenFreeMap и OpenMapTiles", about: "Дороги, города, озёра, заповедники, свалки, кирпичные заводы", icon: MapIcon, url: "https://www.openstreetmap.org/copyright" },
   { id: "borders", title: "Границы районов", by: "OCHA и ФАО, 2026, CC BY-IGO", about: "Временные, до границ из кадастра", icon: MapIcon, url: "https://data.humdata.org/dataset/cod-ab-uzb" },
 ];
 
@@ -65,6 +66,7 @@ function placeOf(reference: string): string {
 export const kilograms = (tonnes: number) => (tonnes < 1 ? `${precise(tonnes * 1000)}\u00a0кг` : `${precise(tonnes)} т`);
 
 const reference = (ref: string) => {
+  if (ref.startsWith("Climate TRACE")) return { source: "grid", place: "CO₂ электростанций ÷ выработка" };
   if (ref.startsWith("CERR/UNDP")) return { source: "cement", place: "табл. 4.2, значение по умолчанию" };
   if (ref.startsWith("CERR")) return { source: "cement", place: "по данным МЭА, 2024" };
   return { source: "inventory", place: `${ref.includes("1990-2021") ? "издание 1990–2021, " : ""}${placeOf(ref)}` };

@@ -19,7 +19,7 @@ export type Year = {
   tier_breakdown_pct: Partial<Record<"1" | "2" | "3", number>>;
 };
 /** A slice of one figure: a sector, cement on its own, or a kind of land use. */
-export type Slice = { scope: Scope; part: string; tco2e: number; low?: number; high?: number };
+export type Slice = { scope: Scope; part: string; tco2e: number; low: number | null; high: number | null };
 export type Note = {
   kind: "series_break" | "assumed_output" | "estimated_output" | "kiln_opened" | "kiln_stopped";
   year: number;
@@ -32,7 +32,8 @@ export type Run = { version_tag: string; created_at: string; gwp_ar_version: str
 export type Unit = { code: string; unit_type: string; name_en: string; name_uz: string | null; name_ru: string | null };
 export type AreaYear = Year & { parts: Slice[] };
 export type Area = { unit: Unit; years: AreaYear[]; notes: Note[] };
-export type Overview = { run: Run; grid_factor: { year: number; t_per_mwh: number }[]; units: Area[] };
+export type GridFactor = { year: number; t_per_mwh: number };
+export type Overview = { run: Run; units: Area[]; grid_factor: GridFactor[] };
 /** One number and what to do with the result so far, starting from 1. */
 export type Step = { op: "x" | "/" | "+" | "-" | "min"; name: string; value: number; unit: string; year: number; file: string | null; source_ref: string | null; is_default: boolean };
 export type Calculation = {
@@ -65,12 +66,13 @@ export type Component = {
 };
 export type Exclusion = { districts: string[]; reason: string; subsector: string | null; sector: string | null };
 export type Passport = Year & { unit: Unit; run: Run; components: Component[]; exclusions: Exclusion[]; possible_overlaps: { subsector: string; up_to_tco2e: number; reason: string }[] };
+export type SiteKind = "cement" | "lime" | "glass" | "vehicles" | "bricks" | "dump" | "solar" | "heat" | "compressor";
 export type Plant = {
-  name: string;
-  /** Set when a site has no figure: then `years` is empty, and it must never be shown as zero. */
+  kind: SiteKind;
+  /** Why there is no figure. Then `years` is empty. */
   missing_reason: string | null;
-  kind: string;
   link: string | null;
+  name: string;
   legal_name: string | null;
   district_code: string;
   lon: number;

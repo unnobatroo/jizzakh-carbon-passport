@@ -34,7 +34,7 @@ export function Sources({ passport }: { passport: Passport }) {
         <summary>Как мы считали <ChevronDown size={16} aria-hidden className="chevron" /></summary>
         <dl className="table">{METHOD.map(([title, text]) => <div key={title}><dt>{title}</dt><dd>{text}</dd></div>)}</dl>
       </details>
-      <p className="fine">Расчёт {passport.run.version_tag}, {day(passport.run.created_at)}. Содержит изменённые данные Copernicus Sentinel за 2025 год.</p>
+      <p className="fine">Расчёт {passport.run.version_tag}, {day(passport.run.created_at)}. Содержит изменённые данные Copernicus Sentinel за 2019–2026 годы.</p>
     </>
   );
 }

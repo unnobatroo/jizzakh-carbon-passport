@@ -1,6 +1,6 @@
 import { BookOpen } from "lucide-react";
 import { useEffect, useState } from "react";
-import { type Area, type Districts, get, type Overview, type Plant, REGION, type Run } from "./api";
+import { type Area, type Districts, get, type GridFactor, type Overview, type Plant, REGION, type Run } from "./api";
 import { DistrictMap } from "./DistrictMap";
 import { areaName } from "./format";
 import { Info } from "./Info";
@@ -9,11 +9,11 @@ import { METRICS } from "./metrics";
 import { Story } from "./Story";
 import { Tortoise } from "./Tortoise";
 
-type Inventory = { run: Run; areas: Area[]; districts: Districts; plants: Plant[] };
+type Inventory = { run: Run; areas: Area[]; districts: Districts; plants: Plant[]; grid: GridFactor[] };
 
 async function loadInventory(): Promise<Inventory> {
   const [overview, districts, plants] = await Promise.all([get<Overview>("/passports"), get<Districts>("/layers/geojson"), get<Plant[]>("/point-sources")]);
-  return { run: overview.run, areas: overview.units, districts, plants };
+  return { run: overview.run, areas: overview.units, districts, plants, grid: overview.grid_factor };
 }
 
 export function App() {
@@ -57,7 +57,7 @@ function viewFromAddress(areas: Area[]): View {
   };
 }
 
-function Page({ run, areas, districts, plants }: Inventory) {
+function Page({ run, areas, districts, plants, grid }: Inventory) {
   const [{ code, year }, setView] = useState(() => viewFromAddress(areas));
   const [layer, setLayer] = useState("total");
   const [pinned, setPinned] = useState("");
@@ -97,7 +97,7 @@ function Page({ run, areas, districts, plants }: Inventory) {
           <DistrictMap {...{ districts, areas, plants, metric, year }} selected={code} pinned={pinned} onSelect={(next) => onArea(next === code ? REGION : next)} />
           <Layers chosen={layer} onChoose={setLayer} />
         </div>
-        <Story {...{ areas, area, plants, metric, year, pinned, onArea, onYear, onPin }} onLayer={setLayer} />
+        <Story {...{ areas, area, plants, grid, metric, year, pinned, onArea, onYear, onPin }} onLayer={setLayer} />
       </main>
     </>
   );

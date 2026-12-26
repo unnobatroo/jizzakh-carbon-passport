@@ -7,7 +7,7 @@ type Props = { area: Area; year: number; onYear: (year: number) => void };
 /** Scope 1 by year. A column shows what the total is made of; the thin line on it, the likely range. Pressing one opens that year. */
 export function YearColumns({ area, year, onYear }: Props) {
   const top = Math.max(...area.years.map((y) => y.gross_scope1_tco2e.high ?? 0));
-  const isLarge = top >= 1e6;
+  const isLarge = area.years.some((y) => (y.gross_scope1_tco2e.value ?? 0) >= 1e6);
   const height = (tonnes: number) => `${(100 * tonnes) / top}%`;
   return (
     <>
