@@ -24,7 +24,7 @@ summary:hover .chevron { color: var(--ink); }
 /* one row a part: icon, name, tonnes, share */
 .mix { display: flex; height: 0.875rem; border-radius: 4px; overflow: hidden; }
 .mix i { flex: 0 1 auto; min-width: 3px; transition: opacity var(--settle); }
-.mix i + i { box-shadow: inset 2px 0 #fff; } /* inside the part, so that it takes nothing from the length */
+.mix i + i { box-shadow: inset 1px 0 #fff; } /* inside the part, so that it takes nothing from the length */
 .mix [data-quiet] { opacity: 0.25; }
 .name { line-height: 1.3; }
 .part:first-child { border-top: 0; }

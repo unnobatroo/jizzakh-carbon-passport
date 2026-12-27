@@ -21,7 +21,6 @@
 .track > span { display: block; min-width: 2px; }
 .compare .mix { height: 0.75rem; border-radius: 3px; }
 .compare .mix i { min-width: min(2px, 20%); } /* at most five parts, so even the shortest bar holds them all */
-.compare .mix i + i { box-shadow: inset 1px 0 #fff; }
 :is(.compare, .spread) .track { align-self: stretch; display: grid; align-items: center; }
 :is(.compare, .spread) li[aria-hidden] { padding-top: 0.25rem; }
 .compare [aria-pressed="true"], .compare [aria-pressed="true"] b { font-weight: 600; }
