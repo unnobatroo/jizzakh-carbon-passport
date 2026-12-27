@@ -52,3 +52,8 @@ def cover() -> dict[tuple[str, int], dict[str, float]]:
 def forest() -> dict[str, dict[str, float]]:
     rows = csv.DictReader(io.StringIO(snapshots.read(FOREST_FILE).decode()))
     return {r["soato"]: {k: float(v) for k, v in r.items() if k != "soato"} for r in rows}
+
+
+def standing(woods: dict[str, float], year: int) -> float:
+    """Hectares of forest on 1 January. The mask is every hectare that has been forest since 2001, lost ones too."""
+    return woods["mask"] - sum(woods[f"loss_{y}"] for y in range(2001, year))

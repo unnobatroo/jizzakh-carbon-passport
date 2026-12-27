@@ -304,12 +304,12 @@ def build(conn: psycopg.Connection, tag: str) -> int:
                     uncertainty_low_pct=0, uncertainty_high_pct=0, source_ref="Annual crops release what they take up: zero on any area, so no activity figure is stored", **land)
             lost = woods[code][f"loss_{year}"]
             released = lost * stock * C_TO_CO2
-            flux = forest_flux_tco2(woods[code]["mask"], growth, lost, stock, "hansen")
+            flux = forest_flux_tco2(standing := land_cover.standing(woods[code], year), growth, lost, stock, "hansen")
             low, high = net_range_pct(released - flux, combine_pct((30, 30), u("forest_growth_juniper")), released, combine_pct((30, 30), u("forest_stock_juniper")))
             out.add(district=code, year=year, subsector="forest", gas="CO2", data_tier=1, uncertainty_low_pct=low, uncertainty_high_pct=high,
-                    mass_t=flux, activity_value=woods[code]["mask"],
+                    mass_t=flux, activity_value=standing,
                     activity_unit="ha", emission_factor_id=fid("forest_growth_juniper"), snapshot_id=ids[land_cover.FOREST_FILE],
-                    source_ref="Fixed forest mask (Hansen and WorldCover agreeing); loss from Hansen; juniper rates", **land)
+                    source_ref="Forest where Hansen and WorldCover agree, less what Hansen shows as lost in earlier years; juniper rates", **land)
             for scope, sector, subsector, species, reason in NOT_INCLUDED:
                 out.add(district=code, year=year, scope=scope, gpc_sector=sector, subsector=subsector, gas=species,
                         missing_reason=reason, data_tier=1, source_ref="not estimated")
@@ -354,7 +354,7 @@ def _indicators(conn, run_id, t, people, snap, woods, stock, ids) -> None:
         rows = []
         for (code, year), ha in cover.items():
             loss = woods[code][f"loss_{year}"]
-            rows.append((code, year, ha | {"loss": loss, "stock": (woods[code]["mask"]) * stock}))
+            rows.append((code, year, ha | {"loss": loss, "stock": land_cover.standing(woods[code], year + 1) * stock}))
         for year in sorted({y for _, y in cover}):
             parts = [r for _, y, r in rows if y == year]
             rows.append((siat.REGION, year, {k: sum(p[k] for p in parts) for k in parts[0]}))
@@ -365,7 +365,7 @@ def _indicators(conn, run_id, t, people, snap, woods, stock, ids) -> None:
             [[run_id, unit[c], y, h["tree"], h["grass"], h["wetland"], h["crop"], h["built"], h["water"], h["bare"],
               ndvi.get((c, y), (None,))[0], h["loss"], h["stock"], ids[land_cover.COVER_FILE],
               ("Esri yearly map; rangeland is stored as grass and includes shrubs. Loss: Hansen. "
-              "Stock: fixed forest mask x juniper stock, trees outside it not counted. "
+              "Stock: forest standing at the end of the year x juniper stock, trees outside the mask not counted. "
               f"ndvi_p90, from 2019: {greenness.SOURCE}")] for c, y, h in rows])
 
 
