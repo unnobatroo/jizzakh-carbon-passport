@@ -67,7 +67,7 @@ def seed(conn: psycopg.Connection) -> None:
                 "INSERT INTO admin_crosswalk SELECT id, %s, %s, %s FROM spatial_units WHERE unit_type = 'district' AND code = %s "
                 "ON CONFLICT DO NOTHING", [scheme, external_id, remark, row["soato"]])
     # An edited row replaces the loaded one: a plant's district may be corrected, until a published run rests on it.
-    # `kind` says what a site is. Sites without a figure carry the reason in every run: see SITES in etl/run.py.
+    # `kind` says what a site is. Sites without a figure carry the reason in every run: see SITES in etl/run_notes.py.
     published = conn.execute(PUBLISHED_PLANTS).fetchall()
     for row in _read("db/seeds/point_sources.csv"):
         loaded = conn.execute(

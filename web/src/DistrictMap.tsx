@@ -1,19 +1,17 @@
 import { AttributionControl, Layer, Map, type MapLayerMouseEvent, type MapRef, Marker, NavigationControl, ScaleControl, Source } from "@vis.gl/react-maplibre";
-import { ExternalLink, Factory } from "lucide-react";
 import type { MultiPolygon } from "geojson";
 import * as maplibregl from "maplibre-gl";
 import type { ExpressionSpecification, StyleSpecification } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { type Area, type Districts, type Plant, REGION, type Scope } from "./api";
-import { mass, shortName } from "./format";
+import { type Area, type Districts, type Plant, REGION } from "./api";
+import { shortName } from "./format";
 import { type Ground, GROUNDS } from "./grounds";
-import { Info } from "./Info";
-import { biggestFirst, type Metric, PARTS } from "./parts";
-import { Mix } from "./PartList";
+import { GroundKey, Parts } from "./MapCaption";
+import { Kiln, Site } from "./MapPins";
+import type { Metric } from "./parts";
 import { Reference } from "./Reference";
-import { KINDS, siteName } from "./sites";
-import { plantName } from "./words";
+import { tidy } from "./tidy";
 import { t } from "./lang";
 
 maplibregl.setWorkerUrl(workerUrl);
@@ -27,24 +25,6 @@ const NUDGE: Record<string, [number, number]> = { "1708212": [6, 34], "1708225":
 
 /** Close up, the town itself has a label. */
 const JIZZAKH_CITY = "1708401";
-
-/** Hides the pins and names that a panel, the edge of the map or each other would cut. */
-function tidy(map: HTMLElement) {
-  const edge = map.getBoundingClientRect();
-  const taken = [...map.querySelectorAll(".shown, .layers, .maplibregl-ctrl")].map((e) => e.getBoundingClientRect());
-  const pins: DOMRect[] = [];
-  for (const label of [...map.querySelectorAll<HTMLElement>(".plant:not(.pinned)"), ...map.querySelectorAll<HTMLElement>(".district"), ...map.querySelectorAll<HTMLElement>(".site")]) {
-    const { x, y, width, height } = label.getBoundingClientRect();
-    const box = new DOMRect(x + 6, y + 3, width - 12, height - 6); // the letters without most of the padding
-    const isPlant = label.matches(".plant"); // two plants may overlap a little, and so may the small places without a figure
-    const isSite = label.matches(".site");
-    const isFree = box.left >= edge.left && box.right <= edge.right && box.top >= edge.top && box.bottom <= edge.bottom
-      && ![...taken, ...(isPlant ? [] : pins)].some((t) => box.left < t.right && box.right > t.left && box.top < t.bottom && box.bottom > t.top);
-    if ("hovered" in label.dataset) continue; // the caption grows while a name is under the pointer
-    label.style.visibility = isFree ? "" : "hidden";
-    if (isFree && !isSite) (isPlant ? pins : taken).push(box);
-  }
-}
 
 /** How strongly a district is coloured. The power keeps small districts apart beside one very large one. */
 const tint = (share: number) => 0.8 * share ** 0.7;
@@ -144,54 +124,5 @@ export function DistrictMap({ districts, areas, plants, metric, ground, strength
   );
 }
 
-/** What the colours of a map mean, and whose map it is. */
-const GroundKey = ({ icon: Icon, title, source, legend }: Ground) => (
-  <>
-    <b><span><Icon size={16} aria-hidden /> {title}</span></b>
-    <ul className="key">{legend.map(([colour, name]) => <li key={name}><i style={{ background: colour }} />{name}</li>)}</ul>
-    <small className="from">{source}</small>
-  </>
-);
-
-/** A cement plant, dark in the years its kiln runs. */
-function Kiln({ plant, year, isPinned, isNamed }: { plant: Plant; year: number; isPinned: boolean; isNamed: boolean }) {
-  const now = plant.years.find((y) => y.year === year);
-  const name = plantName(plant.name);
-  const state = !now ? t(`Нет данных за ${year} год`, `No data for ${year}`) : !now.cement_t ? t("Ещё не работал", "Not open yet") : now.scope1_tco2e > 0 ? t("Печь работает", "The kiln is running") : t("Печь не работает, только помол", "The kiln is off, the plant only grinds");
-  return (
-    <Info about={name} className={`plant${now?.scope1_tco2e ? "" : " idle"}${isPinned ? " pinned" : ""}`} trigger={<><Factory size={14} aria-hidden />{isNamed && <span>{name}</span>}</>}>
-      <strong>{name}</strong>
-      <p>{state}</p>
-      {now?.cement_t ? <dl className="rows"><div><dt>{t("Цемент", "Cement")}</dt><dd>{mass(now.cement_t)}</dd></div><div><dt>{t("Прямые выбросы", "Direct emissions")}</dt><dd>{mass(now.scope1_tco2e)}</dd></div></dl> : null}
-    </Info>
-  );
-}
-
-/** A place without a figure: a ring from afar, its icon close up. */
-function Site({ site, isClose }: { site: Plant; isClose: boolean }) {
-  const { icon: Icon, name, why } = KINDS[site.kind];
-  const isClean = site.kind === "solar";
-  return (
-    <Info about={`${name}, ${isClean ? t("без выбросов", "no emissions") : t("выбросы неизвестны", "emissions unknown")}`} className="site" trigger={isClose ? <span><Icon size={14} aria-hidden /></span> : isClean ? <Icon size={16} aria-hidden /> : <span />}>
-      <strong>{name}</strong>
-      {siteName(site.name) && <small>{siteName(site.name)}</small>}
-      <p><b>{isClean ? t("Прямых выбросов нет", "No direct emissions") : t("Выбросы неизвестны", "Emissions unknown")}</b></p>
-      {why && <p>{why}</p>}
-      {site.link && <a href={site.link} target="_blank" rel="noreferrer">{t("Снимки Carbon Mapper", "Carbon Mapper images")} <ExternalLink size={14} aria-label={t("откроется в новой вкладке", "opens in a new tab")} /></a>}
-    </Info>
-  );
-}
-
 /** The figures that have parts. The others are parts themselves. */
 const COMPOSED = new Set(["total", "person", "electricity", "trees"]);
-
-/** What the figure of the district under the pointer is made of, without opening it. Uptake is positive here, as in the caption. */
-function Parts({ of, year, scope }: { of: Area; year: number; scope: Scope }) {
-  const parts = biggestFirst(of.years.find((y) => y.year === year)!, scope);
-  return (
-    <>
-      {parts.every((p) => p.tco2e < 0 === parts[0]!.tco2e < 0) && <Mix parts={parts} />}
-      <ul>{parts.map(({ part, tco2e }) => { const { icon: Icon, ink, name } = PARTS[part]!; return <li key={part}><Icon size={14} color={ink} aria-hidden /> {name} <b>{mass(scope === "lulucf" ? -tco2e : tco2e)}</b></li>; })}</ul>
-    </>
-  );
-}

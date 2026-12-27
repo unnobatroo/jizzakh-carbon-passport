@@ -7,13 +7,11 @@ from pathlib import Path
 
 import pytest
 
-from tests.test_run import client, run  # noqa: F401  (one inventory, and the API over it)
-
 ROOT = Path(__file__).parents[1]
 
 
 @pytest.fixture
-def notebook(client, monkeypatch):  # noqa: F811
+def notebook(client, monkeypatch):
     """The notebook with the API answering inside the test. `asked` replaces the area and year its page opens with."""
     asked = {}
 

@@ -7,11 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from tests.test_run import client, run  # noqa: F401  (one inventory, and the API over it)
-
 
 @pytest.mark.skipif(not shutil.which("node"), reason="needs Node.js 22.18 or later")
-def test_the_page_works_out_every_passport(client):  # noqa: F811
+def test_the_page_works_out_every_passport(client):
     areas = client.get("/api/v1/passports").json()["units"]
     passports = [client.get(f"/api/v1/passports/{a['unit']['code']}?year={y['year']}").json() for a in areas for y in a["years"]]
     answer = subprocess.run(["node", Path(__file__).with_name("recalculate.mjs")], input=json.dumps(passports), capture_output=True, text=True, check=True).stdout
