@@ -7,7 +7,10 @@ from urllib.parse import urlsplit, urlunsplit
 
 import psycopg
 import pytest
+from fastapi.testclient import TestClient
 
+from api.main import app, connection
+from etl.run import build
 from etl.seed import DEFAULT_DATABASE_URL, seed
 
 ROOT = Path(__file__).parents[1]
@@ -43,3 +46,21 @@ def conn(database_url):
 def live():
     """Real Jizzakh numbers saved by the discovery script."""
     return json.loads((ROOT / "discovery/results/sanity_check.json").read_text())
+
+
+@pytest.fixture(scope="module")
+def run(database_url):
+    """One real run, rolled back at the end."""
+    with psycopg.connect(database_url) as conn:
+        yield conn, build(conn, "live")
+        conn.rollback()
+
+
+@pytest.fixture(scope="module")
+def client(run):
+    conn, _ = run
+    app.dependency_overrides[connection] = lambda: conn
+    conn.row_factory = psycopg.rows.dict_row
+    yield TestClient(app)
+    conn.row_factory = psycopg.rows.tuple_row
+    app.dependency_overrides.clear()
