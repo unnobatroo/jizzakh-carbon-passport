@@ -1,0 +1,54 @@
+/* scales: a caption with the unit, round numbers, and a faint line for each. The lines run unbroken behind the bars, from row to row */
+.lined { background: linear-gradient(var(--sand-6) 0 0) right / 1px 100% no-repeat, linear-gradient(to right, var(--sand-6) 1px, #0000 1px) 0 0 / calc(100% / var(--steps)) 100%; }
+:is(.stack, .grid).lined { background: linear-gradient(to bottom, var(--sand-6) 1px, #0000 1px) 0 0 / 100% calc(100% / var(--steps)); }
+.caption { display: flex; justify-content: space-between; }
+.caption span { display: flex; align-items: center; gap: 0.375rem; }
+.axis { position: relative; display: block; min-height: 1.125rem; color: var(--muted); }
+.axis small { position: absolute; left: var(--at); translate: -50%; white-space: nowrap; font-size: 0.8125rem; }
+.years .axis, .plot .axis { width: 1.625rem; }
+:is(.years, .plot) .axis small { left: auto; right: 0; bottom: var(--at); translate: 0 50%; padding: 0; border: 0; line-height: 1; }
+.plot { display: grid; grid-template: auto 1fr / auto minmax(0, 1fr); gap: 0 0.5rem; }
+.plot > small { grid-column: 1 / -1; }
+.plot > :not(small) { margin: 0.75rem 0 1.25rem; }
+/* While another passport loads, the last one keeps its place but not its numbers. */
+.story[aria-busy="true"] :is(.formulas, #trust .more, #sources section) { visibility: hidden; }
+
+.years { display: grid; grid-template-columns: auto repeat(11, minmax(0, 1fr)); height: 12rem; }
+.years > span { display: flex; flex-direction: column; padding-right: 0.5rem; }
+.years > span .axis { flex: 1; }
+.years > span > small { border-color: #0000; }
+.years button { position: relative; display: flex; flex-direction: column; padding: 0; border: 0; background: none; }
+.stack b { position: absolute; left: 50%; translate: -50%; margin-bottom: 0.125rem; padding: 0 0.25rem; background: #fff; line-height: 1.2; font-size: 0.875rem; font-weight: 500; }
+.stack { position: relative; flex: 1; display: flex; flex-direction: column-reverse; }
+.stack i { flex: none; margin: 0 0.1875rem; box-shadow: inset 0 0 0 9rem #ffffff8c; transition: box-shadow var(--settle); } /* fades without letting the lines through */
+/* the white between two parts is taken out of the lower one, so a column is as tall as its total */
+.stack i:not(:last-of-type) { border-top: 1px solid #fff; }
+.stack i:last-of-type { border-radius: 4px 4px 0 0; }
+.years button[aria-pressed="true"] .stack i { box-shadow: inset 0 0 0 9rem #fff0; }
+.years button .stack i[data-quiet] { box-shadow: inset 0 0 0 9rem #ffffffd9; }
+/* only a pick fades the rest, never the pointer */
+.compare:has([aria-pressed="true"]) [aria-pressed="false"] .track > span { opacity: 0.4; }
+.stack u, .caption u { width: 2px; background: var(--ink); }
+.stack u { position: absolute; left: calc(50% - 1px); box-shadow: 0 0 0 1px #ffffffb3; }
+.years small { padding-top: 0.375rem; border-top: 1px solid var(--sand-8); }
+.years [aria-pressed="false"]:not(:hover, :focus-visible) b { visibility: hidden; }
+.years [aria-pressed="true"] :is(small, b) { color: var(--ink); font-weight: 600; }
+.legend, .chips { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-size: 0.875rem; color: var(--muted); }
+:is(.legend, .chips) li { display: flex; align-items: center; gap: 0.375rem; }
+:is(.legend, .chips) i { width: 0.625rem; height: 0.625rem; border-radius: 3px; }
+.caption u { height: 0.875rem; }
+
+/* one trail: filled points happened, hollow ones changed only in the data */
+.point { display: grid; place-items: center; width: 1.625rem; height: 1.625rem; border-radius: 50%; background: var(--ink); color: #fff; }
+.legend .point { width: 0.75rem; height: 0.75rem; }
+[data-kind="data"] .point, .point[data-kind="data"] { background: #fff; color: var(--muted); box-shadow: inset 0 0 0 1.5px var(--sand-8); }
+.trail li { position: relative; display: grid; grid-template-columns: 1.625rem 7.25rem minmax(0, 1fr) auto; gap: 0 0.75rem; padding-bottom: 1rem; line-height: 1.4; }
+.trail li:last-child { padding-bottom: 0; }
+.trail li:not(:last-child)::before { content: ""; position: absolute; left: calc(0.8125rem - 1px); top: 1.625rem; bottom: 0; width: 2px; background: var(--sand-6); }
+.trail :is(time, h3) { padding-top: 0.125rem; font-size: 1rem; }
+.trail time { color: var(--muted); }
+.trail p { color: var(--muted); font-size: 0.9375rem; }
+.trail [data-kind="data"] h3 { font-weight: 500; }
+:is(.trail li > button, .pin) { display: flex; align-items: center; gap: 0.25rem; align-self: start; min-height: 2rem; padding: 0 0.625rem; border: 1px solid var(--sand-7); border-radius: 8px; background: #fff; font-size: 0.875rem; font-weight: 500; }
+:is(.trail li > button, .pin):hover { border-color: var(--sand-9); }
+:is(.trail li > button, .pin)[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: #fff; }

@@ -9,9 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from etl import cement, workbook, workings
-from etl.run import YEARS, build
+from etl import cement, workbook, workbook_words, workings
+from etl.run import build
 from etl.seed import load_factors
+from etl.shares import YEARS
 
 
 @pytest.fixture
@@ -47,7 +48,7 @@ def test_the_steps_give_every_row_of_the_run(run):
             rate /= gwp
         assert amount * rate == pytest.approx(tonnes, abs=1e-6), (subsector, gas, district or plant, year)
         for step in w.quantity + w.rate:
-            assert all(step.name in n["steps"] and (not step.unit or step.unit in n["units"]) for n in workbook.NAMES.values()), step
+            assert all(step.name in n["steps"] and (not step.unit or step.unit in n["units"]) for n in workbook_words.NAMES.values()), step
     assert checked > 4000
 
 
@@ -82,9 +83,9 @@ def test_a_run_on_replaced_factors_gets_no_calculation_that_does_not_give_its_fi
 
 
 def test_both_languages_name_the_same_things():
-    ru, en = workbook.NAMES["ru"], workbook.NAMES["en"]
+    ru, en = workbook_words.NAMES["ru"], workbook_words.NAMES["en"]
     assert ru.keys() == en.keys()
     assert all(ru[k].keys() == en[k].keys() for k in ru if k != "method")
     assert [(m["part"], bool(m["own"])) for m in ru["method"]] == [(m["part"], bool(m["own"])) for m in en["method"]]
     refs = {row["source_ref"] for row in csv.DictReader((Path(__file__).parents[1] / "db/seeds/emission_factors.csv").read_text().splitlines())} | {cement.DEFAULT_SOURCE, cement.GRID_SOURCE}
-    assert not [c for c in map(workbook.citation, refs) if re.search(r"\b(Table|section|range|over|inventory|p)\b", c)]
+    assert not [c for c in map(workbook_words.citation, refs) if re.search(r"\b(Table|section|range|over|inventory|p)\b", c)]

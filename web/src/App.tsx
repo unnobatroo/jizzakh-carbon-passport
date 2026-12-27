@@ -37,7 +37,7 @@ export function App() {
 }
 
 /** Beside the name, or in the menu where the name has no room. */
-const Code = () => <a className="code" href={REPO}><FolderGit2 size={16} aria-hidden /> GitHub</a>;
+const Code = () => <a className="code" href={REPO} title="GitHub"><FolderGit2 size={16} aria-hidden /> <span>GitHub</span></a>;
 
 const MAIN = [...FAMILIES, SOURCES_FAMILY];
 

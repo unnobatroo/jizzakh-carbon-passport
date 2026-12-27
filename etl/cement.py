@@ -70,10 +70,11 @@ def load(years: Iterable[int], gas_tj_per_mcm: float, gas_t_per_tj: float, grid_
                               gas_tj / gas_tj_per_mcm if subsector == "cement_fuel" else 0, is_break and subsector == "cement_fuel", note))
 
     for plant in (HUAXIN, AMMC, JIZZAX, DAL):
-        p, default = plants[plant], DEFAULTS_RANGE if plant in DEFAULTED else (0, 0)
+        p = plants[plant]
         survey_mwh = p["electricity_kt"] * 1000 / SURVEY_GRID
         for y in years:
             row = history.get((plant, y))
+            default = DEFAULTS_RANGE if plant in DEFAULTED or (plant == AMMC and y != SURVEY_YEAR) else (0, 0)
             if y == SURVEY_YEAR:
                 book(plant, y, p["cement_kt"], p["process_kt"] * 1000, p["fuel_kt"] * 1000, survey_mwh * grid_t_per_mwh[y],
                      [combine_pct(r, default) for r in ((7, 7), (10, 10), (15, 15))],

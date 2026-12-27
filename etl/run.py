@@ -5,21 +5,16 @@ Sectors without a usable figure are written as missing, with the reason, so no p
 """
 
 import argparse
-import csv
-import io
 import os
-from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
 import psycopg
 
-from etl import boundaries, cement, greenness, land_cover, siat, snapshots
+from etl import boundaries, cement, indicators, land_cover, siat, snapshots
 from etl.calc_engine import (
     C_TO_CO2,
     N2O_N_TO_N2O,
     Estimate,
-    allocate,
     annual_cropland_flux_tco2,
     combine_pct,
     forest_flux_tco2,
@@ -27,148 +22,12 @@ from etl.calc_engine import (
     orchard_flux_tco2,
     surrogate_backcast,
 )
+from etl.observations import Rows
+from etl.run_notes import DUMPS, METHODOLOGY, NOT_INCLUDED, SITES
 from etl.seed import DEFAULT_DATABASE_URL, load_factors, seed
+from etl.shares import NATIONAL_FILE, YEARS, drivers, national, scaled, times
 
-YEARS = range(2015, 2026)
-NATIONAL_FILE = "national_inventory.csv"
 CATTLE_BREAK = 2025  # the regional herd falls 17% in one year; cause unconfirmed
-
-METHODOLOGY = """Status: unpublished baseline, AR5 warming potentials, HDX boundaries as of 2026 for every year.
-
-Regional statistics: gas, LPG, electricity, herds and crop areas come from SIAT.
-
-Scaled from the country: road transport, landfills, wastewater and fertiliser come from the national inventory 1990-2022,
-scaled to Jizzakh, with 2022 rates held for 2023-2025.
-
-Cement: plant survey for 2025, earlier years from satellite evidence. Kiln gas is subtracted from SIAT's total in every year a
-kiln burned gas. Jizzax sement in Forish opened in August 2024; 2024 is scaled by its hot nights in satellite data (12 against 49 in
-2025). The survey filled its figures and Dal Teknik's with default rates. Dal Teknik has no figure before 2025.
-
-Electricity: 0.569 t CO2 per MWh to 2023, then CO2 of the country's power plants (Climate TRACE) over generation (Ember): 0.494 in
-2024 and 0.456 in 2025. Placeholder until an official yearly factor. Ember's own intensity is life cycle and is not used.
-
-Forest stock: 20.7 tC per hectare, from the national inventory's 29 m3 of wood per hectare. Its Table 6.10 gives 71.4, which two
-satellite biomass maps contradict (18 to 30).
-
-District values: shares of regional totals. Ranges marked 'judgement' in the sources are the compiler's own.
-
-Possible double count: the national inventory puts 53% of 2022 road emissions down to compressed natural gas (its Table A.3.1 and
-key categories). If SIAT's gas table includes filling stations, that part is counted twice, up to 243 kt CO2 in 2022 and about 340 kt
-in 2025. SIAT's own note suggests that it does; the 2022 energy balance fits better if it does not. Nothing is subtracted, and the
-ranges do not cover it.
-
-Orchard growth: 2.1 tC per hectare a year up to 63, the IPCC 2006 values the national inventory uses, so the two stay comparable. The
-IPCC's 2019 values for apple-type orchards are about five times lower. With them and 24% for roots, orchards would take up 24 kt CO2
-in 2025, not 94, which is the low end of the range. The uptake is probably overstated: 63 tC is three times the 20.7 of the region's
-juniper forest, and clearing hidden by new planting is not seen. Orchards standing in 2010 count as mature and take up nothing."""
-
-# Error from sharing a regional total between districts, in percent. No source states these: they are judgement.
-SHARE = {
-    "gas": (30, "population x share of dwellings with gas"),
-    "lpg": (40, "population x share of dwellings without gas"),
-    "population": (40, "population"),
-    "cows": (30, "milk output by district, January-September 2026"),
-    "herd": (40, "livestock slaughtered by district, January-September 2026"),
-    "crops": (40, "sown area by district; 2021 shares held from 2022"),
-    "orchards": (40, "fruit area by district; 2021 shares held from 2022"),
-}
-
-# scope, sector, subsector, gas, reason
-NOT_INCLUDED = [
-    ("scope_1", "stationary_energy", "coal", "CO2", "no regional coal figures; the national inventory withholds its fuel split (p. 60)"),
-    ("scope_1", "stationary_energy", "firewood_and_dung", "CH4", "no regional figures"),
-    ("scope_1", "stationary_energy", "industry_other_than_cement", "CO2",
-     "only the part burning distributed gas is included, under natural gas; other fuels are not published by region"),
-    ("scope_1", "stationary_energy", "farm_machinery", "CO2",
-     "the national farm fuel series jumps from 0.1 to 1.1 Mt between 2019 and 2022, so no share of it can be trusted"),
-    ("scope_1", "stationary_energy", "gas_transmission_leaks", "CH4_fossil", "pipeline throughput by region is not published"),
-    ("scope_1", "transportation", "rail_and_pipelines", "CO2", "no regional figures"),
-    ("scope_1", "waste", "industrial_landfill", "CH4", "national total sits mostly at mines outside Jizzakh; no regional split"),
-    ("scope_1", "waste", "industrial_wastewater", "CH4", "no regional figures"),
-    ("scope_1", "ippu", "lime_glass_bricks", "CO2", "known sites are on the map; none publishes output or fuel"),
-    ("scope_1", "ippu", "fluorinated_gases", "HFC", "no regional figures"),
-    ("scope_1", "afolu", "poultry_pigs_donkeys", "CH4", "regional head counts are not published"),
-    ("scope_1", "afolu", "rice_and_crop_residues", "CH4", "no regional figures; crop residues are 0.2% of soil N2O nationally"),
-    ("lulucf", "afolu", "saxaul_and_shrubs", "CO2", "growth rates exist, but no reliable map of where they grow"),
-    ("lulucf", "afolu", "soil_carbon", "CO2", "no measurements for these soils"),
-]
-
-# Plants and sites without a figure, by the kind in point_sources.subsector: the gap above that each one belongs to.
-SITES = {"lime": "lime_glass_bricks", "glass": "lime_glass_bricks", "bricks": "lime_glass_bricks", "heat": "lime_glass_bricks",
-         "vehicles": "industry_other_than_cement", "compressor": "gas_transmission_leaks", "dump": "dump_sites"}
-DUMPS = ("scope_1", "waste", "dump_sites", "CH4",
-         "the methane is in household landfill, shared by population; how much belongs to this dump is unknown")
-
-
-@dataclass
-class Rows:
-    """Collects observations and writes them in one batch."""
-
-    years: range = YEARS
-    rows: list[dict] = field(default_factory=list)
-
-    def add(self, **row) -> None:
-        self.rows.append(row)
-
-    def shared(self, totals: Mapping[int, float], weights: Callable[[int], dict[str, float]], share: str,
-               low_high: tuple[float, float], *, years: Iterable[int] | None = None, activity: tuple[Mapping[int, float], str], breaks: tuple[int, ...] = (), gas: str,
-               **row) -> None:
-        """One regional total a year, split between districts. The activity behind it (figures, unit) is split the same way."""
-        pct, how = SHARE[share]
-        key = "emissions_tco2e" if gas == "CO2e" else "mass_t"
-        for year in years or self.years:
-            behind = allocate(activity[0][year], weights(year))
-            for code, value in allocate(totals[year], weights(year)).items():
-                self.add(district=code, year=year, gas=gas, activity_value=behind[code], activity_unit=activity[1], uncertainty_low_pct=low_high[0], uncertainty_high_pct=low_high[1],
-                         allocation_uncertainty_pct=pct, allocation_method=how, is_series_break=year in breaks,
-                         data_tier=1, **{key: value}, **row)
-
-    def write(self, conn: psycopg.Connection, run_id: int) -> None:
-        columns = ["inventory_run_id", "spatial_unit_id", "point_source_id", "year", "gpc_sector", "subsector", "scope", "gas",
-                   "activity_value", "activity_unit", "mass_t", "emissions_tco2e", "co2e_gwp_ar_version", "missing_reason",
-                   "data_tier", "series_method", "allocation_method", "is_series_break", "uncertainty_low_pct",
-                   "uncertainty_high_pct", "allocation_uncertainty_pct", "emission_factor_id", "snapshot_id", "source_ref"]
-        units = dict(conn.execute("SELECT code, id FROM spatial_units WHERE unit_type = 'district'").fetchall())
-        plants = dict(conn.execute("SELECT name, id FROM point_sources").fetchall())
-        defaults = dict.fromkeys(columns) | {"inventory_run_id": run_id, "scope": "scope_1", "is_series_break": False,
-                                             "series_method": "uncalibrated_proxy"}
-        records = [defaults | {k: v for k, v in r.items() if k not in ("district", "plant")}
-                   | {"spatial_unit_id": units.get(r.get("district")), "point_source_id": plants.get(r.get("plant"))}
-                   for r in self.rows]
-        with conn.cursor() as cur:
-            cur.executemany(f"INSERT INTO activity_observations ({', '.join(columns)}) "
-                            f"VALUES ({', '.join(f'%({c})s' for c in columns)})", records)
-
-
-def national() -> dict[str, dict[int, float]]:
-    rows = list(csv.DictReader(io.StringIO(snapshots.read(NATIONAL_FILE).decode())))
-    return {k: {int(r["year"]): float(r[k]) for r in rows} for k in rows[0] if k != "year"}
-
-
-def scaled(series: Mapping[int, float], country: Mapping[int, float], region: Mapping[int, float]) -> dict[int, float]:
-    """National figure x Jizzakh's share of a driver. After the last national year its rate per unit of driver is held."""
-    rate = siat.held({y: series[y] / country[y] for y in series})
-    return {y: rate(y) * region[y] for y in YEARS}
-
-
-def times(series: Mapping[int, float], factor: float) -> dict[int, float]:
-    return {y: v * factor for y, v in series.items()}
-
-
-def drivers(t: Mapping[str, siat.Table]) -> dict[str, Callable[[int], dict[str, float]]]:
-    """What regional totals are shared by: a figure for every district, by year."""
-    people = siat.on_current_boundaries(t["population"].districts)
-    codes = sorted(people)
-    crop_tables = [siat.on_current_boundaries(t[n].districts) for n in ("cotton", "grain", "vegetables", "fodder")]
-    series = {
-        "people": {c: people[c].__getitem__ for c in codes},
-        "gas_access": {c: siat.held(t["gas_access"].districts[c]) for c in codes},
-        "crops": {c: siat.held({y: sum(table[c][y] for table in crop_tables) for y in crop_tables[0][c]}) for c in codes},
-        "fruit": {c: siat.held(s) for c, s in siat.on_current_boundaries(t["orchards"].districts).items()},
-        "milk": {c: siat.held(t["milk_2026"].districts[c]) for c in codes},
-        "meat": {c: siat.held(t["meat_2026"].districts[c]) for c in codes},
-    }
-    return {name: lambda year, of=of: {c: of[c](year) for c in codes} for name, of in series.items()}
 
 
 def build(conn: psycopg.Connection, tag: str) -> int:
@@ -304,12 +163,12 @@ def build(conn: psycopg.Connection, tag: str) -> int:
                     uncertainty_low_pct=0, uncertainty_high_pct=0, source_ref="Annual crops release what they take up: zero on any area, so no activity figure is stored", **land)
             lost = woods[code][f"loss_{year}"]
             released = lost * stock * C_TO_CO2
-            flux = forest_flux_tco2(woods[code]["mask"], growth, lost, stock, "hansen")
+            flux = forest_flux_tco2(standing := land_cover.standing(woods[code], year), growth, lost, stock, "hansen")
             low, high = net_range_pct(released - flux, combine_pct((30, 30), u("forest_growth_juniper")), released, combine_pct((30, 30), u("forest_stock_juniper")))
             out.add(district=code, year=year, subsector="forest", gas="CO2", data_tier=1, uncertainty_low_pct=low, uncertainty_high_pct=high,
-                    mass_t=flux, activity_value=woods[code]["mask"],
+                    mass_t=flux, activity_value=standing,
                     activity_unit="ha", emission_factor_id=fid("forest_growth_juniper"), snapshot_id=ids[land_cover.FOREST_FILE],
-                    source_ref="Fixed forest mask (Hansen and WorldCover agreeing); loss from Hansen; juniper rates", **land)
+                    source_ref="Forest where Hansen and WorldCover agree, less what Hansen shows as lost in earlier years; juniper rates", **land)
             for scope, sector, subsector, species, reason in NOT_INCLUDED:
                 out.add(district=code, year=year, scope=scope, gpc_sector=sector, subsector=subsector, gas=species,
                         missing_reason=reason, data_tier=1, source_ref="not estimated")
@@ -336,37 +195,8 @@ def build(conn: psycopg.Connection, tag: str) -> int:
                 data_tier=2 if k.method == "measured" else 1, series_method=k.method, is_series_break=k.is_break,
                 snapshot_id=ids[cement.SURVEY if k.year == cement.SURVEY_YEAR else cement.HISTORY], source_ref=k.note)
     out.write(conn, run_id)
-    _indicators(conn, run_id, t, siat.on_current_boundaries(t["population"].districts), snap, woods, stock, ids)
+    indicators.write(conn, run_id, t, siat.on_current_boundaries(t["population"].districts), snap, woods, stock, ids)
     return run_id
-
-
-def _indicators(conn, run_id, t, people, snap, woods, stock, ids) -> None:
-    unit = dict(conn.execute("SELECT code, id FROM spatial_units").fetchall())
-    population = people | {siat.REGION: t["population"].region}
-    with conn.cursor() as cur:
-        cur.executemany("INSERT INTO unit_indicators VALUES (%s, %s, %s, 'population', 'people', %s, NULL, %s, %s)", [
-            [run_id, unit[c], y, s[y] * 1000, snap["population"], "SIAT 246, 1 January; Zomin and Zarbdor before 2018 on today's boundaries"]
-            for c, s in population.items() for y in YEARS])
-        cover, ndvi = land_cover.cover(), greenness.load()
-        for year in greenness.YEARS:  # the region is the average of its districts, weighted by area
-            seen = [v for (_, y), v in ndvi.items() if y == year]
-            ndvi[siat.REGION, year] = (sum(n * ha for n, ha in seen) / sum(ha for _, ha in seen), sum(ha for _, ha in seen))
-        rows = []
-        for (code, year), ha in cover.items():
-            loss = woods[code][f"loss_{year}"]
-            rows.append((code, year, ha | {"loss": loss, "stock": (woods[code]["mask"]) * stock}))
-        for year in sorted({y for _, y in cover}):
-            parts = [r for _, y, r in rows if y == year]
-            rows.append((siat.REGION, year, {k: sum(p[k] for p in parts) for k in parts[0]}))
-        cur.executemany(
-            "INSERT INTO land_cover_metrics (inventory_run_id, spatial_unit_id, year, tree_ha, grass_ha, wetland_ha, crop_ha, built_ha, "
-            "water_ha, bare_ha, ndvi_p90, tree_to_non_tree_loss_ha, loss_evidence, biomass_stock_tc, snapshot_id, source_ref) "
-            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'hansen', %s, %s, %s)",
-            [[run_id, unit[c], y, h["tree"], h["grass"], h["wetland"], h["crop"], h["built"], h["water"], h["bare"],
-              ndvi.get((c, y), (None,))[0], h["loss"], h["stock"], ids[land_cover.COVER_FILE],
-              ("Esri yearly map; rangeland is stored as grass and includes shrubs. Loss: Hansen. "
-              "Stock: fixed forest mask x juniper stock, trees outside it not counted. "
-              f"ndvi_p90, from 2019: {greenness.SOURCE}")] for c, y, h in rows])
 
 
 def table(conn: psycopg.Connection, run_id: int, year: int) -> str:

@@ -14,7 +14,7 @@ from typing import Literal
 
 from etl import cement, land_cover, siat, snapshots
 from etl.calc_engine import C_TO_CO2, N2O_N_TO_N2O
-from etl.run import NATIONAL_FILE, YEARS, national
+from etl.shares import NATIONAL_FILE, YEARS, national
 
 LAST_NATIONAL_YEAR = 2022
 ORCHARDS_FROM = 2010
@@ -145,7 +145,7 @@ def working(factors: Factors, subsector: str, gas: str, year: int, district: str
         woods = [row for code, row in land_cover.forest().items() if district in (None, code)]
         lost = sum(row[f"loss_{year}"] for row in woods)
         hectares = {"unit": "ha", "year": year, "file": land_cover.FOREST_FILE}
-        steps = [Step("x", "forest", sum(row["mask"] for row in woods), **hectares), Step("-", "forest_lost", lost, **hectares),
+        steps = [Step("x", "forest", sum(land_cover.standing(row, year) for row in woods), **hectares), Step("-", "forest_lost", lost, **hectares),
                  factor("x", "forest_growth", "forest_growth_juniper")]
         if lost:
             stock = factor("-", "carbon_released", "forest_stock_juniper")

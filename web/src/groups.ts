@@ -31,7 +31,7 @@ const UNITS: Record<string, Unit> = {
   MWh: { amount: t("млн кВт·ч", "GWh"), per: t("/кВт·ч", "/kWh"), one: t("киловатт-час", "kilowatt-hour"), scale: 1e-3, size: 1e3 },
   t: { amount: t("т", "t"), per: t("/т", "/t"), one: t("тонну", "tonne") },
   "t N": { amount: t("т азота", "t of nitrogen"), per: t("/т", "/t"), one: t("тонну азота", "tonne of nitrogen") },
-  "t cement": { amount: t("т цемента", "t of cement"), per: t("/т", "/t"), one: t("тонну цемента", "tonne of cement") },
+  "t cement": { amount: t("т цемента", "t cement"), per: t("/т", "/t"), one: t("тонну цемента", "tonne of cement") },
   ha: { amount: t("га", "ha"), per: t("/га", "/ha"), one: t("гектар", "hectare") },
   people: { amount: t("чел.", "people"), per: "", one: t("жителя", "person") },
   "private cars": { amount: t("машин", "cars"), per: "", one: t("машину", "car") },
