@@ -1,8 +1,21 @@
-@media (min-width: 1320px) {
+/* From here up the links fit in Russian too. Only a long district name gives way, and ends in dots. */
+@media (min-width: 1150px) {
   .top .menu { display: none; }
+  .top :is(nav, .title, select:last-of-type) { flex: none; }
   .top nav { position: static; display: flex; min-width: 0; gap: 0.25rem; padding: 0; box-shadow: none; overflow: visible; }
   .top nav a { height: 2.25rem; padding: 0 0.5rem; }
 }
+/* A laptop: the same bar, closer together. */
+@media (min-width: 1150px) and (max-width: 1439px) {
+  .top { gap: 1.125rem; padding: 0 1rem; }
+  .top strong { font-size: 1rem; }
+  .top select { padding: 0 1.75rem 0 0.625rem; background-position-x: right 0.5rem; }
+  .top nav { gap: 0; }
+  .top nav a { padding: 0 0.375rem; font-size: 0.9375rem; }
+}
+/* The link to the code keeps only its icon where its name has no room, sooner beside the arrow back to the map. */
+@media (min-width: 1150px) and (max-width: 1229px) { .top .title .code > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@media (min-width: 1230px) and (max-width: 1319px) { .back ~ .title .code > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 @media (max-width: 1280px) { .page { grid-template-columns: minmax(0, 1fr) minmax(0, 35rem); } }
 @media (max-width: 1439px) { .back > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 /* Beside a narrow map the figures stand under it, and the map layers keep their corner. */
