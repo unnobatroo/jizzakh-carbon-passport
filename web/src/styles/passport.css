@@ -42,7 +42,7 @@ summary:hover .chevron { color: var(--ink); }
 .formula .name { font-weight: 500; }
 .formula :is(.count, .each, .sum) { white-space: nowrap; }
 .formula :is(summary, .equation) i { display: inline; color: var(--muted); }
-.formula :is(summary, .equation) small { font-size: 0.8125rem; }
+.formula :is(summary, .equation, .gas) small { font-size: 0.8125rem; }
 .origins { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.625rem; margin: 0 -0.75rem; padding: 0.625rem 0.75rem; background: var(--sand-3); font-size: 0.875rem; }
 .origins h3 { font-size: 0.875rem; line-height: 1.35; }
 .working { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 0.75rem; }

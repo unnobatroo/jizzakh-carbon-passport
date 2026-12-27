@@ -85,7 +85,7 @@ function Each({ group: { items, amount, unit, tco2e }, year }: Props) {
       {heat && (
         <div className="gas heat">
           <span><Named name={stepName(heat.name)} cites={stepCites(heat, items[0]!.component.subsector)} /></span>
-          <span className="count">{exact(heat.value)} {unitName(heat.unit)}</span>
+          <span className="count">{exact(heat.value)} <small>{unitName(heat.unit)}</small></span>
         </div>
       )}
       {largest.map((item) => <Gas key={item.component.subsector + item.calculation.gas} item={item} amount={amount} unit={unit} isSmall={item.calculation.tco2e < tco2e * 0.01} year={year} />)}
