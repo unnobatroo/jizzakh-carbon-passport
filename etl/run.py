@@ -163,12 +163,12 @@ def build(conn: psycopg.Connection, tag: str) -> int:
                     uncertainty_low_pct=0, uncertainty_high_pct=0, source_ref="Annual crops release what they take up: zero on any area, so no activity figure is stored", **land)
             lost = woods[code][f"loss_{year}"]
             released = lost * stock * C_TO_CO2
-            flux = forest_flux_tco2(woods[code]["mask"], growth, lost, stock, "hansen")
+            flux = forest_flux_tco2(standing := land_cover.standing(woods[code], year), growth, lost, stock, "hansen")
             low, high = net_range_pct(released - flux, combine_pct((30, 30), u("forest_growth_juniper")), released, combine_pct((30, 30), u("forest_stock_juniper")))
             out.add(district=code, year=year, subsector="forest", gas="CO2", data_tier=1, uncertainty_low_pct=low, uncertainty_high_pct=high,
-                    mass_t=flux, activity_value=woods[code]["mask"],
+                    mass_t=flux, activity_value=standing,
                     activity_unit="ha", emission_factor_id=fid("forest_growth_juniper"), snapshot_id=ids[land_cover.FOREST_FILE],
-                    source_ref="Fixed forest mask (Hansen and WorldCover agreeing); loss from Hansen; juniper rates", **land)
+                    source_ref="Forest where Hansen and WorldCover agree, less what Hansen shows as lost in earlier years; juniper rates", **land)
             for scope, sector, subsector, species, reason in NOT_INCLUDED:
                 out.add(district=code, year=year, scope=scope, gpc_sector=sector, subsector=subsector, gas=species,
                         missing_reason=reason, data_tier=1, source_ref="not estimated")

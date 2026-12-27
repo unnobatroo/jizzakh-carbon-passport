@@ -19,7 +19,7 @@ def write(conn, run_id, t, people, snap, woods, stock, ids) -> None:
         rows = []
         for (code, year), ha in cover.items():
             loss = woods[code][f"loss_{year}"]
-            rows.append((code, year, ha | {"loss": loss, "stock": (woods[code]["mask"]) * stock}))
+            rows.append((code, year, ha | {"loss": loss, "stock": land_cover.standing(woods[code], year + 1) * stock}))
         for year in sorted({y for _, y in cover}):
             parts = [r for _, y, r in rows if y == year]
             rows.append((siat.REGION, year, {k: sum(p[k] for p in parts) for k in parts[0]}))
@@ -30,5 +30,5 @@ def write(conn, run_id, t, people, snap, woods, stock, ids) -> None:
             [[run_id, unit[c], y, h["tree"], h["grass"], h["wetland"], h["crop"], h["built"], h["water"], h["bare"],
               ndvi.get((c, y), (None,))[0], h["loss"], h["stock"], ids[land_cover.COVER_FILE],
               ("Esri yearly map; rangeland is stored as grass and includes shrubs. Loss: Hansen. "
-              "Stock: fixed forest mask x juniper stock, trees outside it not counted. "
+              "Stock: forest standing at the end of the year x juniper stock, trees outside the mask not counted. "
               f"ndvi_p90, from 2019: {greenness.SOURCE}")] for c, y, h in rows])

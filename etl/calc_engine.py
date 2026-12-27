@@ -137,13 +137,13 @@ def point_source_series(
     return series
 
 
-def forest_flux_tco2(mask_ha: float, growth_tc_ha: float, loss_ha: float, stock_tc_ha: float, evidence: str) -> float:
-    """Growth on a fixed forest mask (negative) plus confirmed loss of its standing stock (positive)."""
+def forest_flux_tco2(standing_ha: float, growth_tc_ha: float, loss_ha: float, stock_tc_ha: float, evidence: str) -> float:
+    """Growth of the forest standing on 1 January (negative) plus confirmed loss of its standing stock (positive)."""
     if loss_ha and evidence not in LOSS_EVIDENCE:
         raise ValueError(f"'{evidence}' cannot confirm tree loss; needs one of {sorted(LOSS_EVIDENCE)}")
-    if not 0 <= loss_ha <= mask_ha:
-        raise ValueError("loss must lie between zero and the forest mask")
-    return (loss_ha * stock_tc_ha - (mask_ha - loss_ha) * growth_tc_ha) * C_TO_CO2
+    if not 0 <= loss_ha <= standing_ha:
+        raise ValueError("loss must lie between zero and the standing forest")
+    return (loss_ha * stock_tc_ha - (standing_ha - loss_ha) * growth_tc_ha) * C_TO_CO2
 
 
 def orchard_flux_tco2(area_ha: Mapping[int, float], growth_tc_ha: float, mature_stock_tc_ha: float) -> dict[int, float]:
