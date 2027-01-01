@@ -8,8 +8,19 @@ import { Swatch } from "./Swatch";
 /** What the colours of a map mean, and whose map it is. */
 export const GroundKey = ({ icon: Icon, title, source, legend }: Ground) => (
   <>
-    <b><span><Icon size={16} aria-hidden /> {title}</span></b>
-    <ul className="key">{legend.map(([icon, colour, name]) => <li key={name}><Swatch {...{ icon, colour }} />{name}</li>)}</ul>
+    <b>
+      <span>
+        <Icon size={16} aria-hidden /> {title}
+      </span>
+    </b>
+    <ul className="key">
+      {legend.map(([icon, colour, name]) => (
+        <li key={name}>
+          <Swatch {...{ icon, colour }} />
+          {name}
+        </li>
+      ))}
+    </ul>
     <small className="from">{source}</small>
   </>
 );
@@ -20,7 +31,16 @@ export function Parts({ of, year, scope }: { of: Area; year: number; scope: Scop
   return (
     <>
       {parts.every((p) => p.tco2e < 0 === parts[0]!.tco2e < 0) && <Mix parts={parts} />}
-      <ul>{parts.map(({ part, tco2e }) => { const { icon: Icon, ink, name } = PARTS[part]!; return <li key={part}><Icon size={14} color={ink} aria-hidden /> {name} <b>{mass(scope === "lulucf" ? -tco2e : tco2e)}</b></li>; })}</ul>
+      <ul>
+        {parts.map(({ part, tco2e }) => {
+          const { icon: Icon, ink, name } = PARTS[part]!;
+          return (
+            <li key={part}>
+              <Icon size={14} color={ink} aria-hidden /> {name} <b>{mass(scope === "lulucf" ? -tco2e : tco2e)}</b>
+            </li>
+          );
+        })}
+      </ul>
     </>
   );
 }

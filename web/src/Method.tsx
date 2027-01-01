@@ -22,11 +22,20 @@ export const Method = () => (
               <ChevronDown size={16} aria-hidden className="chevron" />
             </summary>
             <p>{basis}</p>
-            {own && <p><b>{t("Наш шаг.", "Own step.")}</b> {own}</p>}
+            {own && (
+              <p>
+                <b>{t("Наш шаг.", "Own step.")}</b> {own}
+              </p>
+            )}
           </details>
         );
       })}
     </div>
-    <p>{t("Диапазоны рассчитаны на 95%. Часть из них — оценка составителей.", "Ranges are at 95%. Some of them are the authors’ own estimates.")}</p>
+    <p>
+      {t(
+        "Диапазоны рассчитаны на 95%. Часть из них — оценка составителей.",
+        "Ranges are at 95%. Some of them are the authors’ own estimates.",
+      )}
+    </p>
   </section>
 );

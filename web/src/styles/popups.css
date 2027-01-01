@@ -1,25 +1,127 @@
 /* ---- explanations */
-.positioner { z-index: 20; }
-.popup { display: grid; gap: 0.625rem; width: max-content; max-width: min(17.5rem, calc(100vw - 1.5rem)); padding: 0.875rem 1rem; border-radius: 10px; background: #fff; box-shadow: 0 0 0 1px #00000014, 0 12px 32px -8px #00000047; font-size: 0.9375rem; transition: opacity var(--settle), translate var(--settle); }
-.popup[data-starting-style], .popup[data-ending-style] { opacity: 0; translate: 0 4px; }
-.popup:focus { outline: none; }
-.popup section { display: grid; gap: 0.5rem; }
-.popup section + section { padding-top: 0.5rem; border-top: 1px solid var(--line); }
-.popup section > a { display: flex; align-items: center; gap: 0.375rem; font-weight: 500; }
+.positioner {
+  z-index: 20;
+}
+.popup {
+  display: grid;
+  gap: 0.625rem;
+  width: max-content;
+  max-width: min(17.5rem, calc(100vw - 1.5rem));
+  padding: 0.875rem 1rem;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px #00000014,
+    0 12px 32px -8px #00000047;
+  font-size: 0.9375rem;
+  transition:
+    opacity var(--settle),
+    translate var(--settle);
+}
+.popup[data-starting-style],
+.popup[data-ending-style] {
+  opacity: 0;
+  translate: 0 4px;
+}
+.popup:focus {
+  outline: none;
+}
+.popup section {
+  display: grid;
+  gap: 0.5rem;
+}
+.popup section + section {
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--line);
+}
+.popup section > a {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-weight: 500;
+}
 /* A card: what it is, one large figure, then the details in small type */
-.popup:has(.card-head) { gap: 0.25rem; max-width: min(16rem, calc(100vw - 1.5rem)); padding: 0.625rem 0.75rem; font-size: 0.875rem; line-height: 1.4; }
-.card-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 0.375rem; }
-.card-head svg { color: var(--muted); }
-.card-head small { grid-column: 2; }
-.card-head small, .popup .why, .figure small { font-size: 0.8125rem; color: var(--muted); }
-.figure { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.375rem; }
-.figure b { font-size: 1.25rem; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; }
-.signs { font-size: 0.8125rem; }
-.signs li { display: flex; align-items: center; gap: 0.375rem; }
-.signs svg { flex: none; }
-.cite { position: relative; display: inline-grid; place-items: center; width: 1.25rem; height: 1.25rem; margin-left: 0.125rem; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--muted); vertical-align: -0.1875em; }
-.cite::after { content: ""; position: absolute; inset: -0.375rem -0.125rem; }
-.cite:is(:hover, [data-popup-open]) { background: var(--ink); color: #fff; }
-.places { display: grid; gap: 0.5rem; }
-.places li { display: grid; gap: 0.0625rem; }
-.places :is(a, small) { justify-self: start; font-size: 0.875rem; color: var(--muted); }
+.popup:has(.card-head) {
+  gap: 0.25rem;
+  max-width: min(16rem, calc(100vw - 1.5rem));
+  padding: 0.625rem 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.card-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 0.375rem;
+}
+.card-head svg {
+  color: var(--muted);
+}
+.card-head small {
+  grid-column: 2;
+}
+.card-head small,
+.popup .why,
+.figure small {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.figure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.375rem;
+}
+.figure b {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.signs {
+  font-size: 0.8125rem;
+}
+.signs li {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.signs svg {
+  flex: none;
+}
+.cite {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-left: 0.125rem;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--muted);
+  vertical-align: -0.1875em;
+}
+.cite::after {
+  content: "";
+  position: absolute;
+  inset: -0.375rem -0.125rem;
+}
+.cite:is(:hover, [data-popup-open]) {
+  background: var(--ink);
+  color: #fff;
+}
+.places {
+  display: grid;
+  gap: 0.5rem;
+}
+.places li {
+  display: grid;
+  gap: 0.0625rem;
+}
+.places :is(a, small) {
+  justify-self: start;
+  font-size: 0.875rem;
+  color: var(--muted);
+}

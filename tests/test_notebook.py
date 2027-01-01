@@ -29,6 +29,7 @@ def notebook(client, monkeypatch):
     def open_at(area, year):
         asked.update(area=area, year=year)
         return module.app.run()[1]
+
     return open_at
 
 
@@ -37,7 +38,11 @@ def test_the_notebook_works_out_the_passport(notebook, area, year):
     found = notebook(area, year)
     for row, now in zip(found["rows"], found["after"], strict=True):
         assert now == pytest.approx(row["before"], rel=1e-6, abs=1e-3), row["title"]
-    for scope, figure in (("scope_1", "gross_scope1_tco2e"), ("scope_2", "gross_scope2_tco2e"), ("lulucf", "lulucf_net_flux_tco2e")):
+    for scope, figure in (
+        ("scope_1", "gross_scope1_tco2e"),
+        ("scope_2", "gross_scope2_tco2e"),
+        ("lulucf", "lulucf_net_flux_tco2e"),
+    ):
         total = sum(v for row, v in zip(found["rows"], found["after"]) if row["scope"] == scope)
         assert total == pytest.approx(found["passport"][figure]["value"], abs=0.01)
 

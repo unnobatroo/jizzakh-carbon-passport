@@ -1,4 +1,14 @@
-import { AttributionControl, Layer, Map, type MapLayerMouseEvent, type MapRef, Marker, NavigationControl, ScaleControl, Source } from "@vis.gl/react-maplibre";
+import {
+  AttributionControl,
+  Layer,
+  Map,
+  type MapLayerMouseEvent,
+  type MapRef,
+  Marker,
+  NavigationControl,
+  ScaleControl,
+  Source,
+} from "@vis.gl/react-maplibre";
 import type { MultiPolygon } from "geojson";
 import * as maplibregl from "maplibre-gl";
 import type { ExpressionSpecification, StyleSpecification } from "maplibre-gl";
@@ -17,9 +27,19 @@ import { t } from "./lang";
 maplibregl.setWorkerUrl(workerUrl);
 
 /** The tiles and their limits come from etl/satellite_tiles.py. */
-const BOX: [[number, number], [number, number]] = [[65.9, 38.85], [69.6, 41.65]];
-const tilesIn = (folder: string) => new URL(`${import.meta.env.BASE_URL}${folder}/{z}/{x}/{y}.webp`, document.baseURI).href.replace(/%7B/g, "{").replace(/%7D/g, "}");
-const STYLE: StyleSpecification = { version: 8, sources: {}, layers: [{ id: "ground", type: "background", paint: { "background-color": "#4a423a" } }] };
+const BOX: [[number, number], [number, number]] = [
+  [65.9, 38.85],
+  [69.6, 41.65],
+];
+const tilesIn = (folder: string) =>
+  new URL(`${import.meta.env.BASE_URL}${folder}/{z}/{x}/{y}.webp`, document.baseURI).href
+    .replace(/%7B/g, "{")
+    .replace(/%7D/g, "}");
+const STYLE: StyleSpecification = {
+  version: 8,
+  sources: {},
+  layers: [{ id: "ground", type: "background", paint: { "background-color": "#4a423a" } }],
+};
 /** Where a name would cover its neighbour or a plant, it moves a little, in pixels, so close up it is back at its place. */
 const NUDGE: Record<string, [number, number]> = { "1708212": [6, 34], "1708225": [10, 20], "1708228": [40, -6] };
 
@@ -29,28 +49,67 @@ const JIZZAKH_CITY = "1708401";
 /** How strongly a district is coloured. The power keeps small districts apart beside one very large one. */
 const tint = (share: number) => 0.8 * share ** 0.7;
 /** The caption sits above the region. */
-const aroundRegion = () => (innerWidth <= 960 ? { top: 84, right: 12, bottom: 44, left: 12 } : { top: 128, right: 24, bottom: 32, left: 24 });
+const aroundRegion = () =>
+  innerWidth <= 960 ? { top: 84, right: 12, bottom: 44, left: 12 } : { top: 128, right: 24, bottom: 32, left: 24 };
 
-type Props = { districts: Districts; areas: Area[]; plants: Plant[]; metric: Metric; ground?: Ground; strength: number; year: number; selected: string; pinned: string; onSelect: (code: string) => void };
+type Props = {
+  districts: Districts;
+  areas: Area[];
+  plants: Plant[];
+  metric: Metric;
+  ground?: Ground;
+  strength: number;
+  year: number;
+  selected: string;
+  pinned: string;
+  onSelect: (code: string) => void;
+};
 
-export function DistrictMap({ districts, areas, plants, metric, ground, strength, year, selected, pinned, onSelect }: Props) {
+export function DistrictMap({
+  districts,
+  areas,
+  plants,
+  metric,
+  ground,
+  strength,
+  year,
+  selected,
+  pinned,
+  onSelect,
+}: Props) {
   const map = useRef<MapRef>(null);
   const [hovered, setHovered] = useState("");
   const boundsOf = useMemo(() => {
     const bounds = (shapes: MultiPolygon[]) => {
       const box = new maplibregl.LngLatBounds();
-      for (const { coordinates } of shapes) for (const [outline] of coordinates) for (const p of outline!) box.extend(p as [number, number]);
+      for (const { coordinates } of shapes)
+        for (const [outline] of coordinates) for (const p of outline!) box.extend(p as [number, number]);
       return box;
     };
-    return (code: string) => bounds(districts.features.filter((f) => code === REGION || f.properties.code === code).map((f) => f.geometry));
+    return (code: string) =>
+      bounds(districts.features.filter((f) => code === REGION || f.properties.code === code).map((f) => f.geometry));
   }, [districts]);
 
   // MapLibre jumps instead of flying when the reader prefers reduced motion.
-  const show = useCallback((duration: number) => {
-    const plant = plants.find((p) => p.name === pinned);
-    if (plant) map.current?.flyTo({ center: [plant.lon, plant.lat], zoom: 10, offset: [0, innerWidth <= 960 ? 60 : 0], duration }); // clear of the caption
-    else map.current?.fitBounds(boundsOf(selected), { padding: selected === REGION ? aroundRegion() : innerWidth <= 960 ? 44 : 72, maxZoom: 10.5, duration });
-  }, [selected, boundsOf, pinned, plants]);
+  const show = useCallback(
+    (duration: number) => {
+      const plant = plants.find((p) => p.name === pinned);
+      if (plant)
+        map.current?.flyTo({
+          center: [plant.lon, plant.lat],
+          zoom: 10,
+          offset: [0, innerWidth <= 960 ? 60 : 0],
+          duration,
+        }); // clear of the caption
+      else
+        map.current?.fitBounds(boundsOf(selected), {
+          padding: selected === REGION ? aroundRegion() : innerWidth <= 960 ? 44 : 72,
+          maxZoom: 10.5,
+          duration,
+        });
+    },
+    [selected, boundsOf, pinned, plants],
+  );
   useEffect(() => show(900), [show]);
 
   const tidyUp = () => {
@@ -61,7 +120,9 @@ export function DistrictMap({ districts, areas, plants, metric, ground, strength
 
   // WebKitGTK shows a canvas frame only once the next one is drawn, so after each change the map draws its last frame twice.
   const isDrawnTwice = useRef(false);
-  const change = () => { isDrawnTwice.current = false; };
+  const change = () => {
+    isDrawnTwice.current = false;
+  };
   useEffect(change);
   const drawAgain = () => {
     if (isDrawnTwice.current) return;
@@ -70,7 +131,10 @@ export function DistrictMap({ districts, areas, plants, metric, ground, strength
   };
 
   // One scale for all years, so a district that darkens means a figure that grows.
-  const largest = useMemo(() => Math.max(...areas.filter((a) => a.unit.code !== REGION).flatMap((a) => a.years.map(metric.value))), [areas, metric]);
+  const largest = useMemo(
+    () => Math.max(...areas.filter((a) => a.unit.code !== REGION).flatMap((a) => a.years.map(metric.value))),
+    [areas, metric],
+  );
   const isOnMap = (e: MapLayerMouseEvent) => e.originalEvent.target === e.target.getCanvas(); // labels and plants answer for themselves
   const code = (e: MapLayerMouseEvent) => (e.features?.[0]?.properties.code as string | undefined) ?? "";
   const isRegion = selected === REGION;
@@ -78,56 +142,192 @@ export function DistrictMap({ districts, areas, plants, metric, ground, strength
   const tints = areas.flatMap((a) => [a.unit.code, strength * tint(Math.max(0, valueOf(a)) / largest)]);
   const kilnsHere = plants.filter((p) => p.kind === "cement" && p.district_code === selected).length; // two names side by side would overlap
   /** A name or a pin speaks for its district, and so does the pin's open note. */
-  const speaksFor = (code: string) => ({ onPointerEnter: () => setHovered(code), onPointerLeave: () => setHovered(""), onFocus: () => setHovered(code), onBlur: () => setHovered("") });
+  const speaksFor = (code: string) => ({
+    onPointerEnter: () => setHovered(code),
+    onPointerLeave: () => setHovered(""),
+    onFocus: () => setHovered(code),
+    onBlur: () => setHovered(""),
+  });
   const shown = areas.find((a) => a.unit.code === (hovered || selected))!;
 
   return (
     <Map
-      ref={map} mapLib={maplibregl} mapStyle={STYLE} initialViewState={{ bounds: boundsOf(selected), fitBoundsOptions: { padding: aroundRegion() } }} maxBounds={BOX} minZoom={5.5} maxZoom={12}
-      dragRotate={false} touchPitch={false} cooperativeGestures attributionControl={false} interactiveLayerIds={["districts"]} cursor={hovered ? "pointer" : "grab"}
-      locale={t<Record<string, string>>({ "ScaleControl.Kilometers": "км", "ScaleControl.Meters": "м", "NavigationControl.ZoomIn": "Приблизить", "NavigationControl.ZoomOut": "Отдалить", "Map.Title": "Карта районов", "CooperativeGesturesHandler.WindowsHelpText": "Чтобы приблизить карту, прокручивайте с клавишей Ctrl", "CooperativeGesturesHandler.MacHelpText": "Чтобы приблизить карту, прокручивайте с клавишей ⌘", "CooperativeGesturesHandler.MobileHelpText": "Двигайте карту двумя пальцами" }, {})}
-      onMouseMove={(e) => isOnMap(e) && setHovered(code(e))} onMouseOut={(e) => !(e.originalEvent.relatedTarget as Element | null)?.closest(".district, .spot, .popup") && setHovered("")} onClick={(e) => isOnMap(e) && code(e) && onSelect(code(e))}
-      onResize={() => show(0)} onRender={tidyUp} onSourceData={change} onIdle={drawAgain}
+      ref={map}
+      mapLib={maplibregl}
+      mapStyle={STYLE}
+      initialViewState={{ bounds: boundsOf(selected), fitBoundsOptions: { padding: aroundRegion() } }}
+      maxBounds={BOX}
+      minZoom={5.5}
+      maxZoom={12}
+      dragRotate={false}
+      touchPitch={false}
+      cooperativeGestures
+      attributionControl={false}
+      interactiveLayerIds={["districts"]}
+      cursor={hovered ? "pointer" : "grab"}
+      locale={t<Record<string, string>>(
+        {
+          "ScaleControl.Kilometers": "км",
+          "ScaleControl.Meters": "м",
+          "NavigationControl.ZoomIn": "Приблизить",
+          "NavigationControl.ZoomOut": "Отдалить",
+          "Map.Title": "Карта районов",
+          "CooperativeGesturesHandler.WindowsHelpText": "Чтобы приблизить карту, прокручивайте с клавишей Ctrl",
+          "CooperativeGesturesHandler.MacHelpText": "Чтобы приблизить карту, прокручивайте с клавишей ⌘",
+          "CooperativeGesturesHandler.MobileHelpText": "Двигайте карту двумя пальцами",
+        },
+        {},
+      )}
+      onMouseMove={(e) => isOnMap(e) && setHovered(code(e))}
+      onMouseOut={(e) =>
+        !(e.originalEvent.relatedTarget as Element | null)?.closest(".district, .spot, .popup") && setHovered("")
+      }
+      onClick={(e) => isOnMap(e) && code(e) && onSelect(code(e))}
+      onResize={() => show(0)}
+      onRender={tidyUp}
+      onSourceData={change}
+      onIdle={drawAgain}
       onLoad={(e) => e.target.keyboard.disable()} // arrow keys belong to the page
     >
-      <Source id="satellite" type="raster" tiles={[tilesIn("tiles")]} tileSize={1024} /* half the pixels in the file, for high-density screens */ minzoom={5} maxzoom={10} bounds={[...BOX[0], ...BOX[1]]}>
+      <Source
+        id="satellite"
+        type="raster"
+        tiles={[tilesIn("tiles")]}
+        tileSize={1024} /* half the pixels in the file, for high-density screens */
+        minzoom={5}
+        maxzoom={10}
+        bounds={[...BOX[0], ...BOX[1]]}
+      >
         <Layer id="satellite" type="raster" paint={{ "raster-saturation": isRegion ? -0.35 : 0 }} />
       </Source>
       {GROUNDS.map(({ key }) => (
-        <Source key={key} id={key} type="raster" tiles={[tilesIn(`ground/${key}`)]} tileSize={512} minzoom={5} maxzoom={10} bounds={[...BOX[0], ...BOX[1]]}>
-          <Layer id={key} type="raster" layout={{ visibility: ground?.key === key ? "visible" : "none" }} paint={{ "raster-resampling": "nearest", "raster-opacity": 0.85 * strength }} />
+        <Source
+          key={key}
+          id={key}
+          type="raster"
+          tiles={[tilesIn(`ground/${key}`)]}
+          tileSize={512}
+          minzoom={5}
+          maxzoom={10}
+          bounds={[...BOX[0], ...BOX[1]]}
+        >
+          <Layer
+            id={key}
+            type="raster"
+            layout={{ visibility: ground?.key === key ? "visible" : "none" }}
+            paint={{ "raster-resampling": "nearest", "raster-opacity": 0.85 * strength }}
+          />
         </Source>
       ))}
       <Source id="districts" type="geojson" data={districts}>
-        <Layer id="districts" type="fill" paint={isRegion
-          ? { "fill-color": metric.colour, "fill-opacity": ground ? 0 : ["match", ["get", "code"], ...tints, 0] as unknown as ExpressionSpecification }
-          : { "fill-color": "#21201c", "fill-opacity": ["case", ["==", ["get", "code"], selected], 0, 0.45] }} />
+        <Layer
+          id="districts"
+          type="fill"
+          paint={
+            isRegion
+              ? {
+                  "fill-color": metric.colour,
+                  "fill-opacity": ground
+                    ? 0
+                    : (["match", ["get", "code"], ...tints, 0] as unknown as ExpressionSpecification),
+                }
+              : { "fill-color": "#21201c", "fill-opacity": ["case", ["==", ["get", "code"], selected], 0, 0.45] }
+          }
+        />
         <Layer id="borders" type="line" paint={{ "line-color": "#ffffff", "line-opacity": 0.75, "line-width": 1 }} />
-        <Layer id="chosen" type="line" filter={["in", ["get", "code"], ["literal", [selected, hovered]]]} paint={{ "line-color": "#ffffff", "line-width": 3 }} />
+        <Layer
+          id="chosen"
+          type="line"
+          filter={["in", ["get", "code"], ["literal", [selected, hovered]]]}
+          paint={{ "line-color": "#ffffff", "line-width": 3 }}
+        />
       </Source>
       <Reference isClose={!isRegion || pinned !== ""} />
       {districts.features.map(({ properties: { code, lon, lat } }) => {
         const area = areas.find((a) => a.unit.code === code)!;
         if (code === selected || (!isRegion && code === JIZZAKH_CITY)) return null; // the caption names it, and towns need the room
         return (
-          <Marker key={code} longitude={lon} latitude={lat} offset={isRegion ? NUDGE[code] : undefined} style={{ zIndex: code === hovered ? 2 : undefined }}>
-            <button type="button" className="district" aria-label={`${shortName(area.unit)}, ${metric.label(valueOf(area))}`} data-hovered={code === hovered || undefined} {...speaksFor(code)} onClick={() => { setHovered(""); onSelect(code); }}>
+          <Marker
+            key={code}
+            longitude={lon}
+            latitude={lat}
+            offset={isRegion ? NUDGE[code] : undefined}
+            style={{ zIndex: code === hovered ? 2 : undefined }}
+          >
+            <button
+              type="button"
+              className="district"
+              aria-label={`${shortName(area.unit)}, ${metric.label(valueOf(area))}`}
+              data-hovered={code === hovered || undefined}
+              {...speaksFor(code)}
+              onClick={() => {
+                setHovered("");
+                onSelect(code);
+              }}
+            >
               {shortName(area.unit)}
             </button>
           </Marker>
         );
       })}
       {plants.map((plant) => (
-        <Marker key={plant.name} longitude={plant.lon} latitude={plant.lat} anchor={plant.kind === "cement" ? "bottom" : "center"} style={{ zIndex: plant.name === pinned ? 3 : plant.kind === "cement" ? 1 : 0 }}>
-          <div className="spot" {...speaksFor(plant.district_code)}>{plant.missing_reason || plant.kind === "solar" ? <Site site={plant} isClose={!isRegion} /> : <Kiln plant={plant} year={year} isPinned={plant.name === pinned} isNamed={plant.name === pinned || (plant.district_code === selected && kilnsHere === 1)} />}</div>
+        <Marker
+          key={plant.name}
+          longitude={plant.lon}
+          latitude={plant.lat}
+          anchor={plant.kind === "cement" ? "bottom" : "center"}
+          style={{ zIndex: plant.name === pinned ? 3 : plant.kind === "cement" ? 1 : 0 }}
+        >
+          <div className="spot" {...speaksFor(plant.district_code)}>
+            {plant.missing_reason || plant.kind === "solar" ? (
+              <Site site={plant} isClose={!isRegion} />
+            ) : (
+              <Kiln
+                plant={plant}
+                year={year}
+                isPinned={plant.name === pinned}
+                isNamed={plant.name === pinned || (plant.district_code === selected && kilnsHere === 1)}
+              />
+            )}
+          </div>
         </Marker>
       ))}
       <div className="shown" aria-live="polite">
-        {ground ? <GroundKey {...ground} /> : <span><metric.icon size={16} aria-hidden /> {metric.title}, {year}</span>}
-        {!ground && <b>{shortName(shown.unit)} <em>{metric.label(valueOf(shown))}</em></b>}
-        {!ground && isRegion && !hovered && <small>0 <i style={{ background: `linear-gradient(to right, ${[0, 0.1, 0.4, 1].map((v) => `color-mix(in srgb, ${metric.colour} ${100 * strength * tint(v)}%, #b5a99a) ${100 * v}%`)})` }} /> {metric.label(largest)}</small>}
-        {!ground && isRegion && !hovered && <small><i className="ring" /> {t("место без оценки выбросов", "place without an estimate")}</small>}
-        {!ground && hovered && COMPOSED.has(metric.key) && <Parts of={shown} year={year} scope={metric.key === "electricity" ? "scope_2" : metric.key === "trees" ? "lulucf" : "scope_1"} />}
+        {ground ? (
+          <GroundKey {...ground} />
+        ) : (
+          <span>
+            <metric.icon size={16} aria-hidden /> {metric.title}, {year}
+          </span>
+        )}
+        {!ground && (
+          <b>
+            {shortName(shown.unit)} <em>{metric.label(valueOf(shown))}</em>
+          </b>
+        )}
+        {!ground && isRegion && !hovered && (
+          <small>
+            0{" "}
+            <i
+              style={{
+                background: `linear-gradient(to right, ${[0, 0.1, 0.4, 1].map((v) => `color-mix(in srgb, ${metric.colour} ${100 * strength * tint(v)}%, #b5a99a) ${100 * v}%`)})`,
+              }}
+            />{" "}
+            {metric.label(largest)}
+          </small>
+        )}
+        {!ground && isRegion && !hovered && (
+          <small>
+            <i className="ring" /> {t("место без оценки выбросов", "place without an estimate")}
+          </small>
+        )}
+        {!ground && hovered && COMPOSED.has(metric.key) && (
+          <Parts
+            of={shown}
+            year={year}
+            scope={metric.key === "electricity" ? "scope_2" : metric.key === "trees" ? "lulucf" : "scope_1"}
+          />
+        )}
       </div>
       <ScaleControl position="bottom-left" />
       <AttributionControl compact={false} position="bottom-right" />

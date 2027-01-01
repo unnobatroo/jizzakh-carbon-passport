@@ -16,7 +16,14 @@ type Props = { id: string; name: string; pose: Pose; children: ReactNode };
 /** Cards that belong together, under a heading that is its own link. The tortoise stands on the first card. */
 export const Family = ({ id, name, pose, children }: Props) => (
   <div className="family" id={id} tabIndex={-1}>
-    <header><h2><a href={`#${id}`}>{name} <Link size={16} aria-hidden /></a></h2><Tortoise pose={pose} /></header>
+    <header>
+      <h2>
+        <a href={`#${id}`}>
+          {name} <Link size={16} aria-hidden />
+        </a>
+      </h2>
+      <Tortoise pose={pose} />
+    </header>
     {children}
   </div>
 );
@@ -25,7 +32,10 @@ export const Family = ({ id, name, pose, children }: Props) => (
 export function useCurrentFamily(families: { id: string }[], cards?: unknown) {
   const [current, setCurrent] = useState("");
   useEffect(() => {
-    const seen = new IntersectionObserver((entries) => entries.forEach((e) => e.isIntersecting && setCurrent(e.target.id)), { rootMargin: "-33% 0px -67%" });
+    const seen = new IntersectionObserver(
+      (entries) => entries.forEach((e) => e.isIntersecting && setCurrent(e.target.id)),
+      { rootMargin: "-33% 0px -67%" },
+    );
     for (const { id } of families) {
       const family = document.getElementById(id);
       if (family) seen.observe(family);

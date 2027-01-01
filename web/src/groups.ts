@@ -15,13 +15,26 @@ export const inSoldUnits = (c: Calculation, activity: number) => activity / (hea
 
 /** Everything that rests on the same count goes in one row: a cow's digestion and its manure, a kiln's stone and its fuel. */
 export function groupsOf(components: Component[]): Group[] {
-  const items = components.flatMap((component) => component.calculations.filter((c) => c.tco2e !== 0).map((calculation) => ({ component, calculation, label: processName(component.subsector) })));
-  const name = ({ component: { subsector }, calculation: { plant } }: Item) => (plant ? plantName(plant) : (animalName(subsector) ?? componentName(subsector)));
-  return [...Map.groupBy(items, name)].map(([name, items]) => {
-    const { calculation } = items[0]!;
-    const unit = heatOf(calculation) ? withoutHeat(calculation)[0]!.unit : calculation.activity_unit!;
-    return { name, items, unit, tco2e: items.reduce((sum, i) => sum + i.calculation.tco2e, 0), amount: inSoldUnits(calculation, calculation.activity_value!) };
-  }).sort((a, b) => Math.abs(b.tco2e) - Math.abs(a.tco2e));
+  const items = components.flatMap((component) =>
+    component.calculations
+      .filter((c) => c.tco2e !== 0)
+      .map((calculation) => ({ component, calculation, label: processName(component.subsector) })),
+  );
+  const name = ({ component: { subsector }, calculation: { plant } }: Item) =>
+    plant ? plantName(plant) : (animalName(subsector) ?? componentName(subsector));
+  return [...Map.groupBy(items, name)]
+    .map(([name, items]) => {
+      const { calculation } = items[0]!;
+      const unit = heatOf(calculation) ? withoutHeat(calculation)[0]!.unit : calculation.activity_unit!;
+      return {
+        name,
+        items,
+        unit,
+        tco2e: items.reduce((sum, i) => sum + i.calculation.tco2e, 0),
+        amount: inSoldUnits(calculation, calculation.activity_value!),
+      };
+    })
+    .sort((a, b) => Math.abs(b.tco2e) - Math.abs(a.tco2e));
 }
 
 type Unit = { amount: string; per: string; one: string; scale?: number; size?: number };
@@ -29,7 +42,13 @@ type Unit = { amount: string; per: string; one: string; scale?: number; size?: n
 const UNITS: Record<string, Unit> = {
   mln_m3: { amount: t("млн м³", "million m³"), per: t("/м³", "/m³"), one: t("кубометр", "cubic metre"), size: 1e6 },
   TJ: { amount: t("ТДж", "TJ"), per: t("/ТДж", "/TJ"), one: t("тераджоуль", "terajoule") }, // only when a run has no steps to show
-  MWh: { amount: t("млн кВт·ч", "GWh"), per: t("/кВт·ч", "/kWh"), one: t("киловатт-час", "kilowatt-hour"), scale: 1e-3, size: 1e3 },
+  MWh: {
+    amount: t("млн кВт·ч", "GWh"),
+    per: t("/кВт·ч", "/kWh"),
+    one: t("киловатт-час", "kilowatt-hour"),
+    scale: 1e-3,
+    size: 1e3,
+  },
   t: { amount: t("т", "t"), per: t("/т", "/t"), one: t("тонну", "tonne") },
   "t N": { amount: t("т азота", "t of nitrogen"), per: t("/т", "/t"), one: t("тонну азота", "tonne of nitrogen") },
   "t cement": { amount: t("т цемента", "t cement"), per: t("/т", "/t"), one: t("тонну цемента", "tonne of cement") },
@@ -43,7 +62,9 @@ export const unitOf = (unit: string) => UNITS[unit] ?? { amount: unit, per: `/${
 export function amountOf(value: number, unit: string): [figure: string, unit: string] {
   const { amount, scale = 1 } = unitOf(unit);
   const shown = value * scale;
-  return shown >= 1e6 ? [`${precise(shown / 1e6)}\u00a0${t("млн", "million")}`, amount] : [shown >= 1000 ? whole(shown) : number(shown), amount];
+  return shown >= 1e6
+    ? [`${precise(shown / 1e6)}\u00a0${t("млн", "million")}`, amount]
+    : [shown >= 1000 ? whole(shown) : number(shown), amount];
 }
 
 /** Tonnes from one unit, in the size a person would say. */
