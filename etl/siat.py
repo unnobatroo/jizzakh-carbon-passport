@@ -65,7 +65,9 @@ def parse(data: bytes, is_share: bool = False) -> Table:
     For percentages, which do not add up, a year counts as published when any district is above zero.
     """
     raw = {row["Code"]: row for row in csv.DictReader(io.StringIO(data.decode("utf-8-sig")))}
-    headers = sorted((k for k in next(iter(raw.values())) if re.match(r"(19|20)\d\d($|-)", k)), key=lambda k: (k[:4], len(k) == 4, k))
+    headers = sorted(
+        (k for k in next(iter(raw.values())) if re.match(r"(19|20)\d\d($|-)", k)), key=lambda k: (k[:4], len(k) == 4, k)
+    )
     period = {}
     for code in (COUNTRY, REGION):  # the region's own latest period wins over the country's
         period |= {int(k[:4]): k for k in headers if float(raw.get(code, {}).get(k) or 0)}

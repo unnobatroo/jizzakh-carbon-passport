@@ -10,7 +10,11 @@ export function marksTo(largest: number): number[] {
   return Array.from({ length: Math.ceil(largest / step - 1e-9) + 1 }, (_, i) => i * step);
 }
 
-const SIZES: [from: number, unit: string][] = [[1e6, t("млн т", "Mt")], [1e3, t("тыс. т", "kt")], [0, t("т", "t")]];
+const SIZES: [from: number, unit: string][] = [
+  [1e6, t("млн т", "Mt")],
+  [1e3, t("тыс. т", "kt")],
+  [0, t("т", "t")],
+];
 /** The unit a scale of tonnes is written in. */
 export const unitFor = (largest: number) => {
   const [from, unit] = SIZES.find(([size]) => largest >= size)!;
@@ -23,6 +27,10 @@ export const lines = (marks: number[]) => ({ "--steps": marks.length - 1 }) as C
 /** The numbers of a scale, each centred on its line. A caption names the unit once. Figures for screen readers are on the bars. */
 export const Axis = ({ marks, by = 1 }: { marks: number[]; by?: number }) => (
   <span className="axis" aria-hidden="true">
-    {marks.map((v, i) => <small key={v} style={{ "--at": `${(100 * i) / (marks.length - 1)}%` } as CSSProperties}>{precise(v / by)}</small>)}
+    {marks.map((v, i) => (
+      <small key={v} style={{ "--at": `${(100 * i) / (marks.length - 1)}%` } as CSSProperties}>
+        {precise(v / by)}
+      </small>
+    ))}
   </span>
 );

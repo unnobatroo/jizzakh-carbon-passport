@@ -46,9 +46,22 @@ def read(urls: list[str], shape, transform, resampling=Resampling.nearest, only:
                     if not intersect(window, whole):
                         continue
                     window = window.intersection(whole)
-                    source, given = np.where(sheet.read(1, window=window) == only, 1, 2).astype("u1"), {"src_transform": sheet.window_transform(window), "src_crs": sheet.crs}
-                reproject(source, out, **given, dst_transform=transform, dst_crs=3857, src_nodata=0, dst_nodata=0,
-                          resampling=resampling, init_dest_nodata=False, num_threads=4)
+                    source, given = (
+                        np.where(sheet.read(1, window=window) == only, 1, 2).astype("u1"),
+                        {"src_transform": sheet.window_transform(window), "src_crs": sheet.crs},
+                    )
+                reproject(
+                    source,
+                    out,
+                    **given,
+                    dst_transform=transform,
+                    dst_crs=3857,
+                    src_nodata=0,
+                    dst_nodata=0,
+                    resampling=resampling,
+                    init_dest_nodata=False,
+                    num_threads=4,
+                )
     return out
 
 
@@ -69,7 +82,10 @@ if __name__ == "__main__":
     land = paint({name: cover == code for code, name in CLASSES.items()}, COLOURS["land"], inside)
     cut(land, SIZE, FOLDER / "land", Image.Resampling.NEAREST, lossless=True)
 
-    canopy, loss = (read([HANSEN.format(layer, t) for t in HANSEN_TILES], shape, transform) for layer in ("treecover2000", "lossyear"))
+    canopy, loss = (
+        read([HANSEN.format(layer, t) for t in HANSEN_TILES], shape, transform)
+        for layer in ("treecover2000", "lossyear")
+    )
     trees = read([WORLDCOVER.format(t) for t in WORLDCOVER_TILES], shape, transform, Resampling.mode, only=10) == 1
     dense = canopy > CANOPY_PCT
     forest = paint({"standing": dense & trees & (loss == 0), "lost": dense & (loss > 0)}, COLOURS["forest"], inside)

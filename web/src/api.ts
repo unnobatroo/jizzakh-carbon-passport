@@ -28,14 +28,29 @@ export type Note = {
   subsectors: string[];
   plant: string | null;
 };
-export type Run = { version_tag: string; created_at: string; gwp_ar_version: string; is_published: boolean; methodology_notes: string };
+export type Run = {
+  version_tag: string;
+  created_at: string;
+  gwp_ar_version: string;
+  is_published: boolean;
+  methodology_notes: string;
+};
 export type Unit = { code: string; unit_type: string; name_en: string; name_uz: string | null; name_ru: string | null };
 export type AreaYear = Year & { parts: Slice[] };
 export type Area = { unit: Unit; years: AreaYear[]; notes: Note[] };
 export type GridFactor = { year: number; t_per_mwh: number };
 export type Overview = { run: Run; units: Area[]; grid_factor: GridFactor[] };
 /** One number and what to do with the result so far, starting from 1. */
-export type Step = { op: "x" | "/" | "+" | "-" | "min"; name: string; value: number; unit: string; year: number; file: string | null; source_ref: string | null; is_default: boolean };
+export type Step = {
+  op: "x" | "/" | "+" | "-" | "min";
+  name: string;
+  value: number;
+  unit: string;
+  year: number;
+  file: string | null;
+  source_ref: string | null;
+  is_default: boolean;
+};
 export type Calculation = {
   gas: string;
   plant: string | null;
@@ -65,7 +80,13 @@ export type Component = {
   calculations: Calculation[];
 };
 export type Exclusion = { districts: string[]; reason: string; subsector: string | null; sector: string | null };
-export type Passport = Year & { unit: Unit; run: Run; components: Component[]; exclusions: Exclusion[]; possible_overlaps: { subsector: string; up_to_tco2e: number; reason: string }[] };
+export type Passport = Year & {
+  unit: Unit;
+  run: Run;
+  components: Component[];
+  exclusions: Exclusion[];
+  possible_overlaps: { subsector: string; up_to_tco2e: number; reason: string }[];
+};
 export type SiteKind = "cement" | "lime" | "glass" | "vehicles" | "bricks" | "dump" | "solar" | "heat" | "compressor";
 export type Plant = {
   kind: SiteKind;
@@ -97,4 +118,19 @@ export async function get<T>(path: string): Promise<T> {
   return response.json() as Promise<T>;
 }
 
+/** Everything the pages need before a passport is opened. */
+export type Inventory = { run: Run; areas: Area[]; districts: Districts; plants: Plant[]; grid: GridFactor[] };
+
+export async function loadInventory(): Promise<Inventory> {
+  const [overview, districts, plants] = await Promise.all([
+    get<Overview>("/passports"),
+    get<Districts>("/layers/geojson"),
+    get<Plant[]>("/point-sources"),
+  ]);
+  return { run: overview.run, areas: overview.units, districts, plants, grid: overview.grid_factor };
+}
+
 export const REGION = "1708";
+
+/** The figures of one area in one year. Every area has every year of the run. */
+export const yearOf = ({ years }: Area, year: number) => years.find((y) => y.year === year)!;

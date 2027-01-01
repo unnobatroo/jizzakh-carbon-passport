@@ -14,11 +14,18 @@ export function usePassport(code: string, year: number) {
       (passport) => current && setAnswer({ path, passport }),
       () => current && setAnswer({ path, failed: true }),
     );
-    return () => { current = false; };
+    return () => {
+      current = false;
+    };
   }, [path, attempt]);
   const retry = () => {
     setAnswer(undefined);
     setAttempt((n) => n + 1);
   };
-  return { passport: answer?.passport, failed: answer?.path === path && answer.failed, isOld: answer?.path !== path, retry };
+  return {
+    passport: answer?.passport,
+    failed: answer?.path === path && answer.failed,
+    isOld: answer?.path !== path,
+    retry,
+  };
 }

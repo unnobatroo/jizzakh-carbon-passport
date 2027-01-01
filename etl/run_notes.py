@@ -34,26 +34,72 @@ juniper forest, and clearing hidden by new planting is not seen. Orchards standi
 
 # scope, sector, subsector, gas, reason
 NOT_INCLUDED = [
-    ("scope_1", "stationary_energy", "coal", "CO2", "no regional coal figures; the national inventory withholds its fuel split (p. 60)"),
+    (
+        "scope_1",
+        "stationary_energy",
+        "coal",
+        "CO2",
+        "no regional coal figures; the national inventory withholds its fuel split (p. 60)",
+    ),
     ("scope_1", "stationary_energy", "firewood_and_dung", "CH4", "no regional figures"),
-    ("scope_1", "stationary_energy", "industry_other_than_cement", "CO2",
-     "only the part burning distributed gas is included, under natural gas; other fuels are not published by region"),
-    ("scope_1", "stationary_energy", "farm_machinery", "CO2",
-     "the national farm fuel series jumps from 0.1 to 1.1 Mt between 2019 and 2022, so no share of it can be trusted"),
-    ("scope_1", "stationary_energy", "gas_transmission_leaks", "CH4_fossil", "pipeline throughput by region is not published"),
+    (
+        "scope_1",
+        "stationary_energy",
+        "industry_other_than_cement",
+        "CO2",
+        "only the part burning distributed gas is included, under natural gas; other fuels are not published by region",
+    ),
+    (
+        "scope_1",
+        "stationary_energy",
+        "farm_machinery",
+        "CO2",
+        "the national farm fuel series jumps from 0.1 to 1.1 Mt between 2019 and 2022, so no share of it can be trusted",
+    ),
+    (
+        "scope_1",
+        "stationary_energy",
+        "gas_transmission_leaks",
+        "CH4_fossil",
+        "pipeline throughput by region is not published",
+    ),
     ("scope_1", "transportation", "rail_and_pipelines", "CO2", "no regional figures"),
-    ("scope_1", "waste", "industrial_landfill", "CH4", "national total sits mostly at mines outside Jizzakh; no regional split"),
+    (
+        "scope_1",
+        "waste",
+        "industrial_landfill",
+        "CH4",
+        "national total sits mostly at mines outside Jizzakh; no regional split",
+    ),
     ("scope_1", "waste", "industrial_wastewater", "CH4", "no regional figures"),
     ("scope_1", "ippu", "lime_glass_bricks", "CO2", "known sites are on the map; none publishes output or fuel"),
     ("scope_1", "ippu", "fluorinated_gases", "HFC", "no regional figures"),
     ("scope_1", "afolu", "poultry_pigs_donkeys", "CH4", "regional head counts are not published"),
-    ("scope_1", "afolu", "rice_and_crop_residues", "CH4", "no regional figures; crop residues are 0.2% of soil N2O nationally"),
+    (
+        "scope_1",
+        "afolu",
+        "rice_and_crop_residues",
+        "CH4",
+        "no regional figures; crop residues are 0.2% of soil N2O nationally",
+    ),
     ("lulucf", "afolu", "saxaul_and_shrubs", "CO2", "growth rates exist, but no reliable map of where they grow"),
     ("lulucf", "afolu", "soil_carbon", "CO2", "no measurements for these soils"),
 ]
 
 # Plants and sites without a figure, by the kind in point_sources.subsector: the gap above that each one belongs to.
-SITES = {"lime": "lime_glass_bricks", "glass": "lime_glass_bricks", "bricks": "lime_glass_bricks", "heat": "lime_glass_bricks",
-         "vehicles": "industry_other_than_cement", "compressor": "gas_transmission_leaks", "dump": "dump_sites"}
-DUMPS = ("scope_1", "waste", "dump_sites", "CH4",
-         "the methane is in household landfill, shared by population; how much belongs to this dump is unknown")
+SITES = {
+    "lime": "lime_glass_bricks",
+    "glass": "lime_glass_bricks",
+    "bricks": "lime_glass_bricks",
+    "heat": "lime_glass_bricks",
+    "vehicles": "industry_other_than_cement",
+    "compressor": "gas_transmission_leaks",
+    "dump": "dump_sites",
+}
+DUMPS = (
+    "scope_1",
+    "waste",
+    "dump_sites",
+    "CH4",
+    "the methane is in household landfill, shared by population; how much belongs to this dump is unknown",
+)

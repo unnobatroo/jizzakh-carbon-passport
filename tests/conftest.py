@@ -11,10 +11,11 @@ from fastapi.testclient import TestClient
 
 from api.main import app, connection
 from etl.run import build
-from etl.seed import DEFAULT_DATABASE_URL, seed
+from etl.seed import database_url as server_url
+from etl.seed import seed
 
 ROOT = Path(__file__).parents[1]
-SERVER = os.environ.get("DATABASE_URL", DEFAULT_DATABASE_URL)
+SERVER = server_url()
 
 
 @pytest.fixture(scope="session")
@@ -25,8 +26,12 @@ def database_url():
     with psycopg.connect(SERVER, autocommit=True) as admin:
         admin.execute(f"CREATE DATABASE {name}")
         try:
-            subprocess.run([sys.executable, "-m", "alembic", "-c", "db/alembic.ini", "upgrade", "head"],
-                           cwd=ROOT, env={**os.environ, "DATABASE_URL": url}, check=True)
+            subprocess.run(
+                [sys.executable, "-m", "alembic", "-c", "db/alembic.ini", "upgrade", "head"],
+                cwd=ROOT,
+                env={**os.environ, "DATABASE_URL": url},
+                check=True,
+            )
             with psycopg.connect(url) as conn:
                 seed(conn)
             yield url

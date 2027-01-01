@@ -24,7 +24,7 @@ these before you go on:
 1. **Units and factors.** Follow one figure from its source to the page: t or kt, ha or km², C or CO2
    (44/12), CO2e and which GWP, m³ or TJ, per year or per month. Is the factor valid for that year?
 2. **Adding up.** Region = sum of districts, plants counted once, Scope 2 kept apart, land use kept
-   apart, shares that sum to 1. Do `etl/run.py`, `etl/workings.py`, the SQL and the workbook agree?
+   apart, shares that sum to 1. Do `etl/sectors.py`, `etl/workings.py`, the SQL and the workbook agree?
 3. **Missing data.** Is a missing value null with a reason, or does it turn into zero, the last value,
    or a neighbour's? Does a source that lacks a year, a district or a column stop the run or slip through?
 4. **Names and codes.** Districts, sources and factors matched by name, spelling or code: what doesn't

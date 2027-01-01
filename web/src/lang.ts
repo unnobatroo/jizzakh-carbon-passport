@@ -8,7 +8,13 @@ try {
 } catch {
   // Storage is blocked: the choice then lives in the address alone.
 }
-export const LANG: Lang = isLang(asked) ? asked : isLang(chosen) ? chosen : /^(ru|uz)\b/i.test(navigator.language) ? "ru" : "en";
+export const LANG: Lang = isLang(asked)
+  ? asked
+  : isLang(chosen)
+    ? chosen
+    : /^(ru|uz)\b/i.test(navigator.language)
+      ? "ru"
+      : "en";
 export const OTHER: Lang = LANG === "ru" ? "en" : "ru";
 export const remember = (lang: Lang) => {
   try {
@@ -21,7 +27,7 @@ export const remember = (lang: Lang) => {
 export const langQuery = isLang(asked) ? `&lang=${asked}` : "";
 
 /** Both wordings stand side by side, so neither can be forgotten. */
-export const t = <T,>(ru: T, en: T): T => (LANG === "ru" ? ru : en);
+export const t = <T>(ru: T, en: T): T => (LANG === "ru" ? ru : en);
 
 document.documentElement.lang = LANG;
 document.title = t("Углеродный паспорт Джизакской области", "Carbon passport of Jizzakh Region");

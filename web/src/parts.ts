@@ -13,7 +13,12 @@ export const PARTS: Record<string, Part> = {
   stationary_energy: { name: t("Газ", "Gas"), icon: Flame, colour: "#fcb92f", ink: "#9a6700" },
   transportation: { name: t("Транспорт", "Transport"), icon: Car, colour: "#cc3a57", ink: "#a92c47" },
   waste: { name: t("Отходы и стоки", "Waste and wastewater"), icon: Trash2, colour: "#3f97b0", ink: "#26718a" },
-  grid_electricity: { name: t("Остальные потребители", "Other users"), icon: Zap, colour: violet.violet9, ink: violet.violet11 },
+  grid_electricity: {
+    name: t("Остальные потребители", "Other users"),
+    icon: Zap,
+    colour: violet.violet9,
+    ink: violet.violet11,
+  },
   orchards: { name: t("Сады", "Orchards"), icon: Trees, colour: jade.jade9, ink: jade.jade11 },
   forest: { name: t("Арчовый лес", "Juniper forest"), icon: TreePine, colour: jade.jade11, ink: jade.jade11 },
 };
@@ -21,11 +26,19 @@ const ORDER = Object.keys(PARTS);
 
 export const partsOf = (year: AreaYear, scope: Scope) =>
   year.parts.filter((p) => p.scope === scope).sort((a, b) => ORDER.indexOf(a.part) - ORDER.indexOf(b.part));
-export const biggestFirst = (year: AreaYear, scope: Scope) => partsOf(year, scope).sort((a, b) => Math.abs(b.tco2e) - Math.abs(a.tco2e));
+export const biggestFirst = (year: AreaYear, scope: Scope) =>
+  partsOf(year, scope).sort((a, b) => Math.abs(b.tco2e) - Math.abs(a.tco2e));
 
 /** The part a component belongs to; the same rule as PARTS in the API. */
 export const partOf = (c: Component) =>
   c.subsector.startsWith("cement") ? "cement" : c.scope === "scope_1" ? c.gpc_sector : c.subsector;
 
 /** One thing the map can show: a figure per district. */
-export type Metric = { key: string; icon: LucideIcon; title: string; colour: string; value: (y: AreaYear) => number; label: (v: number) => string };
+export type Metric = {
+  key: string;
+  icon: LucideIcon;
+  title: string;
+  colour: string;
+  value: (y: AreaYear) => number;
+  label: (v: number) => string;
+};
