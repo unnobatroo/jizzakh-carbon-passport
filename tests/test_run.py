@@ -36,6 +36,19 @@ def test_regional_gas_is_counted_once(run):
         assert totals[year] / gas[year] == pytest.approx(totals[2025] / gas[2025])
 
 
+def test_the_open_question_about_kiln_gas(run):
+    """What the page says in web/src/Trust.tsx: the region's emissions if a plant's gas had not been in the regional total."""
+    conn, run_id = run
+    missing = {(plant, year): kt for plant, year, kt in conn.execute(
+        "WITH gas AS (SELECT year, sum(mass_t * gwp100) / sum(mass_t) FILTER (WHERE o.gas = 'CO2') AS co2e_per_co2 FROM activity_observations o "
+        "JOIN gwp_values g ON g.gas = o.gas AND gwp_ar_version = 'AR5' WHERE inventory_run_id = %s AND subsector IN ('natural_gas', 'gas_distribution_leaks') GROUP BY year) "
+        "SELECT p.name, year, round(mass_t * co2e_per_co2 / 1000) FROM activity_observations o JOIN gas USING (year) JOIN point_sources p ON p.id = point_source_id "
+        "WHERE inventory_run_id = %s AND o.subsector = 'cement_fuel' AND mass_t > 0 AND o.source_ref LIKE %s", [run_id, run_id, "%Kiln on gas%"])}
+    earlier = [missing.pop((cement.AMMC, y)) for y in range(2015, 2024)]
+    assert (min(earlier), max(earlier)) == (148, 190)
+    assert missing == {(cement.AMMC, 2024): 87, (cement.HUAXIN, 2020): 72, (cement.HUAXIN, 2021): 190}
+
+
 def test_regional_totals_match_a_calculation_with_units(run):
     """Every x1000 in the loader is a chance to slip. Here pint does the conversions, from the units the sources state.
 
@@ -192,6 +205,23 @@ def test_soil_n2o_range_holds_the_direct_factor(run):
                                  "WHERE inventory_run_id = %s AND subsector = 'fertiliser'", [run_id]).fetchall()
     # nitrogen 30%, direct factor -70% to +200%, and the indirect ratio's -90% to +300% on a quarter of the sum
     assert (low, high) == (pytest.approx(79.4, abs=0.1), pytest.approx(215.7, abs=0.1))
+
+
+def test_manure_on_soils_counts_each_rate_only_for_its_own_part(run):
+    conn, run_id = run
+    [(low, high)] = conn.execute("SELECT DISTINCT uncertainty_low_pct, uncertainty_high_pct FROM activity_observations "
+                                 "WHERE inventory_run_id = %s AND subsector = 'manure_on_soils_other_cattle'", [run_id]).fetchall()
+    # 85% of the sum is spread manure (-74% to +214%), 15% comes from storage (-100% to +320%); herd 5% and nitrogen 50% move both
+    assert (low, high) == (pytest.approx(81.5, abs=0.1), pytest.approx(194.0, abs=0.1))
+
+
+def test_zafarobods_cement_range_follows_the_kilns_output(run):
+    conn, run_id = run
+    low, value, high = conn.execute("SELECT scope1_low_tco2e, gross_scope1_tco2e, scope1_high_tco2e FROM passport_values p JOIN spatial_units u "
+                                    "ON u.id = p.spatial_unit_id WHERE inventory_run_id = %s AND year = 2024 AND code = '1708225'", [run_id]).fetchone()
+    [kiln] = conn.execute("SELECT sum(mass_t) FROM activity_observations o JOIN point_sources p ON p.id = point_source_id "
+                          "WHERE inventory_run_id = %s AND year = 2024 AND name = %s AND scope = 'scope_1'", [run_id, cement.HUAXIN]).fetchone()
+    assert value - low > 0.40 * kiln and high - value > 0.60 * kiln  # OUTPUT_RANGE of the whole kiln, not of each half
 
 
 def test_electricity_carried_back_says_so_and_has_the_wider_range(run):

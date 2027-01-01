@@ -139,10 +139,12 @@ function Page({ run, areas, districts, plants, grid }: Inventory) {
   };
   const onYear = (next: number) => setView((v) => ({ ...v, year: next }));
   const metric = METRICS.find((m) => m.key === layer)!;
-  const onLayer: typeof setLayer = (next) => {
+  const onLayer = (next: string) => {
     setGround(undefined);
     setLayer(next);
   };
+  /** Closing a part gives the colours back to the total, and leaves the map layer as it is. */
+  const onLeave = (part: string) => setLayer((was) => (was === part ? "total" : was));
 
   return (
     <>
@@ -152,7 +154,7 @@ function Page({ run, areas, districts, plants, grid }: Inventory) {
           <DistrictMap {...{ districts, areas, plants, metric, ground, strength, year }} selected={code} pinned={pinned} onSelect={(next) => onArea(next === code ? REGION : next)} />
           <Layers {...{ ground, strength }} metric={layer} canFade={!!ground || code === REGION} onMetric={onLayer} onGround={setGround} onStrength={setStrength} />
         </div>
-        <Story {...{ areas, area, plants, grid, metric, year, pinned, onArea, onYear, onPin }} isDraft={!run.is_published} onLayer={onLayer} />
+        <Story {...{ areas, area, plants, grid, metric, year, pinned, onArea, onYear, onPin }} isDraft={!run.is_published} {...{ onLayer, onLeave }} />
       </main>
     </>
   );

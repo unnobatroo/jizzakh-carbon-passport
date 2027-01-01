@@ -46,6 +46,7 @@ class Source:
     gas_mcm: float = 0  # kiln gas, to be taken out of the regional gas that is shared between homes
     is_break: bool = False
     note: str = SOURCE
+    output_pct: tuple[float, float] = (0, 0)  # the part of range_pct that all rows of the plant and year share
 
 
 def survey() -> dict[str, dict[str, float]]:
@@ -60,14 +61,14 @@ def load(years: Iterable[int], gas_tj_per_mcm: float, gas_t_per_tj: float, grid_
     history = {(r["plant"], int(r["year"])): r for r in csv.DictReader(io.StringIO(snapshots.read(HISTORY).decode()))}
     out = []
 
-    def book(plant, year, cement_kt, process, fuel, power, ranges, method, note, gas_tj=0.0, is_break=False):
+    def book(plant, year, cement_kt, process, fuel, power, ranges, method, note, gas_tj=0.0, is_break=False, spread=(0, 0)):
         for scope, sector, subsector, tonnes, pct in (
             ("scope_1", "ippu", "cement_process", process, ranges[0]),
             ("scope_1", "stationary_energy", "cement_fuel", fuel, ranges[1]),
             ("scope_2", "stationary_energy", "cement_electricity", power, ranges[2]),
         ):
             out.append(Source(plant, year, scope, sector, subsector, tonnes, pct if tonnes else (0, 0), cement_kt * 1000, method,
-                              gas_tj / gas_tj_per_mcm if subsector == "cement_fuel" else 0, is_break and subsector == "cement_fuel", note))
+                              gas_tj / gas_tj_per_mcm if subsector == "cement_fuel" else 0, is_break and subsector == "cement_fuel", note, spread if tonnes else (0, 0)))
 
     for plant in (HUAXIN, AMMC, JIZZAX, DAL):
         p = plants[plant]
@@ -107,5 +108,5 @@ def load(years: Iterable[int], gas_tj_per_mcm: float, gas_t_per_tj: float, grid_
                  (combine_pct((7, 7), spread, default), combine_pct((10, 10), spread, default, IF_OTHER_FUEL[row["fuel"]]),
                   combine_pct((15, 15), spread, default)),
                  method, f"{base}. Kiln on {row['fuel']}. {row['evidence']}", heat if on_gas else 0.0,
-                 previous is not None and previous["fuel"] != row["fuel"])
+                 previous is not None and previous["fuel"] != row["fuel"], spread)
     return out

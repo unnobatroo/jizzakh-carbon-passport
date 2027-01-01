@@ -17,18 +17,24 @@ const given = (kind: Input["kind"], name: string, value: number, unit: string, y
   op: "x", name, value, unit, year, file: null, source_ref: null, is_default: false, kind, key: kind === "count" ? `${unit} ${value}` : `${name} ${value}`, isFixed: false,
 });
 
+/** The survey states a plant's electricity as a total, so its cement is multiplied in and divided out again: changing it would change nothing. */
+const fixCancelled = (inputs: Input[], others: Input[]) =>
+  inputs.map((i) => (i.name === "surveyed_cement" && others.some((o) => o.key === i.key) ? { ...i, isFixed: true } : i));
+
 function rowOf(component: Component, calculation: Calculation, year: number, isRegion: boolean): Row {
   const { quantity, rate, factor, gas, gwp100, activity_value, activity_unit, region_activity, tco2e } = calculation;
   const isStated = !rate.length && !factor; // the plant's survey states the tonnes
-  const isWarming = (gwp100 ?? 1) !== 1 && !rate.some((s) => s.unit === "t CO2e");
+  const isWarming = !isStated && (gwp100 ?? 1) !== 1 && !rate.some((s) => s.unit === "t CO2e");
   const name = `${component.subsector} ${gas}`;
+  const rates = rate.length || !factor ? rate.map(step) : [given("factor", FACTORS[name] ?? name, factor.value, factor.unit, year)];
+  const counts = isStated ? [given("count", name, tco2e, "t CO2", year)] : quantity.length ? quantity.map(step) : [given("count", name, region_activity || activity_value!, activity_unit!, year)];
   return {
     component,
     calculation,
-    amount: isStated ? [given("count", name, tco2e, "t CO2", year)] : quantity.length ? quantity.map(step) : [given("count", name, region_activity || activity_value!, activity_unit!, year)],
-    rate: rate.length || !factor ? rate.map(step) : [given("factor", FACTORS[name] ?? name, factor.value, factor.unit, year)],
+    amount: fixCancelled(counts, rates),
+    rate: fixCancelled(rates, counts),
     warming: isWarming ? [given("warming", `warming ${gas}`, gwp100!, "", year)] : [],
-    share: region_activity && !isRegion ? activity_value! / region_activity : 1,
+    share: !isStated && region_activity && !isRegion ? activity_value! / region_activity : 1,
   };
 }
 

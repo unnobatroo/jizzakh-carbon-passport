@@ -7,6 +7,7 @@ Sectors without a usable figure are written as missing, with the reason, so no p
 import argparse
 import os
 from datetime import UTC, datetime
+from math import hypot
 
 import psycopg
 
@@ -131,7 +132,10 @@ def build(conn: psycopg.Connection, tag: str) -> int:
         stored = f(f"manure_{animal}", "N2O") * f("manure_indirect_ratio", "N2O")
         excreted = f(f"nitrogen_excretion_{animal}")
         spread = excreted * f("manure_on_soils", "N2O") * (1 + ratio)
-        out.shared(times(heads, stored + spread), weights, share, combine_pct((5, 5), u(f"nitrogen_excretion_{animal}"), u("manure_on_soils", "N2O"), indirect),
+        # The herd and its nitrogen stand behind both parts of the sum. The rates differ, so each counts only for its own part.
+        rates = (spread, combine_pct(u("manure_on_soils", "N2O"), indirect)), (stored, combine_pct(u(f"manure_{animal}", "N2O"), u("manure_indirect_ratio", "N2O")))
+        both = tuple(hypot(*(mass * pct[side] for mass, pct in rates)) / (stored + spread) for side in (0, 1))
+        out.shared(times(heads, stored + spread), weights, share, combine_pct((5, 5), u(f"nitrogen_excretion_{animal}"), both),
                    gas="N2O", activity=(heads, "head"), subsector=f"manure_on_soils_{animal}", emission_factor_id=fid("manure_on_soils", "N2O"), **farm)
 
     # ---------------------------------------------------------------- fertiliser
@@ -191,7 +195,7 @@ def build(conn: psycopg.Connection, tag: str) -> int:
         low, high = k.range_pct
         out.add(plant=k.plant, year=k.year, scope=k.scope, gpc_sector=k.sector, subsector=k.subsector, gas="CO2", mass_t=k.co2_t,
                 activity_value=k.cement_t, activity_unit="t cement",
-                uncertainty_low_pct=low, uncertainty_high_pct=high,
+                uncertainty_low_pct=low, uncertainty_high_pct=high, output_low_pct=k.output_pct[0], output_high_pct=k.output_pct[1],
                 data_tier=2 if k.method == "measured" else 1, series_method=k.method, is_series_break=k.is_break,
                 snapshot_id=ids[cement.SURVEY if k.year == cement.SURVEY_YEAR else cement.HISTORY], source_ref=k.note)
     out.write(conn, run_id)

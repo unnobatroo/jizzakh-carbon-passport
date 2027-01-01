@@ -150,7 +150,9 @@ def _(mo, reset, rows):
 
     # These follow from other rows or bring in another number (lost forest frees its carbon), so changing one alone would mislead.
     FIXED = {"kiln_gas", "plant_electricity", "forest_lost", "carbon_released"}
-    first = {key(s): s["value"] for row in rows for s in row["amount"] + row["factor"] + row["warming"] if s["name"] not in FIXED and (s["unit"] or s["name"] not in ("n_to_n2o", "carbon_to_co2"))}
+    # The survey states a plant's electricity as a total: its cement is multiplied in and divided out again, so changing it would change nothing.
+    cancelled = {key(s) for row in rows for s in row["amount"] if s in row["factor"] or {**s, "op": "/"} in row["factor"]}
+    first = {key(s): s["value"] for row in rows for s in row["amount"] + row["factor"] + row["warming"] if s["name"] not in FIXED and key(s) not in cancelled and (s["unit"] or s["name"] not in ("n_to_n2o", "carbon_to_co2"))}
     boxes = mo.ui.dictionary({k: mo.ui.number(value=shown(v), full_width=True) for k, v in first.items()})
     return boxes, first, key, shown
 

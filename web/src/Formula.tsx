@@ -93,8 +93,8 @@ function Each({ group: { items, amount, unit, tco2e }, year }: Props) {
   );
 }
 
-/** Whether the tonnes of a gas are turned into tonnes of CO₂. */
-const isWarming = ({ gas, gwp100 }: Calculation) => gas !== "CO2e" && (gwp100 ?? 1) > 1;
+/** Whether the tonnes of a gas are still to be turned into tonnes of CO₂. Some sources state them as CO₂ already. */
+const isWarming = ({ gas, gwp100, rate }: Calculation) => gas !== "CO2e" && (gwp100 ?? 1) > 1 && !rate.some((s) => s.unit === "t CO2e");
 const warmingOf = ({ gas, gwp100 }: Calculation) => warmingCite(gas, gwp100!);
 
 /** The only gas of a row: its steps, or its plain factor. */
@@ -104,7 +104,7 @@ function onlyTerms(item: Item, amount: number, unit: string, year: number): Term
   const terms = c.rate.length
     ? stepTerms(item, c.rate, year)
     : [{ name: label ? `${label}, ${gas}` : gas, value: perOne(c.tco2e / (c.gwp100 ?? 1) / amount, unit), cites: c.factor ? factorCites(component.subsector, c) : inputCites(component) }];
-  if (isWarming(c) && !c.rate.some((s) => s.unit === "t CO2e")) terms.push({ op: "x", name: `${t("ПГП", "GWP")} ${gas}`, value: whole(c.gwp100!), cites: [warmingOf(c)] });
+  if (isWarming(c)) terms.push({ op: "x", name: `${t("ПГП", "GWP")} ${gas}`, value: whole(c.gwp100!), cites: [warmingOf(c)] });
   return terms;
 }
 
