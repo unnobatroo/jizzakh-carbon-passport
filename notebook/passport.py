@@ -79,7 +79,7 @@ def _():
                 case "x": total *= value
                 case "/": total /= value or float("inf")
                 case "+": total += value
-                case "-": total -= value
+                case "-": total = total - value if step["unit"].startswith("tC") else max(total - value, 0)  # carbon may be lost, but no fewer than zero animals
                 case "min": total = min(total, value)
         return total
 
@@ -153,7 +153,11 @@ def _(mo, reset, rows):
     # The survey states a plant's electricity as a total: its cement is multiplied in and divided out again, so changing it would change nothing.
     cancelled = {key(s) for row in rows for s in row["amount"] if s in row["factor"] or {**s, "op": "/"} in row["factor"]}
     first = {key(s): s["value"] for row in rows for s in row["amount"] + row["factor"] + row["warming"] if s["name"] not in FIXED and key(s) not in cancelled and (s["unit"] or s["name"] not in ("n_to_n2o", "carbon_to_co2"))}
-    boxes = mo.ui.dictionary({k: mo.ui.number(value=shown(v), full_width=True) for k, v in first.items()})
+    # A number may be up to ten times the passport's and a share at most the whole. Nothing is divided by zero.
+    SHARES, divisors = {"share_of_year", "young_share", "clinker_ratio"}, {key(s) for row in rows for s in row["amount"] + row["factor"] if s["op"] == "/"}
+    boxes = mo.ui.dictionary({
+        k: mo.ui.number(start=shown(v / 10) if k in divisors else 0, stop=1 if k.split()[0] in SHARES else shown(10 * v), value=shown(v), full_width=True)
+        for k, v in first.items()})
     return boxes, first, key, shown
 
 
@@ -173,7 +177,7 @@ def _(after, mo, passport, rows, t):
     def mass(value, was):
         """The tonnes now, and how far they moved from the passport."""
         moved = value - was
-        note = f' <small class="changed">{"+" if moved > 0 else ""}{number(moved)}</small>' if abs(moved) >= 1 else ""
+        note = f' <small class="{'more' if moved > 0 else 'less'}">{"+" if moved > 0 else ""}{number(moved)}</small>' if abs(moved) >= 1 else ""
         return f"{number(value)} {t('т', 't')}{note}"
 
     def total(title, scopes, figure):

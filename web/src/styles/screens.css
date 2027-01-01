@@ -109,6 +109,9 @@
 @media (max-width: 380px) { .gas:not(.heat):has(small) > :first-child { grid-column: 1 / -1; } }
 @media (max-width: 360px) {
   .origins { margin: 0 -0.5rem; padding: 0.625rem 0.5rem; }
+  .totals .facts { grid-template-columns: 1fr 1fr; }
+  .totals dt { font-size: 0.75rem; }
+  .totals dt svg { display: none; }
   .terms dd { white-space: normal; text-align: right; }
   .formulas { padding: 0 0.5rem; }
   .part > summary { grid-template-columns: 1rem minmax(0, 1fr) auto 1rem; }

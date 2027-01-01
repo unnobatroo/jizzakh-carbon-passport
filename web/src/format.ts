@@ -21,12 +21,14 @@ export const whole = (v: number) => minus(round.format(v));
 export const exactPercent = (share: number) => `${fourDigits.format(100 * share)}%`;
 
 const MILLIONS = t("\u00a0млн\u00a0т", "\u00a0Mt");
+const BILLIONS = t("\u00a0млрд\u00a0т", "\u00a0Gt");
 const THOUSANDS = t("\u00a0тыс.\u00a0т", "\u00a0kt");
 const TONNES = t("\u00a0т", "\u00a0t");
 const unitOf = (text: string) => [MILLIONS, THOUSANDS, TONNES].find((unit) => text.endsWith(unit))!;
 /** Tonnes in the unit a person would say. */
 export function mass(tonnes: number): string {
   const size = Math.abs(tonnes);
+  if (size >= 1e9) return `${precise(tonnes / 1e9)}${BILLIONS}`;
   if (size >= 1e6) return `${precise(tonnes / 1e6)}${MILLIONS}`;
   if (size >= 1000) return `${number(tonnes / 1000)}${THOUSANDS}`;
   return `${whole(tonnes)}${TONNES}`;

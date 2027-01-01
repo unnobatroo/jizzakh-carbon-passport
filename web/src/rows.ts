@@ -41,6 +41,31 @@ function rowOf(component: Component, calculation: Calculation, year: number, isR
 export const rowsOf = ({ components, year, unit }: Passport): Row[] =>
   components.flatMap((c) => c.calculations.filter((x) => x.tco2e !== 0).map((x) => rowOf(c, x, year, unit.unit_type === "region")));
 
+/** What a number may be: up to ten times the passport's, and a share at most the whole. `over` is the number taken away from it, which it cannot go below. */
+export type Limit = { min: number; max: number; over?: Input };
+const SHARES = new Set(["share_of_year", "young_share", "clinker_ratio"]);
+/** As exact as the fields show it, so that the limit itself can be typed. */
+const limit = (value: number) => Number(value.toPrecision(6));
+
+/** The limits by key, so that a number which many rows use has one. */
+export function limitsOf(rows: Row[]) {
+  const limits = new Map<string, Limit>();
+  for (const { amount, rate, warming } of rows) {
+    for (const steps of [amount, rate, warming]) steps.forEach((s, i) => {
+      const { min = 0, max = SHARES.has(s.name) ? 1 : limit(10 * s.value), over } = limits.get(s.key) ?? {};
+      const before = steps[i - 1], next = steps[i + 1];
+      // Carbon may be lost faster than it grows, but there are no fewer than zero animals, hectares or megawatt-hours.
+      const isPart = (x?: Input) => x?.op === "-" && !x.unit.startsWith("tC");
+      limits.set(s.key, {
+        min: s.op === "/" ? limit(s.value / 10) : min, // nothing can be divided by zero
+        max: isPart(s) ? Math.min(max, limit(before!.value)) : max,
+        over: isPart(next) ? next : over,
+      });
+    });
+  }
+  return limits;
+}
+
 /** Follows the steps from 1: times, divided by, plus, minus. */
 const follow = (steps: Input[], valueOf: (input: Input) => number) =>
   steps.reduce((total, s) => {

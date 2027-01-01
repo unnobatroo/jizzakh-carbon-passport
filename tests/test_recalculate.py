@@ -32,6 +32,10 @@ def test_the_page_works_out_every_passport(client):
             assert row["now"] == pytest.approx(row["was"], rel=1e-6, abs=1e-3), (*where, row["subsector"])
         for scope, figure in (("scope_1", "gross_scope1_tco2e"), ("scope_2", "gross_scope2_tco2e"), ("lulucf", "lulucf_net_flux_tco2e")):
             assert sum(r["now"] for r in rows if r["scope"] == scope) == pytest.approx(passport[figure]["value"], abs=0.01), (*where, scope)
+        for i in (i for r in rows for i in r["inputs"] if not i["isFixed"]):
+            assert max(i["min"], i["over"] or 0) <= i["value"] * (1 + 1e-5) and i["value"] <= i["max"] * (1 + 1e-5), (*where, i)
+            assert i["min"] > 0 or i["op"] != "/", (*where, i)
+        assert all(abs(r["most"]) < 1e12 for r in rows), where
         # One key is one number, and the grid factor is the same field for the grid and for every plant.
         inputs = [i for r in rows for i in r["inputs"]]
         assert len({i["key"] for i in inputs}) == len({(i["key"], i["value"], i["unit"]) for i in inputs}), where

@@ -64,6 +64,11 @@ def test_the_workbook_agrees_with_the_passports(run, lang):
     stored = conn.execute("SELECT sum(gross_scope1_tco2e + gross_scope2_tco2e + lulucf_net_flux_tco2e) FROM passport_values p "
                           "JOIN spatial_units u ON u.id = p.spatial_unit_id WHERE inventory_run_id = %s AND unit_type = 'region'", [run_id]).fetchone()[0]
     assert total == pytest.approx(stored)
+    steps = book.read("xl/worksheets/sheet5.xml").decode()  # «Шаги», Steps: every number in H has limits, and starts within them
+    numbers = {cell: float(v) for cell, v in re.findall(r'<c r="(H\d+)"(?![^>]* t=)[^>]*><v>([^<]+)</v>', steps)}
+    limits = {cell: ends for cell, *ends in re.findall(r'sqref="(H\d+)"><formula1>([^<]+)</formula1><formula2>([^<]+)</formula2>', steps)}
+    assert numbers.keys() == limits.keys()
+    assert all(numbers.get(low, low if low[0] == "H" else float(low)) <= numbers[cell] <= (float(high) if high[0] != "L" else numbers[cell]) for cell, (low, high) in limits.items())
 
 
 def test_a_run_on_replaced_factors_gets_no_calculation_that_does_not_give_its_figures(run):
