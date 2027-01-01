@@ -120,6 +120,7 @@ type EditableProps = { row: Row; now: number; isOpen: boolean; year: number; typ
 function Editable({ row, now, isOpen, year, typed, valueOf, onType }: EditableProps) {
   const { component, calculation, amount, rate, warming, share } = row;
   const { plant, gas, shared_by } = calculation;
+  const title = `${componentName(component.subsector)}${plant ? `, ${plantName(plant)}` : ""}`;
   const steps = (inputs: Input[], isFirst = false) => inputs.map((input, i) => {
     const [name, cites] = wordsOf(input, row);
     const { key, value, unit, isFixed, op } = input;
@@ -129,7 +130,7 @@ function Editable({ row, now, isOpen, year, typed, valueOf, onType }: EditablePr
         <dt><Named name={name} cites={cites} />{when && <small>{when}</small>}{input.name === "kiln_gas" || input.name === "plant_electricity" ? <small>{t("из строк заводов, за правками там не следует", "from the plants’ rows, does not follow changes there")}</small> : null}</dt>
         <dd>
           <i>{isFirst && i === 0 ? "" : SIGNS[op]}</i>
-          {isFixed ? <b>{exact(value)}</b> : <input inputMode="decimal" autoComplete="off" aria-label={`${name} ${when}`.trim()} placeholder={shown(value)} value={typed[key] ?? shown(value)} data-changed={valueOf(input) !== value || undefined} onChange={(e) => { const text = e.target.value.replace(/\s/g, ""); if (isTypable(text)) onType(key, text); }} />}
+          {isFixed ? <b>{exact(value)}</b> : <input inputMode="decimal" autoComplete="off" aria-label={[`${title} ${gasName(gas)}`, name, when].filter(Boolean).join(", ")} placeholder={shown(value)} value={typed[key] ?? shown(value)} data-changed={valueOf(input) !== value || undefined} onChange={(e) => { const text = e.target.value.replace(/\s/g, ""); if (isTypable(text)) onType(key, text); }} />}
           <small>{unitName(unit)}</small>
         </dd>
       </div>
@@ -138,7 +139,7 @@ function Editable({ row, now, isOpen, year, typed, valueOf, onType }: EditablePr
   return (
     <details className="editable" open={isOpen}>
       <summary>
-        <span className="name">{componentName(component.subsector)}{plant && `, ${plantName(plant)}`} <small>{gasName(gas)}</small></span>
+        <span className="name">{title} <small>{gasName(gas)}</small></span>
         <Moved now={now} was={calculation.tco2e} scope={component.scope} />
         <ChevronDown size={16} aria-hidden className="chevron" />
       </summary>

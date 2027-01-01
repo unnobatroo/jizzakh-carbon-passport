@@ -40,7 +40,7 @@ export function range({ low, high }: Figure): string {
 export const percent = (share: number) => (share > 0 && share < 0.001 ? t("<0,1%", "<0.1%") : `${(share < 0.1 ? tenths : round).format(100 * share)}%`);
 export const people = (v: number) => 
   t(v >= 1e6 ? `${precise(v / 1e6)}\u00a0млн жителей` : `${whole(v / 1000)}\u00a0тыс. жителей`, v >= 1e6 ? `${precise(v / 1e6)}\u00a0million people` : `${whole(1000 * Math.round(v / 1000))} people`);
-export const change = (tonnes: number) => `${tonnes > 0 ? "+" : ""}${mass(tonnes)}`;
+export const change = (tonnes: number) => (Math.abs(tonnes) < 0.5 ? mass(0) : `${tonnes > 0 ? "+" : ""}${mass(tonnes)}`);
 
 /** «Зафарабадский район», «Джизак», «Джизакская область»; Zafarobod District, Jizzakh city, Jizzakh Region. */
 export const areaName = ({ name_ru, name_en, unit_type }: Unit) =>

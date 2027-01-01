@@ -78,7 +78,8 @@ export function shareCites(rule: string): Cite[] {
 function placeOf(reference: string): string {
   const [, kind, id] = reference.match(/(Table|section) ([\d.]+\d)/) ?? [];
   const [, first] = reference.match(/pp?\. ([\d-]+)/) ?? [];
-  if (LANG === "en") return reference.includes("p. 182") ? "section 6.3.1" : id ? `${kind} ${id}` : ""; // the 29 m³/ha of p. 182
+  if (reference.includes("p. 182")) return t("раздел 6.3.1, с. 182, и табл. 6.10, с. 187", "section 6.3.1 and Table 6.10"); // 29 m³ of wood per hectare, and the rates that turn it into carbon
+  if (LANG === "en") return id ? `${kind} ${id}` : "";
   return [id && `${kind === "Table" ? "табл." : "раздел"} ${id}`, first && `с. ${first.replace("-", "–")}`].filter(Boolean).join(", ");
 }
 /** A factor of 0.061 t reads better as 61 kg. */

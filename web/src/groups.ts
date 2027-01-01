@@ -28,6 +28,7 @@ type Unit = { amount: string; per: string; one: string; scale?: number; size?: n
 /** `scale` turns the stored unit into the one shown, `size` is how many of the small unit it holds. */
 const UNITS: Record<string, Unit> = {
   mln_m3: { amount: t("млн м³", "million m³"), per: t("/м³", "/m³"), one: t("кубометр", "cubic metre"), size: 1e6 },
+  TJ: { amount: t("ТДж", "TJ"), per: t("/ТДж", "/TJ"), one: t("тераджоуль", "terajoule") }, // only when a run has no steps to show
   MWh: { amount: t("млн кВт·ч", "GWh"), per: t("/кВт·ч", "/kWh"), one: t("киловатт-час", "kilowatt-hour"), scale: 1e-3, size: 1e3 },
   t: { amount: t("т", "t"), per: t("/т", "/t"), one: t("тонну", "tonne") },
   "t N": { amount: t("т азота", "t of nitrogen"), per: t("/т", "/t"), one: t("тонну азота", "tonne of nitrogen") },
@@ -37,7 +38,7 @@ const UNITS: Record<string, Unit> = {
   "private cars": { amount: t("машин", "cars"), per: "", one: t("машину", "car") },
   head: { amount: t("голов", "animals"), per: "", one: t("голову", "animal") },
 };
-export const unitOf = (unit: string) => UNITS[unit]!;
+export const unitOf = (unit: string) => UNITS[unit] ?? { amount: unit, per: `/${unit}`, one: unit };
 
 export function amountOf(value: number, unit: string): [figure: string, unit: string] {
   const { amount, scale = 1 } = unitOf(unit);
