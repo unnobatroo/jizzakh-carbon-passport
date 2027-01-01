@@ -39,7 +39,7 @@ export function Site({ site, isClose }: { site: Plant; isClose: boolean }) {
       <CardHead icon={Icon} ink={ink} title={title} note={note} />
       <p><b>{isClean ? t("Прямых выбросов нет", "No direct emissions") : t("Выбросы неизвестны", "Emissions unknown")}</b></p>
       {why && <p className="why">{why}</p>}
-      {site.link && <a href={site.link} target="_blank" rel="noreferrer">{t("Снимки Carbon Mapper", "Carbon Mapper images")} <ExternalLink size={14} aria-label={t("откроется в новой вкладке", "opens in a new tab")} /></a>}
+      {site.link && <a href={`${site.link}/#14/${site.lat}/${site.lon}`} target="_blank" rel="noreferrer">{t("Снимки Carbon Mapper", "Carbon Mapper images")} <ExternalLink size={14} aria-label={t("откроется в новой вкладке", "opens in a new tab")} /></a>}
     </Info>
   );
 }

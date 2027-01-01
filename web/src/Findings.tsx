@@ -6,7 +6,7 @@ import { Named } from "./Cite";
 import { LOCALE, mass, number, percent } from "./format";
 import { Heading } from "./Heading";
 import { PARTS } from "./parts";
-import { type Cite, gridCite, kilnImages, page, plantTable } from "./sources";
+import { type Cite, gridCites, inInventory, plantTable, sentinelImage, surveyGrid } from "./sources";
 import { t } from "./lang";
 
 /** The files of etl/site_pictures.py, a clear day a year, and what they show. */
@@ -23,9 +23,9 @@ const FORISH_PLANT = "Jizzax sement";
 
 /** Carbon in the juniper forest, t/ha: the inventory's juniper row against its own 29 m³/ha of wood. */
 const FOREST: [name: string, stock: number][] = [[t("было", "before"), 71.4], [t("стало", "now"), 20.7]];
-const FOREST_CITES: Cite[] = [page(t("табл. 6.10 и с. 182", "Table 6.10 and section 6.3.1"), t("Запас углерода и запас древесины, 29 м³/га", "Carbon stock and wood stock, 29 m³/ha"))];
-const plantCites = (plant: Plant): Cite[] => [kilnImages(t("Снимки площадки", "Images of the site"), "2019–2026", plant), plantTable(t("Выбросы за 2025 год, оценка опроса", "Emissions in 2025, survey estimate"))];
-const GRID_CITES: Cite[] = [gridCite("2021–2025", t("CO₂ электростанций и выработка", "CO₂ of power plants, and generation"))];
+const FOREST_CITES: Cite[] = [inInventory("6.10", t("Биомасса можжевельника", "Juniper biomass")), inInventory("6.3.1", t("Запас древесины, 29 м³/га", "Wood stock, 29 m³/ha"))];
+const plantCites = (plant: Plant): Cite[] => [sentinelImage(t("Снимок площадки", "Image of the site"), PICTURES.at(-1)![1], PICTURES.at(-1)![0], plant), plantTable(t("Выбросы за 2025 год, оценка опроса", "Emissions in 2025, survey estimate"))];
+const GRID_CITES: Cite[] = [surveyGrid(t("2015–2023 годы", "2015–2023")), ...gridCites(2024, 2025)];
 
 type Props = { region: Area; plants: Plant[]; grid: GridFactor[]; year: number; pinned: string; onPin: (plant: string, year: number) => void };
 
