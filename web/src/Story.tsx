@@ -1,5 +1,5 @@
 import { Download, FileSpreadsheet, type LucideIcon, MapPin, Scale, TreePine, User, SlidersHorizontal, Zap } from "lucide-react";
-import { type Dispatch, type ReactNode, type SetStateAction } from "react";
+import type { ReactNode } from "react";
 import { Advice } from "./Advice";
 import { type Area, type GridFactor, type Plant, REGION } from "./api";
 import { Change } from "./Change";
@@ -22,11 +22,11 @@ import { LANG, t } from "./lang";
 
 type Props = {
   areas: Area[]; area: Area; plants: Plant[]; grid: GridFactor[]; metric: Metric; year: number; pinned: string; isDraft: boolean;
-  onArea: (code: string) => void; onYear: (year: number) => void; onPin: (plant: string, year: number) => void; onLayer: Dispatch<SetStateAction<string>>;
+  onArea: (code: string) => void; onYear: (year: number) => void; onPin: (plant: string, year: number) => void; onLayer: (layer: string) => void; onLeave: (part: string) => void;
 };
 
 /** One passport, a subject to a section: the total, how it changed, where, and how far to trust it. */
-export function Story({ areas, area, plants, grid, metric, year, pinned, isDraft, onArea, onYear, onPin, onLayer }: Props) {
+export function Story({ areas, area, plants, grid, metric, year, pinned, isDraft, onArea, onYear, onPin, onLayer, onLeave }: Props) {
   const { passport, failed, isOld, retry } = usePassport(area.unit.code, year);
   useAddressedFamily(!!passport);
   const now = area.years.find((y) => y.year === year)!;
@@ -50,7 +50,7 @@ export function Story({ areas, area, plants, grid, metric, year, pinned, isDraft
         </div>
         <Mix parts={parts} open={metric.key} />
         {failed && <p role="alert">{t("Расчёты не загрузились.", "The calculations did not load.")} <button type="button" onClick={retry}>{t("Повторить", "Try again")}</button></p>}
-        <PartList parts={parts} components={components} year={year} onToggle={(part, isOpen) => onLayer((was) => (isOpen ? part : was === part ? "total" : was))} />
+        <PartList parts={parts} components={components} year={year} onToggle={(part, isOpen) => (isOpen ? onLayer : onLeave)(part)} />
         <dl className="facts">
           <Fact icon={User} name={t("На жителя", "Per person")} value={mass1(now.tco2e_per_capita)} note={isRegion ? "" : `${t("в области", "region:")} ${mass1(region.tco2e_per_capita)}`} onShow={() => onLayer("person")} />
           <Fact icon={TreePine} name={t("Поглощение", "Uptake")} value={change(land)} note={land > 0 ? t("вырубка больше прироста", "more cleared than grown") : `${percent(removed / emitted)} ${t("выбросов", "of emissions")}`} onShow={() => onLayer("trees")} />
@@ -82,7 +82,7 @@ export function Story({ areas, area, plants, grid, metric, year, pinned, isDraft
             <dl className="rows">
               <div><dt>{t("Доля зелёного покрова с посевами", "Green cover, crops included")}</dt><dd>{now.vegetation_cover_pct === null ? t("карты нет до 2017 года", "no map before 2017") : percent(now.vegetation_cover_pct / 100)}</dd></div>
               <div><dt>{t("Индекс NDVI в пик сезона", "NDVI at the peak of the season")}</dt><dd>{now.ndvi_p90 === null ? t("нет данных до 2019 года", "no data before 2019") : now.ndvi_p90.toLocaleString(LOCALE, { maximumFractionDigits: 2 })}</dd></div>
-              <div><dt>{t("Запас углерода в лесу", "Carbon stock in forests")}</dt><dd>{now.biomass_stock_tc === null ? t("карты нет до 2017 года", "no map before 2017") : mass(now.biomass_stock_tc)}</dd></div>
+              <div><dt>{t("Запас углерода в лесу", "Carbon stock in forests")}</dt><dd>{now.biomass_stock_tc === null ? t("не рассчитан до 2017 года", "not calculated before 2017") : mass(now.biomass_stock_tc)}</dd></div>
             </dl>
           </More>
         </section>

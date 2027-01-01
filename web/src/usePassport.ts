@@ -16,5 +16,9 @@ export function usePassport(code: string, year: number) {
     );
     return () => { current = false; };
   }, [path, attempt]);
-  return { passport: answer?.passport, failed: answer?.path === path && answer.failed, isOld: answer?.path !== path, retry: () => setAttempt((n) => n + 1) };
+  const retry = () => {
+    setAnswer(undefined);
+    setAttempt((n) => n + 1);
+  };
+  return { passport: answer?.passport, failed: answer?.path === path && answer.failed, isOld: answer?.path !== path, retry };
 }

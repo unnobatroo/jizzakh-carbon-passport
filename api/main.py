@@ -37,6 +37,11 @@ def connection() -> Iterator[psycopg.Connection]:
         yield conn
 
 
+def tidy(value: float) -> float:
+    """Without the noise of adding districts up, so that one number reads the same in every row: 258900, not 258899.99999999997."""
+    return float(f"{value:.12g}")
+
+
 Conn = Annotated[psycopg.Connection, Depends(connection)]
 Code = Annotated[str, Path(description="SOATO code: 1708 for the region, seven digits for a district")]
 RunTag = Annotated[str, Query(description="A run's version tag, or 'latest'. Check is_published in the answer.")]
@@ -52,7 +57,8 @@ def passport(conn: Conn, code: Code, year: int = 2025, run: RunTag = "latest") -
             steps = workings.working(factors, component["subsector"], c["gas"], year, code if unit["unit_type"] == "district" else None, c["plant"])
             region_activity = c["region_activity"] if c["shared_by"] else None
             if steps and workings.still_give(steps, component["subsector"], c["activity_value"], region_activity, c["tco2e"], c["gwp100"]):
-                c |= {"quantity": [asdict(s) for s in steps.quantity], "rate": [asdict(s) for s in steps.rate]}
+                c |= {key: [asdict(s) | {"value": tidy(s.value)} for s in part] for key, part in (("quantity", steps.quantity), ("rate", steps.rate))}
+            c["region_activity"] = c["region_activity"] and tidy(c["region_activity"])
     road = sum(c["tco2e"] for c in components if c["subsector"] == "road")
     overlap = {"subsector": "road", "up_to_tco2e": road * factors["road_cng_share", None]["value"],
                "reason": "Gas-fuelled cars are in the road figure. Their fuel may also be in the gas statistics, if those include "
