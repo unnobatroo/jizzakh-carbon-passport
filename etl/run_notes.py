@@ -17,6 +17,9 @@ Electricity: 0.569 t CO2 per MWh to 2023, then CO2 of the country's power plants
 Forest stock: 20.7 tC per hectare, from the national inventory's 29 m3 of wood per hectare. Its Table 6.10 gives 71.4, which two
 satellite biomass maps contradict (18 to 30).
 
+Ranges: a cement plant's process, fuel and electricity rows share one output estimate before 2025, so that part of their error
+moves together. For manure on soils, the rates for storage and for spreading each count only for their own part of the sum.
+
 District values: shares of regional totals. Ranges marked 'judgement' in the sources are the compiler's own.
 
 Possible double count: the national inventory puts 53% of 2022 road emissions down to compressed natural gas (its Table A.3.1 and
