@@ -10,7 +10,7 @@ export function tidy(map: HTMLElement) {
     const isSite = label.matches(".site");
     const isFree = box.left >= edge.left && box.right <= edge.right && box.top >= edge.top && box.bottom <= edge.bottom
       && ![...taken, ...(isPlant ? [] : pins)].some((t) => box.left < t.right && box.right > t.left && box.top < t.bottom && box.bottom > t.top);
-    if ("hovered" in label.dataset) continue; // the caption grows while a name is under the pointer
+    if ("hovered" in label.dataset || label.closest(".spot:is(:hover, :focus-within)")) continue; // the caption grows while a name or a pin is under the pointer
     label.style.visibility = isFree ? "" : "hidden";
     if (isFree && !isSite) (isPlant ? pins : taken).push(box);
   }

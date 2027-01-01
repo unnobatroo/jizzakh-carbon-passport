@@ -306,22 +306,22 @@ Adding:        U = √Σ(U_i × x_i)² / |Σ x_i|
 - The share error cancels in the regional sum, because the parts add up to a known total. It counts only for districts.
 - Soils and leaks are lopsided. Keep the low and high side apart, or run 10,000 random draws with a lognormal shape.
 
-**What drives the 2025 regional range** (half-widths, kt, in run `baseline-4`; later runs changed the ranges of soils, electricity and cement):
+**What drives the 2025 regional range** (half-widths, kt, run `baseline-7`):
 
 | Source | Low side | High side |
 |---|---:|---:|
-| Manure on soils | 495 | 1,504 |
+| Manure on soils | 422 | 1,022 |
 | Enteric methane | 465 | 465 |
 | Road | 233 | 233 |
-| Electricity (Scope 2) | 211 | 211 |
 | Gas leaks | 8 | 190 |
-| Fertiliser | 52 | 166 |
+| Electricity (Scope 2) | 166 | 166 |
+| Cement, process and fuel | 144 and 133 | 144 and 133 |
 | Manure storage | 88 | 131 |
+| Fertiliser | 44 | 119 |
 | Network gas | 102 | 102 |
 | Waste water | 89 | 89 |
-| Cement, fuel and process | 63 and 56 | 63 and 56 |
 
-The table treats the gases of a source as independent and the animals within a row as fully linked. This is a simpler rule than the live model uses, so rows will not add up to its published range. The ranking is what counts: livestock first, cement last.
+The table treats the gases of a source as independent and the animals or plants within a row as fully linked. This is a simpler rule than the live model uses, so rows will not add up to its published range. The ranking is what counts: livestock first.
 
 ## 11. Checks before any new run
 
@@ -359,7 +359,7 @@ All 13 tables stay as they are.
 
 | Run | Contents | `is_series_break` |
 |---|---|---|
-| A, done as `baseline-5` | Forish plant, Dal Teknik, grid factor for 2024 and 2025, forest stock. `baseline-6` stops counting cleared forest as growing (0.1 kt a year) and corrects the ranges of soil N2O, land use, 2015 electricity and the AMMC-built plant before 2025 | none |
+| A, done as `baseline-5` | Forish plant, Dal Teknik, grid factor for 2024 and 2025, forest stock. `baseline-6` stops counting cleared forest as growing (0.1 kt a year) and corrects the ranges of soil N2O, land use, 2015 electricity and the AMMC-built plant before 2025. `baseline-7` corrects the ranges of cement before 2025 and of manure on soils, and changes no figure | none |
 | B | Tax Committee fuel, compressed gas overlap removed | 2024, if no shared year |
 | C | Meter totals by district | first metered year |
 | D | Livestock Tier 2 and joined head counts | 2025 break closed |
