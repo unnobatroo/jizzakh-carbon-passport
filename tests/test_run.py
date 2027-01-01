@@ -36,6 +36,17 @@ def test_regional_gas_is_counted_once(run):
         assert totals[year] / gas[year] == pytest.approx(totals[2025] / gas[2025])
 
 
+def test_the_open_question_about_kiln_gas(run):
+    """What the page says in web/src/Trust.tsx: the region's emissions if AMMC's gas had not been in the regional total."""
+    conn, run_id = run
+    missing = dict(conn.execute(
+        "WITH gas AS (SELECT year, sum(mass_t * gwp100) / sum(mass_t) FILTER (WHERE o.gas = 'CO2') AS co2e_per_co2 FROM activity_observations o "
+        "JOIN gwp_values g ON g.gas = o.gas AND gwp_ar_version = 'AR5' WHERE inventory_run_id = %s AND subsector IN ('natural_gas', 'gas_distribution_leaks') GROUP BY year) "
+        "SELECT year, round(mass_t * co2e_per_co2 / 1000) FROM activity_observations o JOIN gas USING (year) JOIN point_sources p ON p.id = point_source_id "
+        "WHERE inventory_run_id = %s AND o.subsector = 'cement_fuel' AND p.name = %s", [run_id, run_id, cement.AMMC]).fetchall())
+    earlier = [missing[y] for y in range(2015, 2024)]
+    assert (min(earlier), max(earlier), missing[2024], missing[2025]) == (148, 190, 87, 0)
+
 def test_regional_totals_match_a_calculation_with_units(run):
     """Every x1000 in the loader is a chance to slip. Here pint does the conversions, from the units the sources state.
 
