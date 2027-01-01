@@ -1,12 +1,13 @@
 import { Popover } from "@base-ui/react/popover";
 import { ArrowDown, BookOpen, ExternalLink } from "lucide-react";
+import { CardHead } from "./Info";
 import { type Cite as Origin, SOURCES } from "./sources";
 import { t } from "./lang";
 
 /** The small book beside a figure. It opens to the exact places the figure comes from. */
 function Cite({ cites }: { cites: Origin[] }) {
   if (!cites.length) return null;
-  const bySource = [...Map.groupBy(cites, (c) => c.source)].map(([id, places]) => ({ id, places, title: SOURCES.find((s) => s.id === id)!.title }));
+  const bySource = [...Map.groupBy(cites, (c) => c.source)].map(([id, places]) => ({ places, ...SOURCES.find((s) => s.id === id)! }));
   return (
     <Popover.Root>
       <Popover.Trigger openOnHover delay={150} className="cite" aria-label={`${t("Источник", "Source")}: ${bySource.map((s) => s.title).join(", ")}`}><BookOpen size={14} aria-hidden /></Popover.Trigger>
@@ -14,9 +15,9 @@ function Cite({ cites }: { cites: Origin[] }) {
         <Popover.Positioner sideOffset={6} collisionPadding={12} className="positioner">
           <Popover.Popup className="popup">
             <Popover.Title className="sr-only">{t("Источник", "Source")}</Popover.Title>
-            {bySource.map(({ id, places, title }) => (
+            {bySource.map(({ id, places, title, icon }) => (
               <section key={id}>
-                <strong>{title}</strong>
+                <CardHead icon={icon} title={title} />
                 <Places cites={places} />
                 <a href={`#source-${id}`}><ArrowDown size={14} aria-hidden /> {t("К списку источников", "To the list of sources")}</a>
               </section>

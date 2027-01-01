@@ -18,7 +18,7 @@ The method is designed to extend to other regions. The statistics already cover 
 - The grid factor now changes by year: 0.569 t CO₂ per MWh to 2023, 0.494 in 2024, 0.456 in 2025.
 - The carbon stock of juniper forest went down from 71.4 to 20.7 t/ha.
 - Cleared forest no longer counts as growing: 0.1 kt less uptake a year. No other figure moved.
-- The ranges of soils, orchards, forest and electricity were worked out again.
+- The ranges of soils, orchards, forest, electricity and cement were worked out again.
 - Places without an estimate are shown on the map, with the reason.
 
 ## Check a figure

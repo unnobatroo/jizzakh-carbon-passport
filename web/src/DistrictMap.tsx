@@ -59,6 +59,16 @@ export function DistrictMap({ districts, areas, plants, metric, ground, strength
   };
   useEffect(tidyUp); // a wider caption or pin can cover other names
 
+  // WebKitGTK shows a canvas frame only once the next one is drawn, so after each change the map draws its last frame twice.
+  const isDrawnTwice = useRef(false);
+  const change = () => { isDrawnTwice.current = false; };
+  useEffect(change);
+  const drawAgain = () => {
+    if (isDrawnTwice.current) return;
+    isDrawnTwice.current = true;
+    map.current?.triggerRepaint();
+  };
+
   // One scale for all years, so a district that darkens means a figure that grows.
   const largest = useMemo(() => Math.max(...areas.filter((a) => a.unit.code !== REGION).flatMap((a) => a.years.map(metric.value))), [areas, metric]);
   const isOnMap = (e: MapLayerMouseEvent) => e.originalEvent.target === e.target.getCanvas(); // labels and plants answer for themselves
@@ -67,6 +77,8 @@ export function DistrictMap({ districts, areas, plants, metric, ground, strength
   const valueOf = (a: Area) => metric.value(a.years.find((y) => y.year === year)!);
   const tints = areas.flatMap((a) => [a.unit.code, strength * tint(Math.max(0, valueOf(a)) / largest)]);
   const kilnsHere = plants.filter((p) => p.kind === "cement" && p.district_code === selected).length; // two names side by side would overlap
+  /** A name or a pin speaks for its district, and so does the pin's open note. */
+  const speaksFor = (code: string) => ({ onPointerEnter: () => setHovered(code), onPointerLeave: () => setHovered(""), onFocus: () => setHovered(code), onBlur: () => setHovered("") });
   const shown = areas.find((a) => a.unit.code === (hovered || selected))!;
 
   return (
@@ -74,8 +86,8 @@ export function DistrictMap({ districts, areas, plants, metric, ground, strength
       ref={map} mapLib={maplibregl} mapStyle={STYLE} initialViewState={{ bounds: boundsOf(selected), fitBoundsOptions: { padding: aroundRegion() } }} maxBounds={BOX} minZoom={5.5} maxZoom={12}
       dragRotate={false} touchPitch={false} cooperativeGestures attributionControl={false} interactiveLayerIds={["districts"]} cursor={hovered ? "pointer" : "grab"}
       locale={t<Record<string, string>>({ "ScaleControl.Kilometers": "км", "ScaleControl.Meters": "м", "NavigationControl.ZoomIn": "Приблизить", "NavigationControl.ZoomOut": "Отдалить", "Map.Title": "Карта районов", "CooperativeGesturesHandler.WindowsHelpText": "Чтобы приблизить карту, прокручивайте с клавишей Ctrl", "CooperativeGesturesHandler.MacHelpText": "Чтобы приблизить карту, прокручивайте с клавишей ⌘", "CooperativeGesturesHandler.MobileHelpText": "Двигайте карту двумя пальцами" }, {})}
-      onMouseMove={(e) => isOnMap(e) && setHovered(code(e))} onMouseOut={(e) => !(e.originalEvent.relatedTarget as Element | null)?.closest(".district") && setHovered("")} onClick={(e) => isOnMap(e) && code(e) && onSelect(code(e))}
-      onResize={() => show(0)} onRender={tidyUp}
+      onMouseMove={(e) => isOnMap(e) && setHovered(code(e))} onMouseOut={(e) => !(e.originalEvent.relatedTarget as Element | null)?.closest(".district, .spot, .popup") && setHovered("")} onClick={(e) => isOnMap(e) && code(e) && onSelect(code(e))}
+      onResize={() => show(0)} onRender={tidyUp} onSourceData={change} onIdle={drawAgain}
       onLoad={(e) => e.target.keyboard.disable()} // arrow keys belong to the page
     >
       <Source id="satellite" type="raster" tiles={[tilesIn("tiles")]} tileSize={1024} /* half the pixels in the file, for high-density screens */ minzoom={5} maxzoom={10} bounds={[...BOX[0], ...BOX[1]]}>
@@ -96,10 +108,10 @@ export function DistrictMap({ districts, areas, plants, metric, ground, strength
       <Reference isClose={!isRegion || pinned !== ""} />
       {districts.features.map(({ properties: { code, lon, lat } }) => {
         const area = areas.find((a) => a.unit.code === code)!;
-                if (code === selected || (!isRegion && code === JIZZAKH_CITY)) return null; // the caption names it, and towns need the room
+        if (code === selected || (!isRegion && code === JIZZAKH_CITY)) return null; // the caption names it, and towns need the room
         return (
           <Marker key={code} longitude={lon} latitude={lat} offset={isRegion ? NUDGE[code] : undefined} style={{ zIndex: code === hovered ? 2 : undefined }}>
-            <button type="button" className="district" aria-label={`${shortName(area.unit)}, ${metric.label(valueOf(area))}`} data-hovered={code === hovered || undefined} onPointerEnter={() => setHovered(code)} onPointerLeave={() => setHovered("")} onFocus={() => setHovered(code)} onBlur={() => setHovered("")} onClick={() => { setHovered(""); onSelect(code); }}>
+            <button type="button" className="district" aria-label={`${shortName(area.unit)}, ${metric.label(valueOf(area))}`} data-hovered={code === hovered || undefined} {...speaksFor(code)} onClick={() => { setHovered(""); onSelect(code); }}>
               {shortName(area.unit)}
             </button>
           </Marker>
@@ -107,7 +119,7 @@ export function DistrictMap({ districts, areas, plants, metric, ground, strength
       })}
       {plants.map((plant) => (
         <Marker key={plant.name} longitude={plant.lon} latitude={plant.lat} anchor={plant.kind === "cement" ? "bottom" : "center"} style={{ zIndex: plant.name === pinned ? 3 : plant.kind === "cement" ? 1 : 0 }}>
-          {plant.missing_reason || plant.kind === "solar" ? <Site site={plant} isClose={!isRegion} /> : <Kiln plant={plant} year={year} isPinned={plant.name === pinned} isNamed={plant.name === pinned || (plant.district_code === selected && kilnsHere === 1)} />}
+          <div className="spot" {...speaksFor(plant.district_code)}>{plant.missing_reason || plant.kind === "solar" ? <Site site={plant} isClose={!isRegion} /> : <Kiln plant={plant} year={year} isPinned={plant.name === pinned} isNamed={plant.name === pinned || (plant.district_code === selected && kilnsHere === 1)} />}</div>
         </Marker>
       ))}
       <div className="shown" aria-live="polite">

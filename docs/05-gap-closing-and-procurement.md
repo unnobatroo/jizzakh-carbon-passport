@@ -200,7 +200,7 @@ Uncertainty is the present range for the regional figure. "Expected" values are 
 | Enteric methane: dairy, other cattle, sheep, goats, horses (5) | 1,528 | ±30% | 2019 factors as a cross-check | Animal register, breed and age | No satellite helps | Weight, milk and feed survey | ±20% | **Fund via grant** (small) |
 | Manure methane (5) and manure N2O (5) | 232 | −38 to +57% | – | Large farms' manure systems | – | Same survey, storage questions | ±35% | **Fund via grant** (same visit) |
 | Nitrogen excreted (5) | in the row below | ±50% | – | Feed protein tables, Livestock Institute | – | Feed samples | ±25% | **Fund via grant** (same visit) |
-| Soil N2O: fertiliser, manure on soils, two indirect ratios (4) | 550 | −89 to +219% | Show both ends of the 2019 factor: 0.005 dry, 0.016 wet. See the note below | Fertiliser sales by district | – | Gas chambers on irrigated fields, two seasons | ±70% | **Request** sales; chambers only nationally |
+| Soil N2O: fertiliser, manure on soils, two indirect ratios (4) | 550 | −85 to +207% | Show both ends of the 2019 factor: 0.005 dry, 0.016 wet. See the note below | Fertiliser sales by district | – | Gas chambers on irrigated fields, two seasons | ±70% | **Request** sales; chambers only nationally |
 | Orchard growth and mature stock (2) | −94 | ±75% | 2019 values as the low end | Planting-year register | – | 60 orchards | ±25% | **Fund via grant** (small) |
 | Forest stock (1) | indicator | 20.7, range −35 to +80%; was 71.4 | CTrees or ESA CCI | Forestry Agency plots | Planet or Chloris, section 4 | 40 plots, then drone LiDAR | ±15% | **Do now** |
 

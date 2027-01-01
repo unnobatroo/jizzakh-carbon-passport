@@ -1,6 +1,8 @@
 import { ChartColumn } from "lucide-react";
+import { Fragment } from "react";
 import type { Area } from "./api";
-import { change, percent } from "./format";
+import { Delta } from "./Delta";
+import { percent } from "./format";
 import { Heading } from "./Heading";
 import { PARTS } from "./parts";
 import { YearColumns } from "./YearColumns";
@@ -15,8 +17,8 @@ export function Change({ area, year, open, onYear }: { area: Area; year: number;
   const moved = Object.keys(PARTS).map((part) => ({ part, by: amount(last, part) - amount(first, part) })).sort((a, b) => Math.abs(b.by) - Math.abs(a.by)).slice(0, 2);
   return (
     <section id="years">
-      <Heading icon={ChartColumn} title={t("Выбросы по годам", "Emissions by year")}>{share > 0 ? "+" : "−"}{percent(Math.abs(share))} {t(`с ${first.year} года`, `since ${first.year}`)}</Heading>
-      <p>{t("Главные изменения", "Largest changes")}: {moved.map(({ part, by }) => `${PARTS[part]!.name.toLowerCase()} ${change(by)}`).join(", ")}.</p>
+      <Heading icon={ChartColumn} title={t("Выбросы по годам", "Emissions by year")}><Delta by={share}>{share > 0 ? "+" : "−"}{percent(Math.abs(share))}</Delta> {t(`с ${first.year} года`, `since ${first.year}`)}</Heading>
+      <p>{t("Главные изменения", "Largest changes")}: {moved.map(({ part, by }, i) => <Fragment key={part}>{i > 0 && ", "}{PARTS[part]!.name.toLowerCase()} <Delta by={by} /></Fragment>)}.</p>
       <YearColumns area={area} year={year} open={open} onYear={onYear} />
     </section>
   );

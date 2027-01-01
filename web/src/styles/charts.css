@@ -38,7 +38,7 @@
 .years [aria-pressed="true"] :is(small, b) { color: var(--ink); font-weight: 600; }
 .legend, .chips { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-size: 0.875rem; color: var(--muted); }
 :is(.legend, .chips) li { display: flex; align-items: center; gap: 0.375rem; }
-:is(.legend, .chips) i { width: 0.625rem; height: 0.625rem; border-radius: 3px; }
+.legend i { width: 0.625rem; height: 0.625rem; border-radius: 3px; }
 .caption u { height: 0.875rem; }
 
 /* one trail: filled points happened, hollow ones changed only in the data */

@@ -42,8 +42,9 @@ export const people = (v: number) =>
   t(v >= 1e6 ? `${precise(v / 1e6)}\u00a0млн жителей` : `${whole(v / 1000)}\u00a0тыс. жителей`, v >= 1e6 ? `${precise(v / 1e6)}\u00a0million people` : `${whole(1000 * Math.round(v / 1000))} people`);
 export const change = (tonnes: number) => (Math.abs(tonnes) < 0.5 ? mass(0) : `${tonnes > 0 ? "+" : ""}${mass(tonnes)}`);
 
+export const isCity = ({ name_en }: Unit) => name_en.endsWith("city");
 /** «Зафарабадский район», «Джизак», «Джизакская область»; Zafarobod District, Jizzakh city, Jizzakh Region. */
-export const areaName = ({ name_ru, name_en, unit_type }: Unit) =>
-  t((name_ru ?? name_en).replace(/\s+/g, " ").replace("Город ", ""), unit_type === "district" && !name_en.endsWith("city") ? `${name_en} District` : name_en);
-/** For the map, where «район» goes without saying. */
+export const areaName = (unit: Unit) =>
+  t((unit.name_ru ?? unit.name_en).replace(/\s+/g, " ").replace("Город ", ""), unit.unit_type === "district" && !isCity(unit) ? `${unit.name_en} District` : unit.name_en);
+/** For the map and the list of areas, where «район» goes without saying. */
 export const shortName = (unit: Unit) => areaName(unit).replace(/ (район|District)$/, "");

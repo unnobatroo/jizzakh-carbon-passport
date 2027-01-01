@@ -2,6 +2,7 @@ import { ChevronDown, Cloud, MapPin, RotateCcw, Scale, TreePine, Zap } from "luc
 import { useState } from "react";
 import type { AreaYear, Passport, Scope } from "./api";
 import { Named } from "./Cite";
+import { Delta } from "./Delta";
 import { areaName, change, exact, exactPercent, LOCALE, mass } from "./format";
 import { Family, SOURCES_FAMILY } from "./Family";
 import { Draft } from "./Info";
@@ -43,7 +44,7 @@ export function Recalculate({ passport, now }: { passport: Passport; now: AreaYe
     const chosen = rows.filter((r) => scopes.includes(r.component.scope));
     const now = sum(chosen);
     const by = now - chosen.reduce((all, r) => all + r.calculation.tco2e, 0);
-    return { value: signed(scopes[0]!)(now), note: hasMoved(by) ? <span className="moved">{change(by)}</span> : note };
+    return { value: signed(scopes[0]!)(now), note: hasMoved(by) ? <Delta by={by} /> : note };
   };
   const isChanged = rows.some((row) => [...row.amount, ...row.rate, ...row.warming].some((input) => valueOf(input) !== input.value));
   const parts = GROUPS.flatMap(({ scope }) => biggestFirst(now, scope).map(({ part }) => ({
@@ -109,7 +110,7 @@ const signed = (scope: Scope) => (scope === "lulucf" ? change : mass);
 
 /** The tonnes now, and how far they moved from the passport. */
 const Moved = ({ now, was, scope }: { now: number; was: number; scope: Scope }) => (
-  <b>{signed(scope)(now)}{hasMoved(now - was) && <small className="moved">{change(now - was)}</small>}</b>
+  <b>{signed(scope)(now)}{hasMoved(now - was) && <small><Delta by={now - was} /></small>}</b>
 );
 
 const SIGNS = { x: "×", "/": "÷", "+": "+", "-": "−", min: "≤" };

@@ -3,7 +3,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { type Area, type Districts, get, type GridFactor, type Overview, type Plant, REGION, type Run } from "./api";
 import { DistrictMap } from "./DistrictMap";
 import { FAMILIES, SOURCES_FAMILY, useAddressedFamily, useCurrentFamily } from "./Family";
-import { areaName } from "./format";
+import { areaName, isCity, LOCALE, shortName } from "./format";
 import { Draft } from "./Info";
 import { Layers } from "./Layers";
 import type { Ground } from "./grounds";
@@ -44,6 +44,10 @@ const MAIN = [...FAMILIES, SOURCES_FAMILY];
 type TopProps = View & { run: Run; areas: Area[]; view?: string; families: typeof MAIN; cards?: unknown; onArea: (code: string) => void; onYear: (year: number) => void; children?: ReactNode };
 
 /** The bar over every page, with links to that page's own `families`. `children` stands before the name. */
+/** In the alphabet of the page's language: the API sorts by the English names. */
+const options = (areas: Area[]) =>
+  areas.map(({ unit }) => ({ code: unit.code, name: shortName(unit) })).sort((a, b) => a.name.localeCompare(b.name, LOCALE)).map(({ code, name }) => <option key={code} value={code}>{name}</option>);
+
 function Top({ run, areas, code, year, view = "", families, cards, onArea, onYear, children }: TopProps) {
   const current = useCurrentFamily(families, cards);
   return (
@@ -52,7 +56,9 @@ function Top({ run, areas, code, year, view = "", families, cards, onArea, onYea
       <div className="title"><strong>{t("Углеродный паспорт", "Carbon passport")}</strong>{!run.is_published && <Draft />}<Code /></div>
       <div className="view">
         <select aria-label={t("Территория", "Area")} value={code} onChange={(e) => onArea(e.target.value)}>
-          {areas.map(({ unit }) => <option key={unit.code} value={unit.code}>{areaName(unit)}</option>)}
+          <option value={REGION}>{areaName(areas.find((a) => a.unit.code === REGION)!.unit)}</option>
+          <optgroup label={t("Город", "City")}>{options(areas.filter(({ unit }) => isCity(unit)))}</optgroup>
+          <optgroup label={t("Районы", "Districts")}>{options(areas.filter(({ unit }) => unit.code !== REGION && !isCity(unit)))}</optgroup>
         </select>
         <select aria-label={t("Год", "Year")} value={year} onChange={(e) => onYear(Number(e.target.value))}>
           {areas[0]!.years.map((y) => <option key={y.year}>{y.year}</option>)}

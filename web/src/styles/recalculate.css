@@ -4,13 +4,13 @@
 .story > .totals { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 .totals .facts { grid-template-columns: repeat(4, auto); padding: 0; border: 0; }
 .totals dt { white-space: nowrap; }
-.moved { display: block; color: var(--blue-11); font-weight: 500; }
 .totals button { display: flex; align-items: center; gap: 0.5rem; min-height: 2.5rem; padding: 0 0.875rem; border: 1px solid var(--sand-7); border-radius: 8px; background: #fff; font-weight: 500; }
 .totals button:hover:enabled { border-color: var(--sand-9); }
 .totals button:disabled { color: var(--sand-9); cursor: default; }
 .recalculate .totals ~ .family { scroll-margin-top: 6.5rem; } /* clear of the totals, which stay in view */
 .recalculate .part > summary { grid-template-columns: 1rem minmax(0, 1fr) auto 1rem; }
 .recalculate summary b { text-align: right; }
+.recalculate .delta { display: block; }
 .editable { border-top: 1px solid var(--line); }
 .editable:first-child { border-top: 0; }
 .editable > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto 1rem; align-items: center; gap: 0.625rem; min-height: 2.75rem; padding: 0.25rem 0; font-size: 0.9375rem; line-height: 1.3; }
