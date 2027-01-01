@@ -45,6 +45,7 @@ uv run python -m etl.run                              # calculate a run
 uv run uvicorn api.main:app                           # start the API
 npm --prefix web install && npm --prefix web run dev  # start the map with live reload
 uv run pytest                                         # test, in a temporary database
+uv run ruff check . && uv run ruff format .           # find mistakes, and lay the Python out the same way everywhere
 ```
 
 Set `DATABASE_URL` to use another server.
@@ -53,7 +54,7 @@ Set `DATABASE_URL` to use another server.
 
 | Folder | What is in it |
 |---|---|
-| [etl/](etl/) | The calculation. Start with [run.py](etl/run.py) and [calc_engine.py](etl/calc_engine.py) |
+| [etl/](etl/) | The calculation. Start with [run.py](etl/run.py), then [sectors.py](etl/sectors.py) and [calc_engine.py](etl/calc_engine.py) |
 | [db/](db/) | Tables, and every [emission factor](db/seeds/emission_factors.csv) with its source |
 | [data/snapshots/](data/snapshots/) | The source files as downloaded, with dates and checksums |
 | [api/](api/) | The API |
@@ -71,7 +72,7 @@ Set `DATABASE_URL` to use another server.
 - What is missing is shown as missing, with the reason, never as zero.
 - Published runs, their data and the factors behind them cannot be edited. A better factor is a new row with a higher `version`.
 
-[etl/run.py](etl/run.py) calculates the figures and [etl/workings.py](etl/workings.py) explains them. A test checks that both give the same tonnes.
+[etl/sectors.py](etl/sectors.py) calculates the figures and [etl/workings.py](etl/workings.py) explains them. A test checks that both give the same tonnes.
 
 ## Refresh the data
 

@@ -30,6 +30,7 @@ class Unit(BaseModel):
 
 class Figures(BaseModel):
     """Four separate figures, tonnes CO2e. Scope 2 is never part of the net balance."""
+
     year: int
     gross_scope1_tco2e: Figure
     gross_scope2_tco2e: Figure
@@ -53,6 +54,7 @@ class FactorUsed(BaseModel):
 
 class Step(BaseModel):
     """One number and what to do with the result so far, starting from 1. `file` or `source_ref` says where it is printed."""
+
     op: Literal["x", "/", "+", "-", "min"]
     name: str
     value: float
@@ -65,6 +67,7 @@ class Step(BaseModel):
 
 class Calculation(BaseModel):
     """How one gas was worked out: quantity = region_activity; x this area's share = activity_value; x factor or rate x gwp100 = tco2e."""
+
     gas: str
     plant: str | None
     quantity: list[Step] = []  # empty when a file states the amount
@@ -109,6 +112,7 @@ class Exclusion(BaseModel):
 
 class Overlap(BaseModel):
     """Emissions that may be in two rows at once. Listed, never subtracted."""
+
     subsector: str
     up_to_tco2e: float
     reason: str
@@ -124,6 +128,7 @@ class Passport(Figures):
 
 class SeriesNote(BaseModel):
     """Why a line steps, when the reason is the data or a plant and not a policy."""
+
     kind: Literal["series_break", "assumed_output", "estimated_output", "kiln_opened", "kiln_stopped"]
     year: int
     year_to: int
@@ -134,6 +139,7 @@ class SeriesNote(BaseModel):
 
 class Part(BaseModel):
     """A slice of one figure: a sector, cement on its own, or a kind of land use."""
+
     scope: Literal["scope_1", "scope_2", "lulucf"]
     part: str
     tco2e: float
@@ -163,6 +169,7 @@ class GridFactor(BaseModel):
 
 class Overview(BaseModel):
     """Every area and year of one run, for the map and the district list."""
+
     run: Run
     grid_factor: list[GridFactor]
     units: list[MapUnit]
@@ -178,6 +185,7 @@ class PointSourceYear(BaseModel):
 
 class PointSource(BaseModel):
     """A plant or site. One without any figure has a reason and no years; it must never be shown as zero."""
+
     name: str
     kind: Literal["cement", "lime", "glass", "vehicles", "bricks", "heat", "dump", "compressor", "solar"]
     missing_reason: str | None

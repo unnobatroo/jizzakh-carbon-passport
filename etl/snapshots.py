@@ -4,7 +4,9 @@
 stops the run. Refreshing is deliberate: `python -m etl.run --refresh`.
 """
 
+import csv
 import hashlib
+import io
 import json
 import urllib.request
 from datetime import UTC, datetime
@@ -27,8 +29,12 @@ def save(name: str, url: str, licence: str, data: bytes, folder: Path = FOLDER) 
     if entries.get(name, {}).get("sha256") == digest:
         return
     (folder / name).write_bytes(data)
-    entries[name] = {"url": url, "licence": licence, "retrieved_at": datetime.now(UTC).isoformat(timespec="seconds"),
-                   "sha256": digest}
+    entries[name] = {
+        "url": url,
+        "licence": licence,
+        "retrieved_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "sha256": digest,
+    }
     (folder / "index.json").write_text(json.dumps(dict(sorted(entries.items())), indent=1), encoding="utf-8")
 
 
@@ -44,15 +50,31 @@ def read(name: str, folder: Path = FOLDER) -> bytes:
     return data
 
 
+def rows(name: str) -> list[dict[str, str]]:
+    """A stored CSV file, a dictionary for each line."""
+    return list(csv.DictReader(io.StringIO(read(name).decode("utf-8-sig"))))
+
+
+def to_csv(rows: list[dict]) -> bytes:
+    """Derived tables are stored with two decimals."""
+    text = io.StringIO()
+    writer = csv.DictWriter(text, list(rows[0]), lineterminator="\n")
+    writer.writeheader()
+    writer.writerows({k: round(v, 2) if isinstance(v, float) else v for k, v in row.items()} for row in rows)
+    return text.getvalue().encode()
+
+
 def register(conn: psycopg.Connection, folder: Path = FOLDER) -> dict[str, int]:
     """Check every stored file and return its source_snapshots id."""
     ids = {}
     for name, row in index(folder).items():
         read(name, folder)
-        key = [name, row["sha256"]]
         conn.execute(
             "INSERT INTO source_snapshots (source_key, url, retrieved_at, sha256, licence, storage_path) "
             "VALUES (%s, %s, %s, %s, %s, %s) ON CONFLICT DO NOTHING",
-            [name, row["url"], row["retrieved_at"], row["sha256"], row["licence"], f"data/snapshots/{name}"])
-        ids[name] = conn.execute("SELECT id FROM source_snapshots WHERE source_key = %s AND sha256 = %s", key).fetchone()[0]
+            [name, row["url"], row["retrieved_at"], row["sha256"], row["licence"], f"data/snapshots/{name}"],
+        )
+        ids[name] = conn.execute(
+            "SELECT id FROM source_snapshots WHERE source_key = %s AND sha256 = %s", [name, row["sha256"]]
+        ).fetchone()[0]
     return ids

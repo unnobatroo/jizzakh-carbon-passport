@@ -32,7 +32,9 @@ def combine_pct(*ranges: tuple[float, float]) -> tuple[float, float]:
     return min(hypot(*(low for low, _ in ranges)), 100.0), hypot(*(high for _, high in ranges))
 
 
-def net_range_pct(growth: float, growth_pct: tuple[float, float], released: float, released_pct: tuple[float, float]) -> tuple[float, float]:
+def net_range_pct(
+    growth: float, growth_pct: tuple[float, float], released: float, released_pct: tuple[float, float]
+) -> tuple[float, float]:
     """The (low, high) range of released - growth, in percent of its size. Both are given as positive amounts.
 
     Their errors add in tonnes. A percentage of the net alone would shrink to nothing in a year when the two cancel.
@@ -85,7 +87,11 @@ def overlap_splice(
 
 
 def surrogate_backcast(
-    anchor_year: int, anchor: Estimate, driver: Mapping[int, float], driver_noise_pct: float, breaks: Collection[int] = ()
+    anchor_year: int,
+    anchor: Estimate,
+    driver: Mapping[int, float],
+    driver_noise_pct: float,
+    breaks: Collection[int] = (),
 ) -> dict[int, Estimate]:
     """Carry one measured year along a physical driver such as population or herd size (surrogate method).
 
@@ -98,7 +104,9 @@ def surrogate_backcast(
     _check_no_break(min(driver), max(driver), breaks)
     noise = driver_noise_pct * sqrt(2)
     low, high = combine_pct((anchor.low_pct, anchor.high_pct), (noise, noise))
-    series = {y: Estimate(anchor.value * v / driver[anchor_year], low, high, "spliced_surrogate") for y, v in driver.items()}
+    series = {
+        y: Estimate(anchor.value * v / driver[anchor_year], low, high, "spliced_surrogate") for y, v in driver.items()
+    }
     return series | {anchor_year: anchor}
 
 
@@ -132,12 +140,15 @@ def point_source_series(
         if not (levels := [y for y in capacity if y <= year]):
             raise ValueError(f"no capacity recorded for {year}")
         output = capacity[max(levels)] * utilisation[year]
-        series[year] = Estimate(output * tonnes_per_unit.value, tonnes_per_unit.low_pct, tonnes_per_unit.high_pct,
-                                "spliced_surrogate")
+        series[year] = Estimate(
+            output * tonnes_per_unit.value, tonnes_per_unit.low_pct, tonnes_per_unit.high_pct, "spliced_surrogate"
+        )
     return series
 
 
-def forest_flux_tco2(standing_ha: float, growth_tc_ha: float, loss_ha: float, stock_tc_ha: float, evidence: str) -> float:
+def forest_flux_tco2(
+    standing_ha: float, growth_tc_ha: float, loss_ha: float, stock_tc_ha: float, evidence: str
+) -> float:
     """Growth of the forest standing on 1 January (negative) plus confirmed loss of its standing stock (positive)."""
     if loss_ha and evidence not in LOSS_EVIDENCE:
         raise ValueError(f"'{evidence}' cannot confirm tree loss; needs one of {sorted(LOSS_EVIDENCE)}")

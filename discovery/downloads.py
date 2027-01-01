@@ -35,10 +35,18 @@ YANGIOBOD = "1708237"
 HDX_SRCID_FIX = {"132766": YANGIOBOD}
 # Climate TRACE uses GADM: 12 units, city merged into "Jizzax District".
 GADM = {
-    "1708201": "UZB.4.1_1", "1708204": "UZB.4.2_1", "1708215": "UZB.4.3_1",
-    "1708235": "UZB.4.4_1", "1708209": "UZB.4.5_1", "1708212": "UZB.4.6_1",
-    "1708223": "UZB.4.7_1", "1708228": "UZB.4.8_1", YANGIOBOD: "UZB.4.9_1",
-    "1708225": "UZB.4.10_1", "1708220": "UZB.4.11_1", "1708218": "UZB.4.12_1",
+    "1708201": "UZB.4.1_1",
+    "1708204": "UZB.4.2_1",
+    "1708215": "UZB.4.3_1",
+    "1708235": "UZB.4.4_1",
+    "1708209": "UZB.4.5_1",
+    "1708212": "UZB.4.6_1",
+    "1708223": "UZB.4.7_1",
+    "1708228": "UZB.4.8_1",
+    YANGIOBOD: "UZB.4.9_1",
+    "1708225": "UZB.4.10_1",
+    "1708220": "UZB.4.11_1",
+    "1708218": "UZB.4.12_1",
 }
 # Global Energy Monitor wiki pages, coordinates marked "exact", read 2026-12-25.
 PLANTS = {
@@ -79,5 +87,8 @@ def kontur(name: str) -> gpd.GeoDataFrame:
 def siat(dataset: int) -> dict[str, dict[str, float]]:
     text = fetch(f"{SIAT}/media/uploads/sdmx/sdmx_data_{dataset}.csv").decode("utf-8-sig")
     rows = list(csv.DictReader(io.StringIO(text)))
-    return {r["Code"]: {y: float(v) for y, v in r.items() if y[:2] in ("19", "20") and v}
-            for r in rows if r["Code"].startswith("1708")}
+    return {
+        r["Code"]: {y: float(v) for y, v in r.items() if y[:2] in ("19", "20") and v}
+        for r in rows
+        if r["Code"].startswith("1708")
+    }

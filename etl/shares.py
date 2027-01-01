@@ -1,13 +1,13 @@
 """How a figure for the country or the region is brought down to a smaller area."""
 
-import csv
-import io
 from collections.abc import Callable, Mapping
 
 from etl import siat, snapshots
 
 YEARS = range(2015, 2026)
 NATIONAL_FILE = "national_inventory.csv"
+
+Weights = Callable[[int], dict[str, float]]  # a figure for every district, in a year
 
 # Error from sharing a regional total between districts, in percent. No source states these: they are judgement.
 SHARE = {
@@ -22,7 +22,7 @@ SHARE = {
 
 
 def national() -> dict[str, dict[int, float]]:
-    rows = list(csv.DictReader(io.StringIO(snapshots.read(NATIONAL_FILE).decode())))
+    rows = snapshots.rows(NATIONAL_FILE)
     return {k: {int(r["year"]): float(r[k]) for r in rows} for k in rows[0] if k != "year"}
 
 
@@ -36,7 +36,7 @@ def times(series: Mapping[int, float], factor: float) -> dict[int, float]:
     return {y: v * factor for y, v in series.items()}
 
 
-def drivers(t: Mapping[str, siat.Table]) -> dict[str, Callable[[int], dict[str, float]]]:
+def drivers(t: Mapping[str, siat.Table]) -> dict[str, Weights]:
     """What regional totals are shared by: a figure for every district, by year."""
     people = siat.on_current_boundaries(t["population"].districts)
     codes = sorted(people)
@@ -44,9 +44,33 @@ def drivers(t: Mapping[str, siat.Table]) -> dict[str, Callable[[int], dict[str, 
     series = {
         "people": {c: people[c].__getitem__ for c in codes},
         "gas_access": {c: siat.held(t["gas_access"].districts[c]) for c in codes},
-        "crops": {c: siat.held({y: sum(table[c][y] for table in crop_tables) for y in crop_tables[0][c]}) for c in codes},
+        "crops": {
+            c: siat.held({y: sum(table[c][y] for table in crop_tables) for y in crop_tables[0][c]}) for c in codes
+        },
         "fruit": {c: siat.held(s) for c, s in siat.on_current_boundaries(t["orchards"].districts).items()},
         "milk": {c: siat.held(t["milk_2026"].districts[c]) for c in codes},
         "meat": {c: siat.held(t["meat_2026"].districts[c]) for c in codes},
     }
     return {name: lambda year, of=of: {c: of[c](year) for c in codes} for name, of in series.items()}
+
+
+def weights_by_rule(by: Mapping[str, Weights]) -> dict[str, Weights]:
+    """The weights behind each rule of SHARE, from the figures of `drivers`."""
+
+    def people_with_gas(year: int) -> dict[str, float]:
+        access = by["gas_access"](year)
+        return {code: people * access[code] for code, people in by["people"](year).items()}
+
+    def people_without_gas(year: int) -> dict[str, float]:
+        access = by["gas_access"](year)
+        return {code: people * (100 - access[code]) for code, people in by["people"](year).items()}
+
+    return {
+        "gas": people_with_gas,
+        "lpg": people_without_gas,
+        "population": by["people"],
+        "cows": by["milk"],
+        "herd": by["meat"],
+        "crops": by["crops"],
+        "orchards": by["fruit"],
+    }

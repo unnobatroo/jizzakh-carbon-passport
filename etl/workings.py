@@ -1,30 +1,31 @@
 """How each figure of a run is worked out, step by step, from the numbers the sources print.
 
 The API shows these steps and the workbook turns them into formulas, so a reader can redo any figure by hand. They are
-written apart from etl/run.py on purpose: tests check that both give the same tonnes for every row.
+written apart from etl/sectors.py on purpose: tests check that both give the same tonnes for every row.
 """
 
-import csv
-import io
+import operator
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 from functools import cache
 from math import isclose
 from typing import Literal
 
-from etl import cement, land_cover, siat, snapshots
+from etl import cement, land_cover, siat
 from etl.calc_engine import C_TO_CO2, N2O_N_TO_N2O
 from etl.shares import NATIONAL_FILE, YEARS, national
 
 LAST_NATIONAL_YEAR = 2022
 ORCHARDS_FROM = 2010
 Factors = Mapping[tuple[str, str | None], dict]
+Op = Literal["x", "/", "+", "-", "min"]
 
 
 @dataclass(frozen=True)
 class Step:
     """One number and what to do with the result so far, starting from 1."""
-    op: Literal["x", "/", "+", "-", "min"]
+
+    op: Op
     name: str
     value: float
     unit: str
@@ -38,21 +39,30 @@ class Step:
 class Working:
     """`quantity` makes the amount that is counted; empty when a file states it. `rate` makes tonnes from one unit of it; empty when the
     row has a plain factor. Tonnes = quantity x the district's share x rate. For forest the quantity is carbon, not area."""
+
     quantity: list[Step]
     rate: list[Step]
     is_co2e: bool = False  # the rate already holds the warming effect
 
 
+APPLY = {"x": operator.mul, "/": operator.truediv, "+": operator.add, "-": operator.sub, "min": min}
+
+
 def result(steps: Iterable[Step]) -> float:
-    start = 1.0
-    for s in steps:
-        start = {"x": lambda a, b: a * b, "/": lambda a, b: a / b, "+": lambda a, b: a + b, "-": lambda a, b: a - b, "min": min}[s.op](start, s.value)
-    return start
+    total = 1.0
+    for step in steps:
+        total = APPLY[step.op](total, step.value)
+    return total
 
 
-def still_give(w: Working, subsector: str, activity: float, region_activity: float | None, tco2e: float, gwp: float | None) -> bool:
+def still_give(
+    w: Working, subsector: str, activity: float, region_activity: float | None, tco2e: float, gwp: float | None
+) -> bool:
     """Whether the steps give a stored figure. They use the newest factors and files, and an older run may rest on others."""
-    def same(a, b): return isclose(a, b, rel_tol=1e-6, abs_tol=1e-3)
+
+    def same(a, b):
+        return isclose(a, b, rel_tol=1e-6, abs_tol=1e-3)
+
     if subsector == "forest":  # its quantity is carbon, not the area that is stored
         activity = result(w.quantity)
     elif w.quantity and not same(result(w.quantity), activity if region_activity is None else region_activity):
@@ -61,15 +71,23 @@ def still_give(w: Working, subsector: str, activity: float, region_activity: flo
 
 
 @cache
-def _inputs() -> tuple[dict[str, siat.Table], dict[str, dict[int, float]], dict, dict[tuple[str, int], dict]]:
-    history = {(r["plant"], int(r["year"])): r for r in csv.DictReader(io.StringIO(snapshots.read(cement.HISTORY).decode()))}
-    return {name: siat.load(name) for name in siat.TABLES}, national(), cement.survey(), history
+def _tables() -> dict[str, siat.Table]:
+    return {name: siat.load(name) for name in siat.TABLES}
 
 
 @cache
-def _kilns(*factors: float) -> list[cement.Source]:
+def _national() -> dict[str, dict[int, float]]:
+    return national()
+
+
+@cache
+def _plants() -> tuple[dict[str, dict[str, float]], dict[tuple[str, int], dict[str, str]]]:
+    return cement.survey(), cement.history()
+
+
+@cache
+def _kilns(heat: float, gas: float, grid: float) -> list[cement.Source]:
     """The grid factor is the one of the year asked about, so only that year's electricity may be read."""
-    heat, gas, grid = factors
     return cement.load(YEARS, heat, gas, dict.fromkeys(YEARS, grid))
 
 
@@ -77,144 +95,275 @@ def _nearest(series: Mapping[int, float], year: int) -> int:
     return min(series, key=lambda y: (abs(y - year), y))
 
 
-def working(factors: Factors, subsector: str, gas: str, year: int, district: str | None = None, plant: str | None = None) -> Working | None:
+@dataclass(frozen=True)
+class _Year:
+    """Writes steps for one year: each method looks a number up and keeps where it is printed."""
+
+    factors: Factors
+    year: int
+
+    def value(self, activity: str, gas: str | None = None) -> float:
+        return self.factors[activity, gas]["value"]
+
+    def factor(self, op: Op, name: str, activity: str, gas: str | None = None) -> Step:
+        return self.from_factor(op, name, self.value(activity, gas), self.factors[activity, gas]["unit"], activity, gas)
+
+    def from_factor(self, op: Op, name: str, value: float, unit: str, activity: str, gas: str | None = None) -> Step:
+        """A number worked out from a factor. It keeps the factor's source."""
+        row = self.factors[activity, gas]
+        return Step(
+            op, name, value, unit, self.year, source_ref=row["source_ref"], is_default=row["is_placeholder_default"]
+        )
+
+    def constant(self, op: Op, name: str, value: float, unit: str = "", file: str | None = None) -> Step:
+        return Step(op, name, value, unit, self.year, file=file)
+
+    def statistic(
+        self,
+        op: Op,
+        name: str,
+        table: str,
+        unit: str,
+        where: Literal["region", "country"] = "region",
+        scale: float = 1.0,
+        year: int | None = None,
+    ) -> Step:
+        """A SIAT figure of the year, or of the nearest one published."""
+        series = _tables()[table].country if where == "country" else _tables()[table].region
+        found = _nearest(series, year or self.year)
+        return Step(op, name, series[found] * scale, unit, found, file=siat.file_name(table))
+
+    @property
+    def national_year(self) -> int:
+        return min(self.year, LAST_NATIONAL_YEAR)
+
+    def national(self, name: str, column: str, unit: str) -> Step:
+        value = _national()[column][self.national_year] * 1000
+        return Step("x", name, value, unit, self.national_year, file=NATIONAL_FILE)
+
+    def kilns(self) -> list[cement.Source]:
+        rates = (("natural_gas_heat_content", None), ("natural_gas", "CO2"), ("grid_electricity", "CO2"))
+        return [k for k in _kilns(*(self.value(*rate) for rate in rates)) if k.year == self.year]
+
+    def with_indirect(self) -> Step:
+        ratio = ("soils_indirect_ratio", "N2O")
+        return self.from_factor("x", "with_indirect", 1 + self.value(*ratio), "", *ratio)
+
+
+def working(
+    factors: Factors, subsector: str, gas: str, year: int, district: str | None = None, plant: str | None = None
+) -> Working | None:
     """The steps for one row, with the factors of its year. None when the source prints the figure and nothing is worked out."""
-    tables, nat, survey, history = _inputs()
-    kilns = _kilns(*(factors[key]["value"] for key in (("natural_gas_heat_content", None), ("natural_gas", "CO2"), ("grid_electricity", "CO2"))))
-
-    def printed(activity, species=None): return {"source_ref": factors[activity, species]["source_ref"], "is_default": factors[activity, species]["is_placeholder_default"]}
-
-    def factor(op, name, activity, species=None):
-        row = factors[activity, species]
-        return Step(op, name, row["value"], row["unit"], year, **printed(activity, species))
-
-    def stat(op, name, table, unit, where="region", scale=1.0, at=year):
-        series = getattr(tables[table], where)
-        at = _nearest(series, at)
-        return Step(op, name, series[at] * scale, unit, at, file=siat.file_name(table))
-
-    at = min(year, LAST_NATIONAL_YEAR)
-
-    def country(op, name, column, unit):
-        return Step(op, name, nat[column][at] * 1000, unit, at, file=NATIONAL_FILE)
-
+    y = _Year(factors, year)
     if plant:
-        if plant not in survey:  # a solar plant: zero by nature
-            return None
-        return _plant(factor, stat, subsector, year, plant, survey[plant], history.get((plant, year)))
-    if subsector in ("natural_gas", "gas_distribution_leaks"):
-        kiln_gas = sum(k.gas_mcm for k in kilns if k.year == year)
-        quantity = [stat("x", "gas_released", "gas", "mln_m3")]
-        if kiln_gas:
-            quantity.append(Step("-", "kiln_gas", kiln_gas, "mln_m3", year))
-        if subsector == "natural_gas":
-            quantity.append(factor("x", "heat_content", "natural_gas_heat_content"))
-        return Working(quantity, [])
-    if subsector == "lpg":
-        return Working([stat("x", "lpg_supplied", "lpg", "t"), factor("x", "heat_content", "lpg_heat_content")], [])
-    if subsector == "grid_electricity":
-        quantity = [stat("x", "electricity_supplied", "electricity", "MWh", scale=1000)]
-        if (used := quantity[0].year) != year:  # SIAT starts a year late: carried back by population
-            quantity += [stat("x", "residents", "population", "people", scale=1000), stat("/", "residents", "population", "people", scale=1000, at=used)]
-        kiln_mwh = sum(k.co2_t for k in kilns if k.year == year and k.scope == "scope_2") / factors["grid_electricity", "CO2"]["value"]
-        return Working([*quantity, Step("-", "plant_electricity", kiln_mwh, "MWh", year)], [])
-    if subsector == "road":
-        return Working([], [country("x", "national_road", "road_ggco2e", "t CO2e"), stat("/", "national_cars", "cars", "private cars", "country", at=at)], True)
-    if subsector.startswith("household"):
-        name = "national_landfill" if subsector == "household_landfill" else f"national_wastewater_{gas.lower()}"
-        column = f"{subsector}_{gas.lower()}_ggco2e"
-        return Working([], [country("x", name, column, "t CO2e"), stat("/", "national_people", "population", "people", "country", 1000, at)], True)
-    if subsector == "fertiliser":
-        return Working(
-            [country("x", "national_nitrogen", "fertiliser_n_kt", "t N"), stat("/", "national_irrigated", "irrigated_sown", "ha", "country", at=at),
-             stat("x", "irrigated", "irrigated_sown", "ha")],
-            [factor("x", "nitrogen_to_air", "managed_soils_direct", "N2O"), Step("x", "n_to_n2o", N2O_N_TO_N2O, "", year),
-             Step("x", "with_indirect", 1 + factors["soils_indirect_ratio", "N2O"]["value"], "", year, **printed("soils_indirect_ratio", "N2O"))])
+        return _plant(y, subsector, plant)
+    match subsector:
+        case "natural_gas" | "gas_distribution_leaks":
+            return _gas(y, subsector)
+        case "lpg":
+            supplied = y.statistic("x", "lpg_supplied", "lpg", "t")
+            return Working([supplied, y.factor("x", "heat_content", "lpg_heat_content")], [])
+        case "grid_electricity":
+            return _electricity(y)
+        case "road":
+            cars = y.statistic("/", "national_cars", "cars", "private cars", "country", year=y.national_year)
+            return Working([], [y.national("national_road", "road_ggco2e", "t CO2e"), cars], is_co2e=True)
+        case "household_landfill" | "household_wastewater":
+            return _household(y, subsector, gas)
+        case "fertiliser":
+            return _fertiliser(y)
+        case "orchards":
+            return _orchards(y)
+        case "forest":
+            return _forest(y, district)
     if subsector.startswith("manure_on_soils_"):
-        animal = subsector.removeprefix("manure_on_soils_")
-        stored = factors[f"manure_{animal}", "N2O"]["value"] * factors["manure_indirect_ratio", "N2O"]["value"]
-        return Working(_herd(stat, animal), [
-            factor("x", "nitrogen_excreted", f"nitrogen_excretion_{animal}"), factor("x", "manure_nitrogen_to_air", "manure_on_soils", "N2O"),
-            Step("x", "with_indirect", 1 + factors["soils_indirect_ratio", "N2O"]["value"], "", year, **printed("soils_indirect_ratio", "N2O")),
-            Step("+", "indirect_from_storage", stored, "t/head/yr", year, **printed("manure_indirect_ratio", "N2O"))])
+        return _manure_on_soils(y, subsector.removeprefix("manure_on_soils_"))
     if subsector.startswith(("enteric_", "manure_")):
-        return Working(_herd(stat, subsector.split("_", 1)[1]), [])
-    if subsector == "orchards":
-        return _orchards(factor, tables["orchards"].region, year)
-    if subsector == "forest":
-        woods = [row for code, row in land_cover.forest().items() if district in (None, code)]
-        lost = sum(row[f"loss_{year}"] for row in woods)
-        hectares = {"unit": "ha", "year": year, "file": land_cover.FOREST_FILE}
-        steps = [Step("x", "forest", sum(land_cover.standing(row, year) for row in woods), **hectares), Step("-", "forest_lost", lost, **hectares),
-                 factor("x", "forest_growth", "forest_growth_juniper")]
-        if lost:
-            stock = factor("-", "carbon_released", "forest_stock_juniper")
-            steps.append(replace(stock, value=lost * stock.value, unit="tC"))
-        return Working(steps, [Step("x", "carbon_to_co2", -C_TO_CO2, "", year)])
+        return Working(_herd(y, subsector.split("_", 1)[1]), [])
     return None
 
 
-def _herd(stat, animal: str) -> list[Step]:
+def _gas(y: _Year, subsector: str) -> Working:
+    quantity = [y.statistic("x", "gas_released", "gas", "mln_m3")]
+    if kiln_gas := sum(k.gas_mcm for k in y.kilns()):
+        quantity.append(y.constant("-", "kiln_gas", kiln_gas, "mln_m3"))
+    if subsector == "natural_gas":
+        quantity.append(y.factor("x", "heat_content", "natural_gas_heat_content"))
+    return Working(quantity, [])
+
+
+def _electricity(y: _Year) -> Working:
+    quantity = [y.statistic("x", "electricity_supplied", "electricity", "MWh", scale=1000)]
+    if (used := quantity[0].year) != y.year:  # SIAT starts a year late: carried back by population
+        quantity += [
+            y.statistic("x", "residents", "population", "people", scale=1000),
+            y.statistic("/", "residents", "population", "people", scale=1000, year=used),
+        ]
+    plants_t = sum(k.co2_t for k in y.kilns() if k.scope == "scope_2")
+    plants_mwh = plants_t / y.value("grid_electricity", "CO2")
+    return Working([*quantity, y.constant("-", "plant_electricity", plants_mwh, "MWh")], [])
+
+
+def _household(y: _Year, subsector: str, gas: str) -> Working:
+    name = "national_landfill" if subsector == "household_landfill" else f"national_wastewater_{gas.lower()}"
+    emitted = y.national(name, f"{subsector}_{gas.lower()}_ggco2e", "t CO2e")
+    people = y.statistic("/", "national_people", "population", "people", "country", 1000, y.national_year)
+    return Working([], [emitted, people], is_co2e=True)
+
+
+def _fertiliser(y: _Year) -> Working:
+    return Working(
+        [
+            y.national("national_nitrogen", "fertiliser_n_kt", "t N"),
+            y.statistic("/", "national_irrigated", "irrigated_sown", "ha", "country", year=y.national_year),
+            y.statistic("x", "irrigated", "irrigated_sown", "ha"),
+        ],
+        [
+            y.factor("x", "nitrogen_to_air", "managed_soils_direct", "N2O"),
+            y.constant("x", "n_to_n2o", N2O_N_TO_N2O),
+            y.with_indirect(),
+        ],
+    )
+
+
+def _herd(y: _Year, animal: str) -> list[Step]:
     if animal != "other_cattle":
         return []
-    return [stat("x", "all_cattle", "cattle", "head", scale=1000), stat("-", "cows", "cows", "head", scale=1000)]
+    return [
+        y.statistic("x", "all_cattle", "cattle", "head", scale=1000),
+        y.statistic("-", "cows", "cows", "head", scale=1000),
+    ]
 
 
-def _orchards(factor, area: Mapping[int, float], year: int) -> Working:
+def _manure_on_soils(y: _Year, animal: str) -> Working:
+    stored = y.value(f"manure_{animal}", "N2O") * y.value("manure_indirect_ratio", "N2O")
+    return Working(
+        _herd(y, animal),
+        [
+            y.factor("x", "nitrogen_excreted", f"nitrogen_excretion_{animal}"),
+            y.factor("x", "manure_nitrogen_to_air", "manure_on_soils", "N2O"),
+            y.with_indirect(),
+            y.from_factor("+", "indirect_from_storage", stored, "t/head/yr", "manure_indirect_ratio", "N2O"),
+        ],
+    )
+
+
+def _forest(y: _Year, district: str | None) -> Working:
+    woods = [row for code, row in land_cover.forest().items() if district in (None, code)]
+    standing = sum(land_cover.standing(row, y.year) for row in woods)
+    lost = sum(row[f"loss_{y.year}"] for row in woods)
+    steps = [
+        y.constant("x", "forest", standing, "ha", land_cover.FOREST_FILE),
+        y.constant("-", "forest_lost", lost, "ha", land_cover.FOREST_FILE),
+        y.factor("x", "forest_growth", "forest_growth_juniper"),
+    ]
+    if lost:
+        released = lost * y.value("forest_stock_juniper")
+        steps.append(y.from_factor("-", "carbon_released", released, "tC", "forest_stock_juniper"))
+    return Working(steps, [y.constant("x", "carbon_to_co2", -C_TO_CO2)])
+
+
+def _orchards(y: _Year) -> Working:
     """Orchards standing in 2010 are mature. Later plantings grow; a net fall clears the oldest first, at full stock."""
-    def at(y): return area[_nearest(area, y)]
-    standing = at(ORCHARDS_FROM)
-    young = 0.0
-    for y in range(ORCHARDS_FROM + 1, year):
-        change = at(y) - at(y - 1)
+    area = siat.held(_tables()["orchards"].region)
+    mature, young = area(ORCHARDS_FROM), 0.0
+    for year in range(ORCHARDS_FROM + 1, y.year):
+        change = area(year) - area(year - 1)
         if change < 0:
-            standing += change
+            mature += change
         else:
             young += change
-    cleared = max(at(year - 1) - at(year), 0.0)
-    if standing - cleared < 0:
+    cleared = max(area(y.year - 1) - area(y.year), 0.0)
+    if mature - cleared < 0:
         raise ValueError("clearing has reached the young orchards: follow each planting by age here too")
-    total = at(year)
-    steps = [Step("x", "young_share", young / total, "share", year, file=siat.file_name("orchards")), factor("x", "orchard_growth", "orchard_growth")]
+    total = area(y.year)
+    steps = [
+        y.constant("x", "young_share", young / total, "share", siat.file_name("orchards")),
+        y.factor("x", "orchard_growth", "orchard_growth"),
+    ]
     if cleared:
-        stock = factor("-", "orchards_cleared", "orchard_mature_stock")
+        stock = y.factor("-", "orchards_cleared", "orchard_mature_stock")
         steps.append(replace(stock, value=cleared * stock.value / total))
-    return Working([], [*steps, Step("x", "carbon_to_co2", -C_TO_CO2, "", year)])
+    return Working([], [*steps, y.constant("x", "carbon_to_co2", -C_TO_CO2)])
 
 
-def _plant(factor, stat, subsector: str, year: int, plant: str, p: Mapping[str, float], row: Mapping[str, str] | None) -> Working | None:
-    in_survey = year == cement.SURVEY_YEAR
-    if row is None and not in_survey or in_survey and subsector != "cement_electricity":
+def _surveyed(op: Op, name: str, value: float, unit: str) -> Step:
+    return Step(op, name, value, unit, cement.SURVEY_YEAR, file=cement.SURVEY)
+
+
+def _survey_default(op: Op, name: str, value: float, unit: str) -> Step:
+    return Step(op, name, value, unit, cement.SURVEY_YEAR, source_ref=cement.DEFAULT_SOURCE)
+
+
+def _plant(y: _Year, subsector: str, plant: str) -> Working | None:
+    survey, history = _plants()
+    if plant not in survey:  # a solar plant: zero by nature
         return None
-    default = cement.DEFAULT_SOURCE
-    def surveyed(op, name, value, unit): return Step(op, name, value, unit, cement.SURVEY_YEAR, file=cement.SURVEY)
-    # The survey turned electricity into CO2 with one factor. It is taken out again, and the year's own factor goes in.
-    power = [surveyed("x", "surveyed_cement_electricity", p["electricity_kt"] * 1000, "t CO2"),
-             Step("/", "survey_grid_factor", cement.SURVEY_GRID, "t/MWh", cement.SURVEY_YEAR, source_ref=cement.GRID_SOURCE),
-             surveyed("/", "surveyed_cement", p["cement_kt"] * 1000, "t cement"), factor("x", "grid_factor", "grid_electricity", "CO2")]
-    if in_survey:
-        return Working([surveyed("x", "surveyed_cement", p["cement_kt"] * 1000, "t cement")], power)
-    if plant != cement.AMMC:
-        quantity = [surveyed("x", "surveyed_cement", p["cement_kt"] * 1000, "t cement")]
-        if plant == cement.HUAXIN:
-            quantity += [stat("x", "national_cement", "cement", "thousand t", "country"),
-                         stat("/", "national_cement", "cement", "thousand t", "country", at=cement.SURVEY_YEAR)]
-        if result(quantity) > (capacity := p["capacity_kt"] * 1000):
-            quantity.append(surveyed("min", "capacity", capacity, "t cement"))
-        if (share := float(row["share_of_year"])) != 1:
-            quantity.append(Step("x", "share_of_year", share, "share", year, file=cement.HISTORY))
-        ratio, kcal = surveyed("x", "clinker_ratio", p["clinker_ratio"], "t/t"), p.get("kcal_per_kg_clinker", cement.KCAL_PER_KG)
-        rate = power if subsector == "cement_electricity" else [
-            surveyed("x", f"surveyed_{subsector}", p[{"cement_process": "process_kt", "cement_fuel": "fuel_kt"}[subsector]] * 1000, "t CO2"),
-            surveyed("/", "surveyed_cement", p["cement_kt"] * 1000, "t cement")]
-    else:
-        quantity = []
-        ratio, kcal = Step("x", "clinker_ratio", cement.CLINKER_RATIO, "t/t", cement.SURVEY_YEAR, source_ref=default), cement.KCAL_PER_KG
-        if subsector == "cement_process":
-            rate = [ratio, Step("x", "process_per_clinker", cement.PROCESS_T_PER_T, "t/t", cement.SURVEY_YEAR, source_ref=default)]
-        else:
-            rate = [Step("x", "power_per_cement", cement.KWH_PER_T / 1000, "MWh/t", cement.SURVEY_YEAR, source_ref=default), factor("x", "grid_factor", "grid_electricity", "CO2")]
+    p, row = survey[plant], history.get((plant, y.year))
+    cement_t = _surveyed("x", "surveyed_cement", p["cement_kt"] * 1000, "t cement")
+    if y.year == cement.SURVEY_YEAR:
+        return Working([cement_t], _surveyed_power(y, p)) if subsector == "cement_electricity" else None
+    if row is None:
+        return None
     if subsector == "cement_fuel" and row["fuel"] == "gas":
-        heat = Step("x", "heat_per_clinker", kcal * 4.184 / 1e6, "TJ/t", cement.SURVEY_YEAR, **({"source_ref": default} if plant == cement.AMMC else {"file": cement.SURVEY}))
-        rate = [ratio, heat, factor("x", "gas_factor", "natural_gas", "CO2")]
-    return Working(quantity, rate)
+        rate = _kiln_gas(y, plant, p)
+    elif plant == cement.AMMC:
+        rate = _default_rate(y, subsector)
+    elif subsector == "cement_electricity":
+        rate = _surveyed_power(y, p)
+    else:
+        column = {"cement_process": "process_kt", "cement_fuel": "fuel_kt"}[subsector]
+        rate = [_surveyed("x", f"surveyed_{subsector}", p[column] * 1000, "t CO2"), replace(cement_t, op="/")]
+    return Working([] if plant == cement.AMMC else _plant_output(y, plant, p, row), rate)
+
+
+def _plant_output(y: _Year, plant: str, p: Mapping[str, float], row: Mapping[str, str]) -> list[Step]:
+    """Tonnes of cement in a year before the survey."""
+    steps = [_surveyed("x", "surveyed_cement", p["cement_kt"] * 1000, "t cement")]
+    if plant == cement.HUAXIN:
+        steps += [
+            y.statistic("x", "national_cement", "cement", "thousand t", "country"),
+            y.statistic("/", "national_cement", "cement", "thousand t", "country", year=cement.SURVEY_YEAR),
+        ]
+    capacity = p["capacity_kt"] * 1000
+    if result(steps) > capacity:
+        steps.append(_surveyed("min", "capacity", capacity, "t cement"))
+    if (share := float(row["share_of_year"])) != 1:
+        steps.append(y.constant("x", "share_of_year", share, "share", cement.HISTORY))
+    return steps
+
+
+def _surveyed_power(y: _Year, p: Mapping[str, float]) -> list[Step]:
+    """The survey turned electricity into CO2 with one factor. It is taken out again, and the year's own factor goes in."""
+    return [
+        _surveyed("x", "surveyed_cement_electricity", p["electricity_kt"] * 1000, "t CO2"),
+        Step("/", "survey_grid_factor", cement.SURVEY_GRID, "t/MWh", cement.SURVEY_YEAR, source_ref=cement.GRID_SOURCE),
+        _surveyed("/", "surveyed_cement", p["cement_kt"] * 1000, "t cement"),
+        y.factor("x", "grid_factor", "grid_electricity", "CO2"),
+    ]
+
+
+def _default_rate(y: _Year, subsector: str) -> list[Step]:
+    """The survey's default rates, for a plant that sent no data."""
+    if subsector == "cement_process":
+        return [
+            _survey_default("x", "clinker_ratio", cement.CLINKER_RATIO, "t/t"),
+            _survey_default("x", "process_per_clinker", cement.PROCESS_T_PER_T, "t/t"),
+        ]
+    return [
+        _survey_default("x", "power_per_cement", cement.KWH_PER_T / 1000, "MWh/t"),
+        y.factor("x", "grid_factor", "grid_electricity", "CO2"),
+    ]
+
+
+def _kiln_gas(y: _Year, plant: str, p: Mapping[str, float]) -> list[Step]:
+    if plant == cement.AMMC:
+        step, clinker_ratio, kcal_per_kg = _survey_default, cement.CLINKER_RATIO, cement.KCAL_PER_KG
+    else:
+        step, clinker_ratio = _surveyed, p["clinker_ratio"]
+        kcal_per_kg = p.get("kcal_per_kg_clinker", cement.KCAL_PER_KG)
+    return [
+        step("x", "clinker_ratio", clinker_ratio, "t/t"),
+        step("x", "heat_per_clinker", kcal_per_kg * 4.184 / 1e6, "TJ/t"),
+        y.factor("x", "gas_factor", "natural_gas", "CO2"),
+    ]

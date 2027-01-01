@@ -1,5 +1,7 @@
 """What the API asks the database: which run, an area's rows, the steps in its line, its calculations."""
 
+from collections import defaultdict
+
 import psycopg
 from fastapi import HTTPException
 
@@ -20,8 +22,9 @@ def figures(row: dict) -> dict:
 
 
 def find_run(conn: psycopg.Connection, tag: str) -> dict:
-    run = conn.execute("SELECT * FROM inventory_runs WHERE %(tag)s IN ('latest', version_tag) ORDER BY id DESC LIMIT 1",
-                       {"tag": tag}).fetchone()
+    run = conn.execute(
+        "SELECT * FROM inventory_runs WHERE %(tag)s IN ('latest', version_tag) ORDER BY id DESC LIMIT 1", {"tag": tag}
+    ).fetchone()
     if not run:
         raise HTTPException(404, f"no inventory run '{tag}'")
     return run
@@ -53,21 +56,38 @@ GROUP BY unit_id, kind, plant, CASE WHEN kind LIKE '%%_output' THEN 0 ELSE year 
 
 
 def series_notes(conn: psycopg.Connection, run_id: int) -> dict[int, list[dict]]:
-    found: dict[int, list[dict]] = {}
-    for row in conn.execute(NOTES, {"run": run_id}).fetchall():
-        found.setdefault(row["unit_id"], []).append(row)
+    """The notes of each area, by its id."""
+    found = defaultdict(list)
+    for row in conn.execute(NOTES, {"run": run_id}):
+        found[row["unit_id"]].append(row)
     return found
 
 
-def load(conn: psycopg.Connection, code: str, tag: str, year: int | None = None) -> tuple[dict, dict, list[dict]]:
+def find_unit(conn: psycopg.Connection, code: str) -> dict:
     unit = conn.execute("SELECT * FROM spatial_units WHERE code = %s", [code]).fetchone()
     if not unit:
         raise HTTPException(404, f"no area with code {code}")
-    run = find_run(conn, tag)
+    return unit
+
+
+def passport_rows(
+    conn: psycopg.Connection, run: dict, unit_id: int | None = None, year: int | None = None
+) -> list[dict]:
+    """The totals of a run, for every area and year or only those asked for. A published run is read from its frozen copy."""
     table = "carbon_passports" if run["is_published"] else "passport_values"
-    rows = conn.execute(f"SELECT p.*, l.ndvi_p90 FROM {table} p LEFT JOIN land_cover_metrics l USING (inventory_run_id, spatial_unit_id, year) "
-                        "WHERE inventory_run_id = %s AND spatial_unit_id = %s "
-                        "AND (%s::int IS NULL OR year = %s) ORDER BY year", [run["id"], unit["id"], year, year]).fetchall()
+    return conn.execute(
+        f"SELECT p.*, l.ndvi_p90 FROM {table} p "
+        "LEFT JOIN land_cover_metrics l USING (inventory_run_id, spatial_unit_id, year) "
+        "WHERE inventory_run_id = %(run)s AND (%(unit)s::bigint IS NULL OR spatial_unit_id = %(unit)s) "
+        "AND (%(year)s::int IS NULL OR year = %(year)s) ORDER BY year",
+        {"run": run["id"], "unit": unit_id, "year": year},
+    ).fetchall()
+
+
+def load(conn: psycopg.Connection, code: str, tag: str, year: int | None = None) -> tuple[dict, dict, list[dict]]:
+    """An area, a run, and the area's totals in it."""
+    unit, run = find_unit(conn, code), find_run(conn, tag)
+    rows = passport_rows(conn, run, unit["id"], year)
     if not rows:
         raise HTTPException(404, f"run '{run['version_tag']}' has nothing for {code}" + (f" in {year}" if year else ""))
     return unit, run, rows
@@ -129,4 +149,46 @@ GROUP BY m.unit_id, o.year, o.scope, part, x.output_of, CASE WHEN x.output_of IS
 )
 SELECT unit_id, year, scope, part, sum(e) AS tco2e, sum(e) - sqrt(sum(lo * lo)) AS low, sum(e) + sqrt(sum(hi * hi)) AS high
 FROM by_subsector GROUP BY 1, 2, 3, 4 HAVING sum(e) <> 0 ORDER BY 1, 2, 3, 4
+"""
+
+GRID_FACTORS = """
+SELECT DISTINCT o.year, f.value AS t_per_mwh
+FROM activity_observations o JOIN emission_factors f ON f.id = o.emission_factor_id
+WHERE o.inventory_run_id = %(run)s AND o.subsector = 'grid_electricity' ORDER BY o.year
+"""
+
+# A plant has a reason only when every one of its rows is missing.
+POINT_SOURCES = """
+WITH by_year AS (
+    SELECT point_source_id, year,
+           CASE WHEN bool_and(missing_reason IS NOT NULL) THEN max(missing_reason) END AS reason,
+           coalesce(sum(coalesce(mass_t * gwp100, emissions_tco2e)) FILTER (WHERE scope = 'scope_1'), 0) AS scope1,
+           coalesce(sum(coalesce(mass_t * gwp100, emissions_tco2e)) FILTER (WHERE scope = 'scope_2'), 0) AS scope2,
+           max(activity_value) FILTER (WHERE activity_unit = 't cement') AS cement,
+           min(data_tier) FILTER (WHERE missing_reason IS NULL) AS tier
+    FROM activity_observations o LEFT JOIN gwp_values g ON g.gas = o.gas AND g.gwp_ar_version = %(ar)s
+    WHERE inventory_run_id = %(run)s GROUP BY 1, 2
+), by_plant AS (
+    SELECT point_source_id,
+           CASE WHEN bool_and(reason IS NOT NULL) THEN max(reason) END AS missing_reason,
+           coalesce(jsonb_agg(jsonb_build_object('year', year, 'scope1_tco2e', scope1, 'scope2_tco2e', scope2,
+                                                 'cement_t', cement, 'data_tier', tier) ORDER BY year)
+                    FILTER (WHERE reason IS NULL), '[]') AS years
+    FROM by_year GROUP BY 1
+)
+SELECT p.name, p.legal_name, p.subsector AS kind, y.missing_reason, p.external_ids->>'link' AS link,
+       d.code AS district_code, pd.basis AS district_basis, ST_X(p.geom) AS lon, ST_Y(p.geom) AS lat,
+       p.commissioning_year, p.source_ref, y.years
+FROM point_sources p
+JOIN point_source_districts pd ON pd.point_source_id = p.id
+JOIN spatial_units d ON d.id = pd.district_id
+JOIN by_plant y ON y.point_source_id = p.id
+ORDER BY p.name
+"""
+
+OUTLINES = """
+SELECT u.code, u.name_en, ST_AsGeoJSON(v.geom, 4)::json AS geometry,
+       ST_X(ST_PointOnSurface(v.geom)) AS lon, ST_Y(ST_PointOnSurface(v.geom)) AS lat
+FROM spatial_unit_versions v JOIN spatial_units u ON u.id = v.spatial_unit_id
+WHERE u.unit_type = 'district' AND v.boundary_set = %(boundaries)s AND v.valid_to IS NULL ORDER BY u.code
 """
