@@ -194,6 +194,23 @@ def test_soil_n2o_range_holds_the_direct_factor(run):
     assert (low, high) == (pytest.approx(79.4, abs=0.1), pytest.approx(215.7, abs=0.1))
 
 
+def test_manure_on_soils_counts_each_rate_only_for_its_own_part(run):
+    conn, run_id = run
+    [(low, high)] = conn.execute("SELECT DISTINCT uncertainty_low_pct, uncertainty_high_pct FROM activity_observations "
+                                 "WHERE inventory_run_id = %s AND subsector = 'manure_on_soils_other_cattle'", [run_id]).fetchall()
+    # 85% of the sum is spread manure (-74% to +214%), 15% comes from storage (-100% to +320%); herd 5% and nitrogen 50% move both
+    assert (low, high) == (pytest.approx(81.5, abs=0.1), pytest.approx(194.0, abs=0.1))
+
+
+def test_zafarobods_cement_range_follows_the_kilns_output(run):
+    conn, run_id = run
+    low, value, high = conn.execute("SELECT scope1_low_tco2e, gross_scope1_tco2e, scope1_high_tco2e FROM passport_values p JOIN spatial_units u "
+                                    "ON u.id = p.spatial_unit_id WHERE inventory_run_id = %s AND year = 2024 AND code = '1708225'", [run_id]).fetchone()
+    [kiln] = conn.execute("SELECT sum(mass_t) FROM activity_observations o JOIN point_sources p ON p.id = point_source_id "
+                          "WHERE inventory_run_id = %s AND year = 2024 AND name = %s AND scope = 'scope_1'", [run_id, cement.HUAXIN]).fetchone()
+    assert value - low > 0.40 * kiln and high - value > 0.60 * kiln  # OUTPUT_RANGE of the whole kiln, not of each half
+
+
 def test_electricity_carried_back_says_so_and_has_the_wider_range(run):
     conn, run_id = run
     rows = {y: (m, h) for y, m, h in conn.execute("SELECT DISTINCT year, series_method, uncertainty_high_pct FROM activity_observations "

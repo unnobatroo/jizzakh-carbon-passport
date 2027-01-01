@@ -302,6 +302,7 @@ Adding:        U = √Σ(U_i × x_i)² / |Σ x_i|
 ```
 
 - Shared factors are correlated. The cow factor is the same in 13 districts, so add its error directly, then combine with other sectors.
+- A plant's rows of one year share its output. That part of their ranges (`output_low_pct`, `output_high_pct`) adds directly within the plant; different plants are independent in it.
 - The share error cancels in the regional sum, because the parts add up to a known total. It counts only for districts.
 - Soils and leaks are lopsided. Keep the low and high side apart, or run 10,000 random draws with a lognormal shape.
 

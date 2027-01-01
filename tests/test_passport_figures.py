@@ -4,6 +4,7 @@ from math import hypot
 
 import pytest
 
+from etl.cement import HUAXIN, JIZZAX
 from tests.observations import new_run, observe, passport, refused, unit
 
 SQUARE = "ST_Multi(ST_MakeEnvelope(67.5, 40.2, 67.6, 40.3, 4326))"
@@ -27,6 +28,20 @@ def test_same_subsector_adds_linearly_across_districts(conn):
     observe(conn, run, 100, district="1708218", u=10)
     observe(conn, run, 100, district="1708225", u=10)
     assert passport(conn, run, "1708")["scope1_high_tco2e"] == pytest.approx(220)
+
+
+def test_a_plants_rows_share_its_output_range_and_other_plants_do_not(conn):
+    run = new_run(conn)
+    for plant in (HUAXIN, JIZZAX):
+        observe(conn, run, 100, plant=plant, sector="ippu", subsector="cement_process", u=50, output=40)
+        observe(conn, run, 200, plant=plant, subsector="cement_fuel", u=50, output=40)
+    own = 0.3  # 30% of each row is its own, 40% is the plant's output: 50% together
+    assert passport(conn, run, "1708225")["scope1_high_tco2e"] == pytest.approx(300 + hypot(100 * own, 200 * own, 300 * 0.4))
+    assert passport(conn, run, "1708")["scope1_low_tco2e"] == pytest.approx(600 - hypot(200 * own, 400 * own, 300 * 0.4, 300 * 0.4))
+    with refused(conn, "output_range_is_a_plants"):
+        observe(conn, run, 100, district="1708218", u=50, output=40)
+    with refused(conn, "output_low_pct"):
+        observe(conn, run, 100, plant=HUAXIN, u=30, output=40)
 
 
 def test_net_range_is_in_tonnes_even_when_net_is_near_zero(conn):

@@ -36,7 +36,7 @@ class Rows:
         columns = ["inventory_run_id", "spatial_unit_id", "point_source_id", "year", "gpc_sector", "subsector", "scope", "gas",
                    "activity_value", "activity_unit", "mass_t", "emissions_tco2e", "co2e_gwp_ar_version", "missing_reason",
                    "data_tier", "series_method", "allocation_method", "is_series_break", "uncertainty_low_pct",
-                   "uncertainty_high_pct", "allocation_uncertainty_pct", "emission_factor_id", "snapshot_id", "source_ref"]
+                   "uncertainty_high_pct", "allocation_uncertainty_pct", "output_low_pct", "output_high_pct", "emission_factor_id", "snapshot_id", "source_ref"]
         units = dict(conn.execute("SELECT code, id FROM spatial_units WHERE unit_type = 'district'").fetchall())
         plants = dict(conn.execute("SELECT name, id FROM point_sources").fetchall())
         defaults = dict.fromkeys(columns) | {"inventory_run_id": run_id, "scope": "scope_1", "is_series_break": False,

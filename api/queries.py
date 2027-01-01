@@ -106,20 +106,25 @@ FROM here h JOIN calculations c USING (scope, subsector) LEFT JOIN source_snapsh
 GROUP BY h.scope, h.gpc_sector, h.subsector, c.calculations ORDER BY h.scope, abs(sum(h.tco2e)) DESC
 """
 
-# Ranges are added as in the view passport_values: linearly within a subsector, in quadrature between them.
+# Ranges are added as in the view passport_values: linearly within a subsector, in quadrature between them, and a plant's output
+# range linearly over the plant's rows. to_jsonb, because the site can be deployed before migration 002 has added the columns.
 PARTS = """
 WITH by_subsector AS (
 SELECT m.unit_id, o.year, o.scope, CASE WHEN o.subsector LIKE 'cement%%' THEN 'cement' WHEN o.scope = 'scope_1' THEN o.gpc_sector ELSE o.subsector END AS part,
-       sum(v.e) AS e,
-       sum(abs(v.e) * CASE WHEN o.scope = 'lulucf' THEN r.low ELSE least(r.low, 100) END / 100) AS lo, sum(abs(v.e) * r.high / 100) AS hi
+       sum(v.e) FILTER (WHERE x.output_of IS NULL) AS e, sum(abs(v.e) * x.low / 100) AS lo, sum(abs(v.e) * x.high / 100) AS hi
 FROM activity_observations o LEFT JOIN gwp_values g ON g.gas = o.gas AND g.gwp_ar_version = %(ar)s
 LEFT JOIN point_source_districts p USING (point_source_id)
 JOIN spatial_units u ON u.id = coalesce(o.spatial_unit_id, p.district_id) AND u.unit_type <> 'region'
 CROSS JOIN LATERAL (VALUES (u.id, coalesce(o.allocation_uncertainty_pct, 0)), (u.parent_id, 0)) m (unit_id, share_pct)
 CROSS JOIN LATERAL (SELECT coalesce(o.mass_t * g.gwp100, o.emissions_tco2e) AS e) v
-CROSS JOIN LATERAL (SELECT sqrt(o.uncertainty_low_pct ^ 2 + m.share_pct ^ 2) AS low, sqrt(o.uncertainty_high_pct ^ 2 + m.share_pct ^ 2) AS high) r
+CROSS JOIN LATERAL (SELECT sqrt(o.uncertainty_low_pct ^ 2 + m.share_pct ^ 2) AS low, sqrt(o.uncertainty_high_pct ^ 2 + m.share_pct ^ 2) AS high,
+                           coalesce((to_jsonb(o) ->> 'output_low_pct')::float, 0) AS out_low, coalesce((to_jsonb(o) ->> 'output_high_pct')::float, 0) AS out_high) r
+CROSS JOIN LATERAL (
+    SELECT NULL::bigint AS output_of, sqrt(CASE WHEN o.scope = 'lulucf' THEN r.low ELSE least(r.low, 100) END ^ 2 - r.out_low ^ 2) AS low, sqrt(r.high ^ 2 - r.out_high ^ 2) AS high
+    UNION ALL SELECT o.point_source_id, r.out_low, r.out_high WHERE r.out_high > 0
+) x
 WHERE o.inventory_run_id = %(run)s AND o.missing_reason IS NULL
-GROUP BY m.unit_id, o.year, o.scope, part, o.gpc_sector, o.subsector
+GROUP BY m.unit_id, o.year, o.scope, part, x.output_of, CASE WHEN x.output_of IS NULL THEN o.gpc_sector END, CASE WHEN x.output_of IS NULL THEN o.subsector END
 )
 SELECT unit_id, year, scope, part, sum(e) AS tco2e, sum(e) - sqrt(sum(lo * lo)) AS low, sum(e) + sqrt(sum(hi * hi)) AS high
 FROM by_subsector GROUP BY 1, 2, 3, 4 HAVING sum(e) <> 0 ORDER BY 1, 2, 3, 4
