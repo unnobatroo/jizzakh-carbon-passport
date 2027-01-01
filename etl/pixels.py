@@ -50,8 +50,15 @@ def forest(geometry: dict) -> dict[str, float]:
         for wc in WORLDCOVER_TILES:
             if found := _window(WORLDCOVER.format(wc), geometry):
                 part = np.zeros(canopy.shape, "u1")
-                reproject((found[0] == 10).astype("u1"), part, src_transform=found[2], src_crs="EPSG:4326",
-                          dst_transform=transform, dst_crs="EPSG:4326", resampling=Resampling.mode)
+                reproject(
+                    (found[0] == 10).astype("u1"),
+                    part,
+                    src_transform=found[2],
+                    src_crs="EPSG:4326",
+                    dst_transform=transform,
+                    dst_crs="EPSG:4326",
+                    resampling=Resampling.mode,
+                )
                 trees |= part
         latitude = np.radians(transform.f + transform.e * (np.arange(canopy.shape[0]) + 0.5))
         hectares = (111_320 * transform.a) * (110_990 * -transform.e) * np.cos(latitude)[:, None] / 10_000

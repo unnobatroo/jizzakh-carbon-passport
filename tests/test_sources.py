@@ -26,7 +26,10 @@ def test_the_latest_quarter_stands_for_its_year():
     assert siat.parse(table("2026-Q3,2026-Q4", "1708,R,3,0.0")).region == {2026: 3}  # not published yet
     assert siat.parse(table("2026,2026-Q1", "1708,R,9,2")).region == {2026: 9}
     # a district's real zero in the full year is not filled from a quarter
-    assert siat.parse(table("2026-Q3,2026", "1708,R,90,100", "1708201,A,10,0", "1708204,B,80,100")).districts == {"1708201": {2026: 0}, "1708204": {2026: 100}}
+    assert siat.parse(table("2026-Q3,2026", "1708,R,90,100", "1708201,A,10,0", "1708204,B,80,100")).districts == {
+        "1708201": {2026: 0},
+        "1708204": {2026: 100},
+    }
 
 
 def test_zomin_and_zarbdor_are_rebuilt_on_todays_boundaries():

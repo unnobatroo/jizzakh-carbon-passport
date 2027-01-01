@@ -53,19 +53,33 @@ def main() -> None:
     def trees(year: int) -> dict[str, float]:
         now = label(year)
         tree = now.eq(1)
-        out = {"tree": tree, "shrub": now.eq(5), "grass": now.eq(2), "mapped": now.mask(),
-               "forest_seen_as_tree": tree.And(forest), "forest_seen_as_shrub": now.eq(5).And(forest)}
+        out = {
+            "tree": tree,
+            "shrub": now.eq(5),
+            "grass": now.eq(2),
+            "mapped": now.mask(),
+            "forest_seen_as_tree": tree.And(forest),
+            "forest_seen_as_shrub": now.eq(5).And(forest),
+        }
         if year + 1 in YEARS:
             after = label(year + 1).eq(1)
-            out |= {"loss_to_next": tree.And(after.Not()), "gain_to_next": tree.Not().And(after),
-                    "loss_to_next_in_forest": tree.And(after.Not()).And(forest)}
+            out |= {
+                "loss_to_next": tree.And(after.Not()),
+                "gain_to_next": tree.Not().And(after),
+                "loss_to_next_in_forest": tree.And(after.Not()).And(forest),
+            }
         return areas(out)
 
     def ndvi(year: int, collection: str) -> dict[str, float]:
         clear_scenes = greenness.clear_ndvi(ee, zomin, year, collection)
         p90 = clear_scenes.reduce(ee.Reducer.percentile([90]))
-        bands = ee.Image.cat([p90.rename("district"), p90.updateMask(forest).rename("forest"),
-                              clear_scenes.count().rename("clear_views")])
+        bands = ee.Image.cat(
+            [
+                p90.rename("district"),
+                p90.updateMask(forest).rename("forest"),
+                clear_scenes.count().rename("clear_views"),
+            ]
+        )
         # shortcut: 20 m pixels, enough for a district mean; use 10 m if hexagons need it
         return {k: round(v, 3) for k, v in reduce(bands, ee.Reducer.mean(), 20).items()}
 
@@ -74,7 +88,9 @@ def main() -> None:
         toa = {y: pool.submit(ndvi, y, "COPERNICUS/S2_HARMONIZED") for y in YEARS}
         # Surface reflectance is nearly absent here before 2019
         surface = {y: pool.submit(ndvi, y, "COPERNICUS/S2_SR_HARMONIZED") for y in YEARS if y >= 2019}
-        reference = pool.submit(areas, {"canopy_over_30pct_2000": dense, "loss_2001_2025": lost, "fixed_forest": forest})
+        reference = pool.submit(
+            areas, {"canopy_over_30pct_2000": dense, "loss_2001_2025": lost, "fixed_forest": forest}
+        )
         result = {
             "hansen_ha": reference.result(),
             "dynamic_world_ha": {y: f.result() for y, f in cover.items()},
@@ -88,10 +104,20 @@ def main() -> None:
     print("year   esri tree   dw tree  dw shrub   dw loss to next   ndvi toa   ndvi surface")
     for y in YEARS:
         dw = result["dynamic_world_ha"][y]
-        print(y, *(f"{v:>10}" for v in (
-            esri.get((ZOMIN, y), {}).get("tree", "-"), dw["tree"], dw["shrub"], dw.get("loss_to_next", "-"),
-            result["ndvi_p90_top_of_atmosphere"][y]["district"],
-            result["ndvi_p90_surface_reflectance"].get(y, {}).get("district", "-"))))
+        print(
+            y,
+            *(
+                f"{v:>10}"
+                for v in (
+                    esri.get((ZOMIN, y), {}).get("tree", "-"),
+                    dw["tree"],
+                    dw["shrub"],
+                    dw.get("loss_to_next", "-"),
+                    result["ndvi_p90_top_of_atmosphere"][y]["district"],
+                    result["ndvi_p90_surface_reflectance"].get(y, {}).get("district", "-"),
+                )
+            ),
+        )
 
 
 if __name__ == "__main__":

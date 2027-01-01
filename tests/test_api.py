@@ -12,7 +12,9 @@ from tests.observations import AMMC_DISTRICT, HUAXIN_DISTRICT, new_run, observe
 def test_api_passport_adds_up_and_names_what_is_missing(client):
     for code in (REGION, HUAXIN_DISTRICT, AMMC_DISTRICT):
         p = client.get(f"/api/v1/passports/{code}", params={"year": 2025, "run": "latest"}).json()
-        parts = {s: sum(c["tco2e"] for c in p["components"] if c["scope"] == s) for s in ("scope_1", "scope_2", "lulucf")}
+        parts = {
+            s: sum(c["tco2e"] for c in p["components"] if c["scope"] == s) for s in ("scope_1", "scope_2", "lulucf")
+        }
         assert parts["scope_1"] == pytest.approx(p["gross_scope1_tco2e"]["value"])
         assert parts["scope_2"] == pytest.approx(p["gross_scope2_tco2e"]["value"])
         assert p["net_territorial_tco2e"]["value"] == pytest.approx(parts["scope_1"] + parts["lulucf"])
@@ -33,9 +35,15 @@ def test_api_shows_a_calculation_that_gives_the_figure(client):
             for k in c["calculations"]:
                 if k["factor"]:
                     multiplied += 1
-                    assert k["activity_value"] * k["factor"]["value"] * k["gwp100"] == pytest.approx(k["tco2e"], rel=0.002)
+                    assert k["activity_value"] * k["factor"]["value"] * k["gwp100"] == pytest.approx(
+                        k["tco2e"], rel=0.002
+                    )
                 if k["region_activity"] is not None and k["shared_by"]:
-                    whole = sum(r["activity_value"] for r in region[c["scope"], c["subsector"]]["calculations"] if r["gas"] == k["gas"])
+                    whole = sum(
+                        r["activity_value"]
+                        for r in region[c["scope"], c["subsector"]]["calculations"]
+                        if r["gas"] == k["gas"]
+                    )
                     assert k["region_activity"] == pytest.approx(whole)
     assert multiplied > 50
 
@@ -43,11 +51,20 @@ def test_api_shows_a_calculation_that_gives_the_figure(client):
 def test_parts_of_the_rings_add_up_and_greenness_stays_out(client):
     for unit in client.get("/api/v1/passports").json()["units"]:
         for y in unit["years"]:
-            for scope, figure in (("scope_1", "gross_scope1_tco2e"), ("scope_2", "gross_scope2_tco2e"), ("lulucf", "lulucf_net_flux_tco2e")):
+            for scope, figure in (
+                ("scope_1", "gross_scope1_tco2e"),
+                ("scope_2", "gross_scope2_tco2e"),
+                ("lulucf", "lulucf_net_flux_tco2e"),
+            ):
                 parts, f = [p for p in y["parts"] if p["scope"] == scope], y[figure]
                 assert sum(p["tco2e"] for p in parts) == pytest.approx(f["value"], abs=1e-6)
-                for side in ("low", "high"):  # parts are independent, so their half-widths add in quadrature to the figure's
-                    assert sum((p[side] - p["tco2e"]) ** 2 for p in parts) ** 0.5 == pytest.approx(abs(f[side] - f["value"]), abs=1e-6)
+                for side in (
+                    "low",
+                    "high",
+                ):  # parts are independent, so their half-widths add in quadrature to the figure's
+                    assert sum((p[side] - p["tco2e"]) ** 2 for p in parts) ** 0.5 == pytest.approx(
+                        abs(f[side] - f["value"]), abs=1e-6
+                    )
             assert (y["ndvi_p90"] is None) == (y["year"] < 2019)
 
 
@@ -57,7 +74,14 @@ def test_api_time_series_and_errors(client):
     assert client.get("/api/v1/passports/9999").status_code == 404
     assert client.get(f"/api/v1/passports/{REGION}", params={"run": "nope"}).status_code == 404
     assert client.get(f"/api/v1/passports/{REGION}", params={"year": 1990}).status_code == 404
-    for strange in (f"{REGION}?year=99999999999999999999", f"{REGION}?year=-5", f"{REGION}?year=abc", "%00", "<script>", f"{REGION}?run=%00"):
+    for strange in (
+        f"{REGION}?year=99999999999999999999",
+        f"{REGION}?year=-5",
+        f"{REGION}?year=abc",
+        "%00",
+        "<script>",
+        f"{REGION}?run=%00",
+    ):
         assert client.get(f"/api/v1/passports/{strange}").status_code == 422, strange
 
 
@@ -67,7 +91,11 @@ def test_map_endpoints_agree_with_the_passports(client):
     outlines = client.get("/api/v1/layers/geojson").json()["features"]
     assert {f["properties"]["code"] for f in outlines} == {u["unit"]["code"] for u in overview["units"]} - {REGION}
     notes = {u["unit"]["code"]: {(n["kind"], n["year"], n["year_to"]) for n in u["notes"]} for u in overview["units"]}
-    assert {("assumed_output", 2015, 2020), ("kiln_stopped", 2025, 2025), ("series_break", 2025, 2025)} <= notes[AMMC_DISTRICT] <= notes[REGION]
+    assert (
+        {("assumed_output", 2015, 2020), ("kiln_stopped", 2025, 2025), ("series_break", 2025, 2025)}
+        <= notes[AMMC_DISTRICT]
+        <= notes[REGION]
+    )
     assert {("kiln_opened", 2020, 2020), ("estimated_output", 2020, 2024)} <= notes[HUAXIN_DISTRICT]
     assert notes["1708401"] == {("series_break", 2025, 2025)}  # Jizzakh city has cattle but no kiln
     plants = {p["name"]: p for p in client.get("/api/v1/point-sources").json()}
@@ -79,7 +107,10 @@ def test_map_endpoints_agree_with_the_passports(client):
         assert (p["missing_reason"] is None) == bool(p["years"]) == (p["kind"] in ("cement", "solar")), p["name"]
         if p["kind"] == "solar":
             assert all(y["scope1_tco2e"] == y["scope2_tco2e"] == 0 for y in p["years"])
-    assert {y["year"]: y["t_per_mwh"] for y in overview["grid_factor"]} == dict.fromkeys(range(2015, 2024), 0.569) | {2024: 0.494, 2025: 0.456}
+    assert {y["year"]: y["t_per_mwh"] for y in overview["grid_factor"]} == dict.fromkeys(range(2015, 2024), 0.569) | {
+        2024: 0.494,
+        2025: 0.456,
+    }
 
 
 def test_a_plant_keeps_the_part_that_is_known(conn):

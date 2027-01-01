@@ -4,6 +4,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "check": "biome check . && tsc --noEmit",
+    "format": "biome check --write .",
     "build": "tsc --noEmit && vite build"
   },
   "dependencies": {
@@ -17,6 +19,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.12",
     "@types/geojson": "^7946.0.16",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

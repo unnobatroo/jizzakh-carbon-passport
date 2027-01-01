@@ -41,14 +41,19 @@ def test_bias_shared_by_all_proxy_years_cancels():
     """A proxy that is 30% too high in every year gives the same history, so that 30% must not widen the band."""
     measured = {2024: Estimate(220, 10, 10)}
     biased = {y: 1.3 * v for y, v in PROXY.items()}
-    assert overlap_splice(biased, measured, 0)[2021].value == pytest.approx(overlap_splice(PROXY, measured, 0)[2021].value)
+    assert overlap_splice(biased, measured, 0)[2021].value == pytest.approx(
+        overlap_splice(PROXY, measured, 0)[2021].value
+    )
     assert overlap_splice(PROXY, measured, 0)[2021].high_pct == pytest.approx(10)
 
 
 def test_splice_band_matches_a_simulation():
     """10% on the measurement, 30% shared proxy bias, 5% yearly noise (95% half-widths): 12.2%, not 44%."""
     rng, spread = Random(1), []
-    def draw(pct): return 1 + rng.gauss(0, pct / 196)
+
+    def draw(pct):
+        return 1 + rng.gauss(0, pct / 196)
+
     for _ in range(20_000):
         bias = draw(30)
         old, t0 = 80 * bias * draw(5), 110 * bias * draw(5)
@@ -112,7 +117,9 @@ def test_allocation_keeps_the_regional_total():
 
 
 def test_plant_is_zero_before_it_opened():
-    out = point_source_series(range(2015, 2026), 2020, {2020: 2_000_000}, dict.fromkeys(range(2020, 2026), 0.9), Estimate(0.4, 7, 7))
+    out = point_source_series(
+        range(2015, 2026), 2020, {2020: 2_000_000}, dict.fromkeys(range(2020, 2026), 0.9), Estimate(0.4, 7, 7)
+    )
     assert all(out[y] == Estimate(0, 0, 0) for y in range(2015, 2020))
     assert out[2020].value == pytest.approx(720_000)
 

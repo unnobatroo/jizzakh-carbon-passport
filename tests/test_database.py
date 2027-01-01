@@ -56,11 +56,15 @@ def test_emissions_follow_the_stack_not_the_office(conn):
     """The recorded district holds until a cadastre polygon contains the stack. The legal address never counts."""
     run = new_run(conn)
     observe(conn, run, 100, plant="Huaxin Cement Jizzakh")
-    conn.execute("UPDATE point_sources SET legal_district_id = %s WHERE name = 'Huaxin Cement Jizzakh'", [unit(conn, "1708401")])
+    conn.execute(
+        "UPDATE point_sources SET legal_district_id = %s WHERE name = 'Huaxin Cement Jizzakh'", [unit(conn, "1708401")]
+    )
     assert passport(conn, run, "1708225")["gross_scope1_tco2e"] == 100
     around = "ST_Multi(ST_MakeEnvelope(67.65, 40.25, 67.75, 40.35, 4326))"
-    add = ("INSERT INTO spatial_unit_versions (spatial_unit_id, boundary_set, is_cadastral, valid_from, geom) "
-           f"VALUES (%s, %s, %s, '2015-01-01', {around})")
+    add = (
+        "INSERT INTO spatial_unit_versions (spatial_unit_id, boundary_set, is_cadastral, valid_from, geom) "
+        f"VALUES (%s, %s, %s, '2015-01-01', {around})"
+    )
     conn.execute(add, [unit(conn, "1708235"), "osm", False])
     assert passport(conn, run, "1708225")["gross_scope1_tco2e"] == 100
     conn.execute(add, [unit(conn, "1708235"), "cadastre", True])
@@ -69,7 +73,9 @@ def test_emissions_follow_the_stack_not_the_office(conn):
 
 
 def test_names_and_codes_of_other_sources_are_linked(conn):
-    assert conn.execute("SELECT count(*), count(name_ru) FROM spatial_units WHERE unit_type = 'district'").fetchone() == (13, 13)
+    assert conn.execute(
+        "SELECT count(*), count(name_ru) FROM spatial_units WHERE unit_type = 'district'"
+    ).fetchone() == (13, 13)
     assert conn.execute("SELECT count(*) FROM admin_crosswalk").fetchone()[0] == 26
     code = "SELECT u.code FROM admin_crosswalk c JOIN spatial_units u ON u.id = spatial_unit_id WHERE external_id = 'UZB.4.10_1'"
     assert conn.execute(code).fetchone()[0] == "1708225"
@@ -99,8 +105,11 @@ def test_months_and_years_do_not_mix_and_rows_do_not_repeat(conn):
 def test_tree_loss_needs_evidence(conn):
     run = new_run(conn)
     with refused(conn, "loss_needs_evidence"):
-        conn.execute("INSERT INTO land_cover_metrics (inventory_run_id, spatial_unit_id, year, tree_to_non_tree_loss_ha, "
-                     "source_ref) VALUES (%s, %s, 2021, 4126, 'annual map')", [run, unit(conn, "1708218")])
+        conn.execute(
+            "INSERT INTO land_cover_metrics (inventory_run_id, spatial_unit_id, year, tree_to_non_tree_loss_ha, "
+            "source_ref) VALUES (%s, %s, 2021, 4126, 'annual map')",
+            [run, unit(conn, "1708218")],
+        )
 
 
 def test_publishing_freezes_the_run(conn):

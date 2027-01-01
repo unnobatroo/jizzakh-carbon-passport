@@ -15,8 +15,15 @@ from etl.satellite_tiles import ARCHIVE, TILES
 LON, LAT = 67.4390, 40.3843
 METRES, PIXELS = 1400, 840  # 10 m pixels, enlarged smoothly
 # Clear scenes over one MGRS tile and one orbit, so the light and the angle match
-SCENES = ["S2A_42TUK_20191012", "S2A_42TUK_20210822", "S2B_42TUK_20220723", "S2A_42TUK_20230802", "S2B_42TUK_20240831", "S2B_42TUK_20250627",
-          "S2C_42TUK_20260915"]
+SCENES = [
+    "S2A_42TUK_20191012",
+    "S2A_42TUK_20210822",
+    "S2B_42TUK_20220723",
+    "S2A_42TUK_20230802",
+    "S2B_42TUK_20240831",
+    "S2B_42TUK_20250627",
+    "S2C_42TUK_20260915",
+]
 FOLDER = TILES.parent / "forish"
 
 
