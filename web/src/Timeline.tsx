@@ -14,7 +14,7 @@ export function Timeline({ area, plants, year: open, pinned, onPin }: Props) {
   return (
     <section id="timeline">
       <Heading icon={History} title={t("Хронология", "Timeline")} />
-      <ul className="legend"><li><span className="point" /> {t("событие", "event")}</li><li><span className="point" data-kind="data" /> {t("изменение в данных", "change in the data")}</li></ul>
+      <ul className="legend"><li><span className="point"><Factory size={12} aria-hidden /></span> {t("событие", "event")}</li><li><span className="point" data-kind="data"><Database size={12} aria-hidden /></span> {t("изменение в данных", "change in the data")}</li></ul>
       <ol className="trail">
         {eventsOf(area.notes, plants).map(({ kind, when, title, text, cites, plant, year }) => {
           const Icon = ICONS[kind];

@@ -1,4 +1,4 @@
-import { type LucideIcon, Satellite } from "lucide-react";
+import { Contrast, type LucideIcon, Satellite } from "lucide-react";
 import { type Ground, GROUNDS } from "./grounds";
 import { t } from "./lang";
 import { METRICS } from "./metrics";
@@ -17,15 +17,15 @@ export function Layers({ metric, ground, strength, canFade, onMetric, onGround, 
   return (
     <div className="panels">
       <fieldset className="layers grounds">
-        <legend>{t("Слой карты", "Map layer")}</legend>
+        <legend className="sr-only">{t("Слой карты", "Map layer")}</legend>
         <div>
           {choice("ground", { key: "satellite", icon: Satellite, title: t("Спутник", "Satellite") }, !ground, () => onGround())}
           {GROUNDS.map((g) => choice("ground", g, g.key === ground?.key, () => onGround(g)))}
         </div>
-        {canFade && <label className="fade"><span>{t("Яркость цвета", "Colour strength")}</span><input type="range" min="0" max="1" step="0.05" value={strength} onChange={(e) => onStrength(e.target.valueAsNumber)} /></label>}
+        {canFade && <label className="fade" title={t("Яркость цвета", "Colour strength")}><Contrast size={16} aria-hidden /><input type="range" aria-label={t("Яркость цвета", "Colour strength")} min="0" max="1" step="0.05" value={strength} onChange={(e) => onStrength(e.target.valueAsNumber)} /></label>}
       </fieldset>
       <fieldset className="layers">
-        <legend>{t("Показатель", "Figure")}</legend>
+        <legend className="sr-only">{t("Показатель", "Figure")}</legend>
         <div>{METRICS.map((m) => choice("figure", m, !ground && m.key === metric, () => onMetric(m.key)))}</div>
       </fieldset>
     </div>

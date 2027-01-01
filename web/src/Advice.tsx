@@ -17,7 +17,7 @@ const ADVICE: { part: string; leak?: true; title: string; text: string; now: [er
 export const Advice = () => (
   <section id="advice">
     <Heading icon={ClipboardList} title={t("Рекомендации", "Recommendations")} />
-    <p>{t("Эти данные сильнее всего уточнят расчёт. Полосы показывают погрешность сейчас и после, по нашей оценке.", "These data would improve the figures most. The bars show the error now and after, by our estimate.")}</p>
+    <p>{t("Погрешность сейчас и после, по нашей оценке.", "The error now and after, by our estimate.")}</p>
     <ol className="advice">
       {ADVICE.map(({ part, leak, title, text, now: [error, label], after }) => {
         const { colour, ink } = PARTS[part]!;

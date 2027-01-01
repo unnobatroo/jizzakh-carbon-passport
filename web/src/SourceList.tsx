@@ -18,7 +18,7 @@ export function SourceList({ passport }: { passport: Passport }) {
             <Icon size={16} aria-hidden />
             <div>
               <a href={url} target="_blank" rel="noreferrer">{title} <ExternalLink size={14} aria-label={t("откроется в новой вкладке", "opens in a new tab")} /></a>
-              <p>{about}</p>
+              {about && <p>{about}</p>}
               <small>{by}{copied && t(`. Копия от ${day(copied)}`, `. Copied on ${day(copied)}`)}</small>
               {cites.length > 0 && (
                 <details>

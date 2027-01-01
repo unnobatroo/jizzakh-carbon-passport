@@ -3,12 +3,13 @@ import { mass } from "./format";
 import type { Ground } from "./grounds";
 import { biggestFirst, PARTS } from "./parts";
 import { Mix } from "./PartList";
+import { Swatch } from "./Swatch";
 
 /** What the colours of a map mean, and whose map it is. */
 export const GroundKey = ({ icon: Icon, title, source, legend }: Ground) => (
   <>
     <b><span><Icon size={16} aria-hidden /> {title}</span></b>
-    <ul className="key">{legend.map(([colour, name]) => <li key={name}><i style={{ background: colour }} />{name}</li>)}</ul>
+    <ul className="key">{legend.map(([icon, colour, name]) => <li key={name}><Swatch {...{ icon, colour }} />{name}</li>)}</ul>
     <small className="from">{source}</small>
   </>
 );

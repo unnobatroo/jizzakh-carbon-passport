@@ -56,14 +56,13 @@ export function Recalculate({ passport, now }: { passport: Passport; now: AreaYe
       <Family id="numbers" name={t("Измените числа", "Change the numbers")} pose="count">
         <section>
           <p className="where"><MapPin size={16} aria-hidden /> {areaName(passport.unit)}, {passport.year}{t(" год", "")} {!passport.run.is_published && <Draft />}</p>
-          <p>{t("Откройте строку и впишите своё число: итоги пересчитаются сразу. На сайте ничего не изменится.", "Open a row and type your own number: the totals follow at once. Nothing changes on the site.")}</p>
         </section>
       </Family>
       <section className="totals" aria-live="polite">
         <dl className="facts">
           <Fact icon={Cloud} name={t("Прямые выбросы", "Direct emissions")} {...total(t("CO₂-экв.", "CO₂e"), "scope_1")} />
-          <Fact icon={TreePine} name={t("Поглощение", "Uptake")} {...total(t("сады и лес", "orchards and forest"), "lulucf")} />
-          <Fact icon={Scale} name={t("Чистый баланс", "Net balance")} {...total(t("с поглощением", "with uptake"), "scope_1", "lulucf")} />
+          <Fact icon={TreePine} name={t("Поглощение", "Uptake")} {...total("", "lulucf")} />
+          <Fact icon={Scale} name={t("Чистый баланс", "Net balance")} {...total("", "scope_1", "lulucf")} />
           <Fact icon={Zap} name={t("Электричество", "Electricity")} {...total(t("не входит в сумму", "not in the total"), "scope_2")} />
         </dl>
         <button type="button" disabled={!isChanged} onClick={() => setTyped({})}><RotateCcw size={16} aria-hidden /> <span>{t("Сбросить", "Reset")}</span></button>

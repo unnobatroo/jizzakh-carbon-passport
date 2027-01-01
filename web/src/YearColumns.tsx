@@ -2,6 +2,7 @@ import type { Area } from "./api";
 import { number } from "./format";
 import { Axis, lines, marksTo, unitFor } from "./Axis";
 import { partsOf, PARTS } from "./parts";
+import { Swatch } from "./Swatch";
 import { t } from "./lang";
 
 type Props = { area: Area; year: number; open: string; onYear: (year: number) => void };
@@ -34,7 +35,7 @@ export function YearColumns({ area, year, open, onYear }: Props) {
         })}
       </div>
       <ul className="legend" aria-hidden="true">
-        {partsOf(area.years.at(-1)!, "scope_1").map((p) => <li key={p.part}><i style={{ background: PARTS[p.part]!.colour }} />{PARTS[p.part]!.name}</li>)}
+        {partsOf(area.years.at(-1)!, "scope_1").map((p) => <li key={p.part}><Swatch {...PARTS[p.part]!} />{PARTS[p.part]!.name}</li>)}
       </ul>
     </>
   );

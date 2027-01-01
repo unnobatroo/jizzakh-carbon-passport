@@ -27,7 +27,6 @@ export function Trust({ passport, now, plants }: { passport?: Passport; now: Are
   return (
     <section id="trust">
       <Heading icon={Gauge} title={t("Точность", "Accuracy")}>{surveyed > 0 ? t(`${percent(surveyed)} по данным заводов`, `${percent(surveyed)} from plant data`) : t("только оценки", "estimates only")}</Heading>
-      <p>{surveyed > 0 && t("Остальное оценено.", "The rest is estimated.")} {t("Чем шире полоса, тем меньше точность.", "The wider the bar, the less certain the figure.")}</p>
       <ul className="spread" style={lines(marks)}>
         {parts.map(({ part, tco2e, low, high }) => {
           const { icon: Icon, ink, colour, name } = PARTS[part]!;
