@@ -53,6 +53,10 @@ export function Trust({ passport, now, plants }: { passport?: Passport; now: Are
           <p>{t("Топливо машин на газе учтено в «Транспорте» и, возможно, ещё раз в «Газе». Ничего не вычтено.", "Fuel of gas-powered cars is counted in Transport and possibly again in Gas. Nothing is subtracted.")}</p>
         </More>
       )}
+      {/* The figures are checked by test_the_open_question_about_kiln_gas in tests/test_run.py. */}
+      <More title={t("Открытый вопрос: газ завода AMMC", "Open question: the AMMC plant’s gas")}>
+        <p>{t("Мы считаем, что Jizzakh Cement Plant, построенный AMMC, покупал газ у областного поставщика. Поэтому газ его печи вычтен из остального газа области. Если завод получал газ напрямую, выбросы области занижены: в 2015–2023 годах на 148–190 тыс. т в год, в 2024 году на 87 тыс. т. На 2025 год это не влияет: печь уже не работала.", "We assume that Jizzakh Cement Plant, built by AMMC, bought its gas from the regional supplier. So the gas of its kiln is taken out of the region’s other gas. If the plant got its gas directly, the region’s emissions are too low: by 148–190 kt a year in 2015–2023, and by 87 kt in 2024. This does not affect 2025: the kiln had already stopped.")}</p>
+      </More>
     </section>
   );
 }
