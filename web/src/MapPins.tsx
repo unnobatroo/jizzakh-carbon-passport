@@ -14,13 +14,13 @@ export function Kiln({ plant, year, isPinned, isNamed }: { plant: Plant; year: n
   const isHot = !!now && now.scope1_tco2e > 0;
   return (
     <Info about={name} className={`plant${isHot ? "" : " idle"}${isPinned ? " pinned" : ""}`} trigger={<><Factory size={14} aria-hidden />{isNamed && <span>{name}</span>}</>}>
-      <CardHead icon={Factory} ink={PARTS.cement!.ink} title={name} note={KINDS.cement.name} />
+      <CardHead icon={Factory} ink={PARTS.cement!.ink} title={name} />
       {now?.cement_t ? (
         <>
-          <p className="figure"><b>{mass(now.scope1_tco2e)}</b> <small>{t(`прямые выбросы за ${year} год`, `direct emissions in ${year}`)}</small></p>
+          <p className="figure"><b>{mass(now.scope1_tco2e)}</b> <small>{t("прямые выбросы", "direct emissions")}</small></p>
           <ul className="signs">
-            <li>{isHot ? <Flame size={16} color={PARTS.stationary_energy!.ink} aria-hidden /> : <PowerOff size={16} aria-hidden />} {isHot ? t("Печь работает", "The kiln is running") : t("Печь не работает, только помол", "The kiln is off, grinding only")}</li>
-            <li><Package size={16} aria-hidden /> {t(`${mass(now.cement_t)} цемента`, `${mass(now.cement_t)} of cement`)}</li>
+            <li>{isHot ? <Flame size={14} color={PARTS.stationary_energy!.ink} aria-hidden /> : <PowerOff size={14} aria-hidden />} {isHot ? t("Печь работает", "The kiln is running") : t("Печь не работает, только помол", "The kiln is off, grinding only")}</li>
+            <li><Package size={14} aria-hidden /> {t(`${mass(now.cement_t)} цемента`, `${mass(now.cement_t)} of cement`)}</li>
           </ul>
         </>
       ) : <p>{now ? t(`В ${year} году ещё не работал`, `Not open yet in ${year}`) : t(`Нет данных за ${year} год`, `No data for ${year}`)}</p>}

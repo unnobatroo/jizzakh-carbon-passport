@@ -28,7 +28,7 @@ type HeadProps = { icon: LucideIcon; ink?: string; title: string; note?: string 
 
 /** The top of a card: what it is about, and what kind of thing that is. */
 export const CardHead = ({ icon: Icon, ink, title, note }: HeadProps) => (
-  <header className="card-head"><i style={{ color: ink }}><Icon size={18} aria-hidden /></i><strong>{title}</strong>{note && <small>{note}</small>}</header>
+  <header className="card-head"><Icon size={16} color={ink} aria-hidden /><strong>{title}</strong>{note && <small>{note}</small>}</header>
 );
 
 /** In the header, or on a narrow screen, where the header is full, beside the first figure. */
