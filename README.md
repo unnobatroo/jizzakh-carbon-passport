@@ -46,6 +46,7 @@ uv run uvicorn api.main:app                           # start the API
 npm --prefix web install && npm --prefix web run dev  # start the map with live reload
 uv run pytest                                         # test, in a temporary database
 uv run ruff check . && uv run ruff format .           # find mistakes, and lay the Python out the same way everywhere
+npm --prefix web run format && npm --prefix web run check  # the same for the website, and check its types
 ```
 
 Set `DATABASE_URL` to use another server.

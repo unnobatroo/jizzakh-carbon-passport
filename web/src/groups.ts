@@ -1,8 +1,8 @@
 /** Turns calculations into short equations: how much there is, times what one unit gives, equals the emissions. */
 import type { Calculation, Component } from "./api";
 import { mass, number, precise, whole } from "./format";
-import { animalName, componentName, plantName, processName } from "./words";
 import { t } from "./lang";
+import { animalName, componentName, plantName, processName } from "./words";
 
 export type Item = { component: Component; calculation: Calculation; label: string };
 export type Group = { name: string; items: Item[]; tco2e: number; amount: number; unit: string };

@@ -1,8 +1,8 @@
 import { Popover } from "@base-ui/react/popover";
 import { ArrowDown, BookOpen, ExternalLink } from "lucide-react";
 import { CardHead } from "./Info";
-import { type Cite as Origin, SOURCES } from "./sources";
 import { t } from "./lang";
+import { type Cite as Origin, SOURCES } from "./sources";
 
 /** The small book beside a figure. It opens to the exact places the figure comes from. */
 function Cite({ cites }: { cites: Origin[] }) {

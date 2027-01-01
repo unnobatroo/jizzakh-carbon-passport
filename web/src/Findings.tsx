@@ -1,13 +1,13 @@
 import { Lightbulb, MapPin } from "lucide-react";
 import { useState } from "react";
-import type { Area, GridFactor, Plant } from "./api";
 import { Axis, lines, marksTo } from "./Axis";
+import { type Area, type GridFactor, type Plant, yearOf } from "./api";
 import { Named } from "./Cite";
 import { LOCALE, mass, number, percent } from "./format";
 import { Heading } from "./Heading";
+import { t } from "./lang";
 import { PARTS } from "./parts";
 import { type Cite, gridCites, inInventory, plantTable, sentinelImage, surveyGrid } from "./sources";
-import { t } from "./lang";
 
 /** The files of etl/site_pictures.py, a clear day a year, and what they show. */
 const PICTURES: [day: string, when: string, what: string][] = [
@@ -49,7 +49,7 @@ type Props = {
 export function Findings({ region, plants, grid, year, pinned, onPin }: Props) {
   const plant = plants.find((p) => p.name.startsWith(FORISH_PLANT))!;
   const emitted = plant.years.at(-1)!;
-  const total = region.years.find((y) => y.year === emitted.year)!.gross_scope1_tco2e.value!;
+  const total = yearOf(region, emitted.year).gross_scope1_tco2e.value!;
   const last = grid.at(-1)!;
   const before = grid.find((g) => g.year === 2023)!;
   const marks = marksTo(1000 * Math.max(...grid.map((g) => g.t_per_mwh)));

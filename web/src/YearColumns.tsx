@@ -1,9 +1,9 @@
+import { Axis, lines, marksTo, unitFor } from "./Axis";
 import type { Area } from "./api";
 import { number } from "./format";
-import { Axis, lines, marksTo, unitFor } from "./Axis";
-import { partsOf, PARTS } from "./parts";
-import { Swatch } from "./Swatch";
 import { t } from "./lang";
+import { PARTS, partsOf } from "./parts";
+import { Swatch } from "./Swatch";
 
 type Props = { area: Area; year: number; open: string; onYear: (year: number) => void };
 
@@ -24,6 +24,7 @@ export function YearColumns({ area, year, open, onYear }: Props) {
           <u /> {t("диапазон", "range")}
         </span>
       </small>
+      {/* biome-ignore lint/a11y/useSemanticElements: a fieldset is for fields, and these are buttons of a chart */}
       <div
         className="years"
         role="group"

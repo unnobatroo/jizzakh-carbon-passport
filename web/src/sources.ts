@@ -13,9 +13,9 @@ import {
 } from "lucide-react";
 import type { Calculation, Component, Plant, Step } from "./api";
 import { precise } from "./format";
+import { LANG, t } from "./lang";
 import { partOf } from "./parts";
 import { componentName, gasName, names, perUnit, stepName } from "./words";
-import { LANG, t } from "./lang";
 
 const INVENTORY_FILE = `https://unfccc.int/sites/default/files/resource/${t("NIR_BTR_kadastrGHG_Uzbekistan_0", "NIR_BTR_kadastrGHG_Uzbekistan_27_10_2025_final_eng")}.pdf`;
 const CEMENT_FILE = `https://www.undp.org/sites/g/files/zskgke326/files/2026-09/ghg_baseline_cement_${t("rus", "eng")}.pdf`;

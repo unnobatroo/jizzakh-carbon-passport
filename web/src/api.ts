@@ -118,4 +118,19 @@ export async function get<T>(path: string): Promise<T> {
   return response.json() as Promise<T>;
 }
 
+/** Everything the pages need before a passport is opened. */
+export type Inventory = { run: Run; areas: Area[]; districts: Districts; plants: Plant[]; grid: GridFactor[] };
+
+export async function loadInventory(): Promise<Inventory> {
+  const [overview, districts, plants] = await Promise.all([
+    get<Overview>("/passports"),
+    get<Districts>("/layers/geojson"),
+    get<Plant[]>("/point-sources"),
+  ]);
+  return { run: overview.run, areas: overview.units, districts, plants, grid: overview.grid_factor };
+}
+
 export const REGION = "1708";
+
+/** The figures of one area in one year. Every area has every year of the run. */
+export const yearOf = ({ years }: Area, year: number) => years.find((y) => y.year === year)!;

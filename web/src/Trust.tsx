@@ -1,12 +1,12 @@
 import { Gauge } from "lucide-react";
-import type { AreaYear, Passport, Plant, Slice } from "./api";
 import { Axis, lines, marksTo, unitFor } from "./Axis";
+import type { AreaYear, Passport, Plant, Slice } from "./api";
 import { mass, percent, range } from "./format";
 import { Heading } from "./Heading";
+import { t } from "./lang";
 import { More } from "./More";
 import { biggestFirst, PARTS } from "./parts";
 import { GAPS } from "./words";
-import { t } from "./lang";
 
 /** Single dumps have no figure of their own, but their methane is in household waste: "included elsewhere" in the GPC standard. */
 const isElsewhere = (e: Passport["exclusions"][number]) => e.subsector === "dump_sites";

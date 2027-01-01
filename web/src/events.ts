@@ -1,9 +1,9 @@
 /** What happened to the emissions, and what changed only in the data behind them. */
 import type { Note, Plant } from "./api";
 import { whole } from "./format";
+import { t } from "./lang";
 import { type Cite, inInventory, kilnYears, siatTable } from "./sources";
 import { plantName } from "./words";
-import { t } from "./lang";
 
 /** `when` is what the evidence allows: a month, a season or a span of years. `year` is the one to open, `month` only orders two events of one year. */
 export type Event = {

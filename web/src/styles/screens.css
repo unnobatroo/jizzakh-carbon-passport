@@ -427,6 +427,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   * {
+    /* biome-ignore lint/complexity/noImportantStyles: it has to win over every rule above */
     transition: none !important;
   }
 }

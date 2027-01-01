@@ -1,9 +1,9 @@
+import { Axis, lines, marksTo, unitFor } from "./Axis";
 import { type Area, type AreaYear, REGION, type Slice } from "./api";
 import { shortName } from "./format";
-import { type Metric, partsOf } from "./parts";
-import { Axis, lines, marksTo, unitFor } from "./Axis";
 import { t } from "./lang";
 import { Mix } from "./PartList";
+import { type Metric, partsOf } from "./parts";
 
 type Props = { areas: Area[]; metric: Metric; year: number; selected: string; onSelect: (code: string) => void };
 

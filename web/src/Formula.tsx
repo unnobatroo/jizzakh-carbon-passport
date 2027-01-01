@@ -3,18 +3,18 @@ import type { ReactNode } from "react";
 import type { Calculation, Step } from "./api";
 import { Named, Places } from "./Cite";
 import { exact, exactPercent, mass, whole } from "./format";
-import { amountOf, type Group, heatOf, inSoldUnits, type Item, perOne, unitOf, withoutHeat } from "./groups";
+import { amountOf, type Group, heatOf, type Item, inSoldUnits, perOne, unitOf, withoutHeat } from "./groups";
+import { t } from "./lang";
 import {
-  type Cite as Origin,
   countCites,
   factorCites,
   inputCites,
+  type Cite as Origin,
   shareCites,
   stepCites,
   warmingCite,
 } from "./sources";
-import { gasName, sharedBy, stepName, unitName } from "./words";
-import { t } from "./lang";
+import { gasName, SIGNS, sharedBy, stepName, unitName } from "./words";
 
 type Props = { group: Group; year: number };
 
@@ -244,7 +244,6 @@ function Gas({
 }
 
 type Term = { op?: Step["op"]; name: string; note?: string; value: string; unit?: string; cites: Origin[] };
-const SIGNS = { x: "×", "/": "÷", "+": "+", "-": "−", min: "≤" };
 
 /** A year is named when it is not the year on the page. Uptake is shown without its minus, like its result. */
 const stepTerms = ({ component, calculation }: Item, steps: Step[], year: number): Term[] =>

@@ -11,6 +11,9 @@ export const componentName = (subsector: string): string =>
 export const stepName = (step: string): string => names.steps[step as keyof typeof names.steps] ?? step;
 export const unitName = (unit: string): string => names.units[unit as keyof typeof names.units] ?? unit;
 
+/** How a step is joined to the one before it. */
+export const SIGNS = { x: "×", "/": "÷", "+": "+", "-": "−", min: "≤" };
+
 const ANIMALS: Record<string, string> = {
   dairy_cattle: t("Коровы", "Cows"),
   other_cattle: t("Быки и молодняк", "Bulls and young cattle"),

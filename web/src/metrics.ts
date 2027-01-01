@@ -2,9 +2,9 @@
 import { tomato } from "@radix-ui/colors";
 import { Cloud, TreePine, User, Zap } from "lucide-react";
 import type { AreaYear } from "./api";
-import { mass, number } from "./format";
-import { type Metric, PARTS } from "./parts";
+import { fewTonnes, mass } from "./format";
 import { t } from "./lang";
+import { type Metric, PARTS } from "./parts";
 
 export const EMITTED = tomato.tomato9;
 const partMetric = (part: string): Metric => ({
@@ -30,7 +30,7 @@ export const METRICS: Metric[] = [
     title: t("На жителя", "Per person"),
     colour: EMITTED,
     value: (y) => y.tco2e_per_capita ?? 0,
-    label: (v) => `${number(v)}\u00a0${t("т", "t")}`,
+    label: fewTonnes,
   },
   ...["afolu", "stationary_energy", "cement", "transportation", "waste"].map(partMetric),
   {

@@ -4,9 +4,9 @@ import type { Area } from "./api";
 import { Delta } from "./Delta";
 import { percent } from "./format";
 import { Heading } from "./Heading";
+import { t } from "./lang";
 import { PARTS } from "./parts";
 import { YearColumns } from "./YearColumns";
-import { t } from "./lang";
 
 /** How the emissions moved over the years, and which parts moved them. */
 export function Change({

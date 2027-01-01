@@ -2,10 +2,10 @@ import { ExternalLink, Factory, Flame, Package, PowerOff } from "lucide-react";
 import type { Plant } from "./api";
 import { mass } from "./format";
 import { CardHead, Info } from "./Info";
+import { t } from "./lang";
 import { PARTS } from "./parts";
 import { KINDS, siteName } from "./sites";
 import { plantName } from "./words";
-import { t } from "./lang";
 
 /** A cement plant, dark in the years its kiln runs. */
 export function Kiln({

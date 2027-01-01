@@ -1,7 +1,7 @@
 import { Link } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
-import { type Pose, Tortoise } from "./Tortoise";
 import { t } from "./lang";
+import { type Pose, Tortoise } from "./Tortoise";
 
 /** The families of cards on the main page, in order. The first one needs no heading: it opens with the total. */
 export const FAMILIES = [
@@ -33,7 +33,9 @@ export function useCurrentFamily(families: { id: string }[], cards?: unknown) {
   const [current, setCurrent] = useState("");
   useEffect(() => {
     const seen = new IntersectionObserver(
-      (entries) => entries.forEach((e) => e.isIntersecting && setCurrent(e.target.id)),
+      (entries) => {
+        for (const e of entries) if (e.isIntersecting) setCurrent(e.target.id);
+      },
       { rootMargin: "-33% 0px -67%" },
     );
     for (const { id } of families) {

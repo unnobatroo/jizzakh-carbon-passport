@@ -1,28 +1,28 @@
 import {
   AttributionControl,
   Layer,
-  Map,
   type MapLayerMouseEvent,
   type MapRef,
+  Map as MapView,
   Marker,
   NavigationControl,
   ScaleControl,
   Source,
 } from "@vis.gl/react-maplibre";
 import type { MultiPolygon } from "geojson";
-import * as maplibregl from "maplibre-gl";
 import type { ExpressionSpecification, StyleSpecification } from "maplibre-gl";
+import * as maplibregl from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { type Area, type Districts, type Plant, REGION } from "./api";
+import { type Area, type Districts, type Plant, REGION, yearOf } from "./api";
 import { shortName } from "./format";
-import { type Ground, GROUNDS } from "./grounds";
-import { GroundKey, Parts } from "./MapCaption";
+import { GROUNDS, type Ground } from "./grounds";
+import { t } from "./lang";
+import { Caption, tint } from "./MapCaption";
 import { Kiln, Site } from "./MapPins";
 import type { Metric } from "./parts";
 import { Reference } from "./Reference";
 import { tidy } from "./tidy";
-import { t } from "./lang";
 
 maplibregl.setWorkerUrl(workerUrl);
 
@@ -46,11 +46,24 @@ const NUDGE: Record<string, [number, number]> = { "1708212": [6, 34], "1708225":
 /** Close up, the town itself has a label. */
 const JIZZAKH_CITY = "1708401";
 
-/** How strongly a district is coloured. The power keeps small districts apart beside one very large one. */
-const tint = (share: number) => 0.8 * share ** 0.7;
 /** The caption sits above the region. */
 const aroundRegion = () =>
   innerWidth <= 960 ? { top: 84, right: 12, bottom: 44, left: 12 } : { top: 128, right: 24, bottom: 32, left: 24 };
+
+/** What MapLibre itself says. It speaks English on its own. */
+const LOCALE = t<Record<string, string>>(
+  {
+    "ScaleControl.Kilometers": "км",
+    "ScaleControl.Meters": "м",
+    "NavigationControl.ZoomIn": "Приблизить",
+    "NavigationControl.ZoomOut": "Отдалить",
+    "Map.Title": "Карта районов",
+    "CooperativeGesturesHandler.WindowsHelpText": "Чтобы приблизить карту, прокручивайте с клавишей Ctrl",
+    "CooperativeGesturesHandler.MacHelpText": "Чтобы приблизить карту, прокручивайте с клавишей ⌘",
+    "CooperativeGesturesHandler.MobileHelpText": "Двигайте карту двумя пальцами",
+  },
+  {},
+);
 
 type Props = {
   districts: Districts;
@@ -138,8 +151,8 @@ export function DistrictMap({
   const isOnMap = (e: MapLayerMouseEvent) => e.originalEvent.target === e.target.getCanvas(); // labels and plants answer for themselves
   const code = (e: MapLayerMouseEvent) => (e.features?.[0]?.properties.code as string | undefined) ?? "";
   const isRegion = selected === REGION;
-  const valueOf = (a: Area) => metric.value(a.years.find((y) => y.year === year)!);
-  const tints = areas.flatMap((a) => [a.unit.code, strength * tint(Math.max(0, valueOf(a)) / largest)]);
+  const figureOf = (a: Area) => metric.value(yearOf(a, year));
+  const tints = areas.flatMap((a) => [a.unit.code, strength * tint(Math.max(0, figureOf(a)) / largest)]);
   const kilnsHere = plants.filter((p) => p.kind === "cement" && p.district_code === selected).length; // two names side by side would overlap
   /** A name or a pin speaks for its district, and so does the pin's open note. */
   const speaksFor = (code: string) => ({
@@ -148,10 +161,9 @@ export function DistrictMap({
     onFocus: () => setHovered(code),
     onBlur: () => setHovered(""),
   });
-  const shown = areas.find((a) => a.unit.code === (hovered || selected))!;
 
   return (
-    <Map
+    <MapView
       ref={map}
       mapLib={maplibregl}
       mapStyle={STYLE}
@@ -165,19 +177,7 @@ export function DistrictMap({
       attributionControl={false}
       interactiveLayerIds={["districts"]}
       cursor={hovered ? "pointer" : "grab"}
-      locale={t<Record<string, string>>(
-        {
-          "ScaleControl.Kilometers": "км",
-          "ScaleControl.Meters": "м",
-          "NavigationControl.ZoomIn": "Приблизить",
-          "NavigationControl.ZoomOut": "Отдалить",
-          "Map.Title": "Карта районов",
-          "CooperativeGesturesHandler.WindowsHelpText": "Чтобы приблизить карту, прокручивайте с клавишей Ctrl",
-          "CooperativeGesturesHandler.MacHelpText": "Чтобы приблизить карту, прокручивайте с клавишей ⌘",
-          "CooperativeGesturesHandler.MobileHelpText": "Двигайте карту двумя пальцами",
-        },
-        {},
-      )}
+      locale={LOCALE}
       onMouseMove={(e) => isOnMap(e) && setHovered(code(e))}
       onMouseOut={(e) =>
         !(e.originalEvent.relatedTarget as Element | null)?.closest(".district, .spot, .popup") && setHovered("")
@@ -257,7 +257,7 @@ export function DistrictMap({
             <button
               type="button"
               className="district"
-              aria-label={`${shortName(area.unit)}, ${metric.label(valueOf(area))}`}
+              aria-label={`${shortName(area.unit)}, ${metric.label(figureOf(area))}`}
               data-hovered={code === hovered || undefined}
               {...speaksFor(code)}
               onClick={() => {
@@ -292,49 +292,15 @@ export function DistrictMap({
           </div>
         </Marker>
       ))}
-      <div className="shown" aria-live="polite">
-        {ground ? (
-          <GroundKey {...ground} />
-        ) : (
-          <span>
-            <metric.icon size={16} aria-hidden /> {metric.title}, {year}
-          </span>
-        )}
-        {!ground && (
-          <b>
-            {shortName(shown.unit)} <em>{metric.label(valueOf(shown))}</em>
-          </b>
-        )}
-        {!ground && isRegion && !hovered && (
-          <small>
-            0{" "}
-            <i
-              style={{
-                background: `linear-gradient(to right, ${[0, 0.1, 0.4, 1].map((v) => `color-mix(in srgb, ${metric.colour} ${100 * strength * tint(v)}%, #b5a99a) ${100 * v}%`)})`,
-              }}
-            />{" "}
-            {metric.label(largest)}
-          </small>
-        )}
-        {!ground && isRegion && !hovered && (
-          <small>
-            <i className="ring" /> {t("место без оценки выбросов", "place without an estimate")}
-          </small>
-        )}
-        {!ground && hovered && COMPOSED.has(metric.key) && (
-          <Parts
-            of={shown}
-            year={year}
-            scope={metric.key === "electricity" ? "scope_2" : metric.key === "trees" ? "lulucf" : "scope_1"}
-          />
-        )}
-      </div>
+      <Caption
+        {...{ metric, ground, strength, year, largest }}
+        area={areas.find((a) => a.unit.code === (hovered || selected))!}
+        isHovered={!!hovered}
+        isRegion={isRegion}
+      />
       <ScaleControl position="bottom-left" />
       <AttributionControl compact={false} position="bottom-right" />
       <NavigationControl showCompass={false} position="bottom-right" />
-    </Map>
+    </MapView>
   );
 }
-
-/** The figures that have parts. The others are parts themselves. */
-const COMPOSED = new Set(["total", "person", "electricity", "trees"]);

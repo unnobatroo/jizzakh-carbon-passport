@@ -1,5 +1,5 @@
 import { Contrast, type LucideIcon, Satellite } from "lucide-react";
-import { type Ground, GROUNDS } from "./grounds";
+import { GROUNDS, type Ground } from "./grounds";
 import { t } from "./lang";
 import { METRICS } from "./metrics";
 

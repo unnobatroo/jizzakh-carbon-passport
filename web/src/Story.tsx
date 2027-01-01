@@ -1,34 +1,23 @@
-import {
-  Download,
-  FileSpreadsheet,
-  type LucideIcon,
-  MapPin,
-  Scale,
-  TreePine,
-  User,
-  SlidersHorizontal,
-  Zap,
-} from "lucide-react";
-import type { ReactNode } from "react";
+import { Download, FileSpreadsheet, MapPin, Scale, SlidersHorizontal, TreePine, User, Zap } from "lucide-react";
 import { Advice } from "./Advice";
-import { type Area, type GridFactor, type Plant, REGION } from "./api";
+import { type Area, type GridFactor, type Plant, REGION, yearOf } from "./api";
 import { Change } from "./Change";
 import { Compare, ranked } from "./Compare";
-import { areaName, change, LOCALE, mass, number, people, percent, range, whole } from "./format";
+import { Fact } from "./Fact";
 import { FAMILIES, Family, SOURCES_FAMILY, useAddressedFamily } from "./Family";
 import { Findings } from "./Findings";
+import { areaName, change, fewTonnes, mass, people, percent, range, whole } from "./format";
 import { Heading } from "./Heading";
 import { Draft } from "./Info";
+import { LANG, t } from "./lang";
 import { Method } from "./Method";
-import { More } from "./More";
-import { EMITTED } from "./metrics";
-import { biggestFirst, type Metric, PARTS } from "./parts";
 import { Mix, PartList } from "./PartList";
+import { biggestFirst, type Metric } from "./parts";
 import { SourceList } from "./SourceList";
 import { Timeline } from "./Timeline";
 import { Trust } from "./Trust";
+import { Uptake } from "./Uptake";
 import { usePassport } from "./usePassport";
-import { LANG, t } from "./lang";
 
 type Props = {
   areas: Area[];
@@ -64,9 +53,9 @@ export function Story({
 }: Props) {
   const { passport, failed, isOld, retry } = usePassport(area.unit.code, year);
   useAddressedFamily(!!passport);
-  const now = area.years.find((y) => y.year === year)!;
+  const now = yearOf(area, year);
   const wholeRegion = areas.find((a) => a.unit.code === REGION)!;
-  const region = wholeRegion.years.find((y) => y.year === year)!;
+  const region = yearOf(wholeRegion, year);
   const isRegion = area.unit.code === REGION;
   const [emitted, electricity, land, net] = [
     now.gross_scope1_tco2e.value ?? 0,
@@ -77,7 +66,6 @@ export function Story({
   const parts = biggestFirst(now, "scope_1");
   const components = passport?.components ?? [];
   const removed = Math.max(0, -land);
-  const uptake = land > 0 ? change(land) : mass(removed);
   const isKnown = now.tco2e_per_capita && now.tco2e_per_km2;
 
   return (
@@ -123,8 +111,8 @@ export function Story({
           <Fact
             icon={User}
             name={t("На жителя", "Per person")}
-            value={mass1(now.tco2e_per_capita)}
-            note={isRegion ? "" : `${t("в области", "region:")} ${mass1(region.tco2e_per_capita)}`}
+            value={fewTonnes(now.tco2e_per_capita ?? 0)}
+            note={isRegion ? "" : `${t("в области", "region:")} ${fewTonnes(region.tco2e_per_capita ?? 0)}`}
             onShow={() => onLayer("person")}
           />
           <Fact
@@ -161,62 +149,7 @@ export function Story({
           <Compare areas={areas} metric={metric} year={year} selected={area.unit.code} onSelect={onArea} />
         </section>
 
-        <section id="trees">
-          <Heading icon={TreePine} title={t("Поглощение", "Uptake")}>
-            {change(land)}
-          </Heading>
-          <div
-            className="balance"
-            role="img"
-            aria-label={`${t("Выбросы", "Emissions")} ${mass(emitted)}, ${t("поглощение", "uptake")} ${uptake}`}
-          >
-            <span>{t("Выбросы", "Emissions")}</span>
-            <i style={{ width: "100%", background: EMITTED }} />
-            <b>{mass(emitted)}</b>
-            <span>{t("Поглощение", "Uptake")}</span>
-            <i style={{ width: `${(100 * removed) / emitted}%`, background: PARTS.orchards!.colour }} />
-            <b>{uptake}</b>
-          </div>
-          <p>
-            {t("Чистый баланс", "Net balance")}: <b>{mass(net)}</b>, {t("диапазон", "range")}{" "}
-            {range(now.net_territorial_tco2e)}.
-          </p>
-          <PartList parts={biggestFirst(now, "lulucf")} components={components} year={year} />
-          <p>
-            {t(
-              "Поглощение садов, вероятно, завышено. В расчёте коэффициент МГЭИК 2006 года, как в кадастре. С коэффициентом 2019 года сады области поглотили бы в 2025 году около 24 тыс. т.",
-              "Orchard uptake is probably overstated. The calculation uses the IPCC factor of 2006, as the national inventory does. With the 2019 factor, the region’s orchards would have taken up about 24 kt in 2025.",
-            )}
-          </p>
-          <More title={t("Зелёный покров", "Green cover")}>
-            <dl className="rows">
-              <div>
-                <dt>{t("Доля зелёного покрова с посевами", "Green cover, crops included")}</dt>
-                <dd>
-                  {now.vegetation_cover_pct === null
-                    ? t("карты нет до 2017 года", "no map before 2017")
-                    : percent(now.vegetation_cover_pct / 100)}
-                </dd>
-              </div>
-              <div>
-                <dt>{t("Индекс NDVI в пик сезона", "NDVI at the peak of the season")}</dt>
-                <dd>
-                  {now.ndvi_p90 === null
-                    ? t("нет данных до 2019 года", "no data before 2019")
-                    : now.ndvi_p90.toLocaleString(LOCALE, { maximumFractionDigits: 2 })}
-                </dd>
-              </div>
-              <div>
-                <dt>{t("Запас углерода в лесу", "Carbon stock in forests")}</dt>
-                <dd>
-                  {now.biomass_stock_tc === null
-                    ? t("не рассчитан до 2017 года", "not calculated before 2017")
-                    : mass(now.biomass_stock_tc)}
-                </dd>
-              </div>
-            </dl>
-          </More>
-        </section>
+        <Uptake now={now} components={components} />
 
         <section id="electricity">
           <Heading icon={Zap} title={t("Электричество", "Electricity")}>
@@ -256,40 +189,6 @@ export function Story({
     </div>
   );
 }
-
-const mass1 = (tonnes: number | null) => `${number(tonnes ?? 0)}\u00a0${t("т", "t")}`;
-
-/** A figure kept apart from the total. Its name puts it on the map. */
-export const Fact = ({
-  icon: Icon,
-  name,
-  value,
-  note,
-  onShow,
-}: {
-  icon: LucideIcon;
-  name: string;
-  value: string;
-  note: ReactNode;
-  onShow?: () => void;
-}) => (
-  <div>
-    <dt>
-      <Icon size={14} aria-hidden />{" "}
-      {onShow ? (
-        <button type="button" onClick={onShow}>
-          {name}
-        </button>
-      ) : (
-        name
-      )}
-    </dt>
-    <dd>
-      <b>{value}</b>
-      <small>{note}</small>
-    </dd>
-  </div>
-);
 
 /** Where the open district stands among the others. */
 function place(areas: Area[], { unit }: Area, metric: Metric, year: number): string {

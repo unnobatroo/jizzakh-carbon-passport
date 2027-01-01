@@ -2,9 +2,9 @@ import { ChevronDown, ExternalLink } from "lucide-react";
 import type { Passport } from "./api";
 import { Places } from "./Cite";
 import { LOCALE } from "./format";
+import { t } from "./lang";
 import { PARTS } from "./parts";
 import { CHECKS, usesOf } from "./sources";
-import { t } from "./lang";
 
 const day = (iso: string) =>
   new Date(iso)

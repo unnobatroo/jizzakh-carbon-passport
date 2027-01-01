@@ -100,9 +100,9 @@ export function limitsOf(rows: Row[]) {
 }
 
 /** Follows the steps from 1: times, divided by, plus, minus. */
-const follow = (steps: Input[], valueOf: (input: Input) => number) =>
+const follow = (steps: Input[], numberOf: (input: Input) => number) =>
   steps.reduce((total, s) => {
-    const value = valueOf(s);
+    const value = numberOf(s);
     if (s.op === "x") return total * value;
     if (s.op === "/") return value ? total / value : 0;
     if (s.op === "+") return total + value;
@@ -110,5 +110,5 @@ const follow = (steps: Input[], valueOf: (input: Input) => number) =>
   }, 1);
 
 /** Amount × district's share × factor × warming potential. */
-export const tonnesOf = ({ amount, rate, warming, share }: Row, valueOf = (input: Input) => input.value) =>
-  follow(amount, valueOf) * share * follow(rate, valueOf) * follow(warming, valueOf);
+export const tonnesOf = ({ amount, rate, warming, share }: Row, numberOf = (input: Input) => input.value) =>
+  follow(amount, numberOf) * share * follow(rate, numberOf) * follow(warming, numberOf);

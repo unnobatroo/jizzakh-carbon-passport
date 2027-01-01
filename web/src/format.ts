@@ -33,6 +33,8 @@ export function mass(tonnes: number): string {
   if (size >= 1000) return `${number(tonnes / 1000)}${THOUSANDS}`;
   return `${whole(tonnes)}${TONNES}`;
 }
+/** For a figure of a few tonnes, which needs its tenths. */
+export const fewTonnes = (tonnes: number) => `${number(tonnes)}${TONNES}`;
 /** «5,73–7,23 млн т»: the unit once, unless the two ends need different ones. */
 export function range({ low, high }: Figure): string {
   if (low === null || high === null) return t("нет", "none");

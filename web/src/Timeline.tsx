@@ -1,8 +1,8 @@
 import { Database, Factory, Flame, History, type LucideIcon, MapPin, PowerOff } from "lucide-react";
 import type { Area, Plant } from "./api";
 import { Named } from "./Cite";
-import { Heading } from "./Heading";
 import { type Event, eventsOf } from "./events";
+import { Heading } from "./Heading";
 import { t } from "./lang";
 
 const ICONS: Record<Event["kind"], LucideIcon> = { opened: Factory, fuel: Flame, stopped: PowerOff, data: Database };
