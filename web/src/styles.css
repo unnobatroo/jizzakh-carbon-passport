@@ -1,6 +1,8 @@
 @import "@radix-ui/colors/sand.css";
 @import "@radix-ui/colors/amber.css";
 @import "@radix-ui/colors/blue.css";
+@import "@radix-ui/colors/jade.css";
+@import "@radix-ui/colors/red.css";
 
 /* In this order: where two rules weigh the same, the later file wins. */
 @import "./styles/base.css";

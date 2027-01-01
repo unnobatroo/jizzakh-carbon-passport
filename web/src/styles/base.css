@@ -39,3 +39,7 @@ svg { flex: none; }
 i, u { display: block; font-style: normal; text-decoration: none; }
 fieldset { border: 0; padding: 0; min-width: 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* a change in emissions: less is good */
+.delta { color: var(--jade-11); font-weight: 500; white-space: nowrap; }
+.delta[data-up] { color: var(--red-11); }
