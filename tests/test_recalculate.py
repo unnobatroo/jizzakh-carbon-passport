@@ -7,7 +7,6 @@ from pathlib import Path
 
 import pytest
 
-
 pytestmark = pytest.mark.skipif(not shutil.which("node"), reason="needs Node.js 22.18 or later")
 
 

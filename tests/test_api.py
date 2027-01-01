@@ -3,7 +3,7 @@
 import psycopg
 import pytest
 
-from api.main import point_sources
+from api.main import point_sources, tidy
 from etl import cement
 from etl.seed import REGION
 from tests.observations import AMMC_DISTRICT, HUAXIN_DISTRICT, new_run, observe
@@ -93,3 +93,7 @@ def test_a_plant_keeps_the_part_that_is_known(conn):
         conn.row_factory = psycopg.rows.tuple_row
     assert plant["missing_reason"] is None
     assert [(y["year"], y["scope1_tco2e"], y["data_tier"]) for y in plant["years"]] == [(2025, 150, 2)]
+
+
+def test_one_count_reads_the_same_whatever_order_the_districts_were_added_in():
+    assert tidy(258899.99999999997) == tidy(258900.0) == 258900.0
