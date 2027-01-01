@@ -44,7 +44,7 @@ def test_the_notebook_works_out_the_passport(notebook, area, year):
 
 def test_the_notebook_uses_the_colours_of_the_page():
     parts = (ROOT / "web/src/parts.ts").read_text()
-    colours = re.findall(r'"(\w+)": \(t\([^)]*\), "(#\w{6})"\)', (ROOT / "notebook/passport.py").read_text())
+    colours = re.findall(r'"(\w+)": \(t\([^)]*\), "[\w-]+", "(#\w{6})"\)', (ROOT / "notebook/passport.py").read_text())
     assert len(colours) == 7
     for part, colour in colours:
-        assert part in ("lulucf", "scope_2") or re.search(rf'{part}: .*colour: "{colour}"', parts), part
+        assert part in ("lulucf", "scope_2") or re.search(rf'{part}: .*ink: "{colour}"', parts), part
