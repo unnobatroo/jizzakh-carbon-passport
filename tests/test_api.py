@@ -57,6 +57,8 @@ def test_api_time_series_and_errors(client):
     assert client.get("/api/v1/passports/9999").status_code == 404
     assert client.get(f"/api/v1/passports/{REGION}", params={"run": "nope"}).status_code == 404
     assert client.get(f"/api/v1/passports/{REGION}", params={"year": 1990}).status_code == 404
+    for strange in (f"{REGION}?year=99999999999999999999", f"{REGION}?year=-5", f"{REGION}?year=abc", "%00", "<script>", f"{REGION}?run=%00"):
+        assert client.get(f"/api/v1/passports/{strange}").status_code == 422, strange
 
 
 def test_map_endpoints_agree_with_the_passports(client):

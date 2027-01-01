@@ -24,7 +24,6 @@
   .map { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); background: #fff; }
   .map > .maplibregl-map { grid-area: 1 / 1; }
   .layers { position: static; min-width: 0; border-radius: 0; }
-  .layers:not(.grounds) legend { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
   .layers:not(.grounds) > div { display: flex; flex-wrap: wrap; }
   .grounds { grid-area: 1 / 1; place-self: end start; margin: 0 0 2.25rem 0.75rem; border-radius: 10px; }
 }
@@ -41,10 +40,9 @@
   /* no corner is free on a phone: the map layers in full under the map, then the figures in a row that scrolls */
   .grounds { grid-area: auto; place-self: auto; margin: 0; border-radius: 0; }
   .grounds + .layers { border-top: 1px solid var(--line); }
-  .layers legend { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
   .grounds > div { display: flex; }
   .grounds > div > label { flex: 1 0 auto; justify-content: center; }
-  .grounds svg { display: none; }
+  .grounds > div svg { display: none; }
   .layers:not(.grounds) > div { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-right: 3rem; mask-image: linear-gradient(to left, #0000, #000 3rem); }
   .layers label { min-height: 2.5rem; }
   .layers .fade { min-height: 2rem; }
@@ -111,6 +109,9 @@
 @media (max-width: 380px) { .gas:not(.heat):has(small) > :first-child { grid-column: 1 / -1; } }
 @media (max-width: 360px) {
   .origins { margin: 0 -0.5rem; padding: 0.625rem 0.5rem; }
+  .totals .facts { grid-template-columns: 1fr 1fr; }
+  .totals dt { font-size: 0.75rem; }
+  .totals dt svg { display: none; }
   .terms dd { white-space: normal; text-align: right; }
   .formulas { padding: 0 0.5rem; }
   .part > summary { grid-template-columns: 1rem minmax(0, 1fr) auto 1rem; }

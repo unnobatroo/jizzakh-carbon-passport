@@ -1,5 +1,5 @@
 import { ChevronDown, Cloud, MapPin, RotateCcw, Scale, TreePine, Zap } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { AreaYear, Passport, Scope } from "./api";
 import { Named } from "./Cite";
 import { Delta } from "./Delta";
@@ -7,7 +7,7 @@ import { areaName, change, exact, exactPercent, LOCALE, mass } from "./format";
 import { Family, SOURCES_FAMILY } from "./Family";
 import { Draft } from "./Info";
 import { biggestFirst, PARTS, partOf } from "./parts";
-import { type Input, type Row, rowsOf, tonnesOf } from "./rows";
+import { type Input, limitsOf, type Row, rowsOf, tonnesOf } from "./rows";
 import { Fact } from "./Story";
 import { SourceList } from "./SourceList";
 import type { Pose } from "./Tortoise";
@@ -24,18 +24,26 @@ const GROUPS: { scope: Scope; id: string; name: string; pose: Pose }[] = [
 export const NUMBER_FAMILIES = [...GROUPS, SOURCES_FAMILY];
 
 const shown = (value: number) => value.toLocaleString(LOCALE, { maximumSignificantDigits: 6, useGrouping: false });
+const told = (value: number) => value.toLocaleString(LOCALE, { maximumSignificantDigits: 6 });
 /** A number as people type it: spaces between thousands, a comma or a point before decimals. */
-const typedNumber = (text: string) => Number(text.replace(",", "."));
-const isTypable = (text: string) => /^\d*[.,]?\d*$/.test(text);
+const typedNumber = (text: string) => (/^[-−]?\d*[.,]?\d*$/.test(text) ? Number(text.replace(",", ".").replace("−", "-")) : NaN);
 
 /** The passport as numbers a reader can change. Everything follows at once, here only. */
 export function Recalculate({ passport, now }: { passport: Passport; now: AreaYear }) {
   const [typed, setTyped] = useState<Record<string, string>>({});
   const [rows] = useState(() => rowsOf(passport));
-  /** An empty or untouched field counts as the passport's own number, unrounded. */
-  const valueOf = ({ key, value }: Input) => {
-    const mine = typed[key];
-    return mine === undefined || mine === "" || mine === shown(value) || !Number.isFinite(typedNumber(mine)) ? value : typedNumber(mine);
+  const [limits] = useState(() => limitsOf(rows));
+  const limitOf = ({ key }: Input): [min: number, max: number] => {
+    const { min, max, over } = limits.get(key)!;
+    return [over ? Number(valueOf(over).toPrecision(6)) : min, max];
+  };
+  /** An empty or untouched field counts as the passport's own number, unrounded, and one beyond its limits as the nearest limit. */
+  const valueOf = (input: Input): number => {
+    const mine = typed[input.key];
+    const number = mine && mine !== shown(input.value) ? typedNumber(mine) : NaN;
+    if (Number.isNaN(number)) return input.value;
+    const [min, max] = limitOf(input);
+    return Math.min(Math.max(number, min), max);
   };
   const results = new Map(rows.map((row) => [row, tonnesOf(row, valueOf)]));
   const sum = (chosen: Row[]) => chosen.reduce((total, row) => total + results.get(row)!, 0);
@@ -56,14 +64,13 @@ export function Recalculate({ passport, now }: { passport: Passport; now: AreaYe
       <Family id="numbers" name={t("Измените числа", "Change the numbers")} pose="count">
         <section>
           <p className="where"><MapPin size={16} aria-hidden /> {areaName(passport.unit)}, {passport.year}{t(" год", "")} {!passport.run.is_published && <Draft />}</p>
-          <p>{t("Откройте строку и впишите своё число: итоги пересчитаются сразу. На сайте ничего не изменится.", "Open a row and type your own number: the totals follow at once. Nothing changes on the site.")}</p>
         </section>
       </Family>
       <section className="totals" aria-live="polite">
         <dl className="facts">
           <Fact icon={Cloud} name={t("Прямые выбросы", "Direct emissions")} {...total(t("CO₂-экв.", "CO₂e"), "scope_1")} />
-          <Fact icon={TreePine} name={t("Поглощение", "Uptake")} {...total(t("сады и лес", "orchards and forest"), "lulucf")} />
-          <Fact icon={Scale} name={t("Чистый баланс", "Net balance")} {...total(t("с поглощением", "with uptake"), "scope_1", "lulucf")} />
+          <Fact icon={TreePine} name={t("Поглощение", "Uptake")} {...total("", "lulucf")} />
+          <Fact icon={Scale} name={t("Чистый баланс", "Net balance")} {...total("", "scope_1", "lulucf")} />
           <Fact icon={Zap} name={t("Электричество", "Electricity")} {...total(t("не входит в сумму", "not in the total"), "scope_2")} />
         </dl>
         <button type="button" disabled={!isChanged} onClick={() => setTyped({})}><RotateCcw size={16} aria-hidden /> <span>{t("Сбросить", "Reset")}</span></button>
@@ -84,7 +91,7 @@ export function Recalculate({ passport, now }: { passport: Passport; now: AreaYe
                       <ChevronDown size={16} aria-hidden className="chevron" />
                     </summary>
                     <div className="formulas">
-                      {own.map((row, i) => <Editable key={`${row.component.subsector} ${row.calculation.plant} ${row.calculation.gas}`} row={row} now={results.get(row)!} isOpen={isFirst && i === 0} year={passport.year} typed={typed} valueOf={valueOf} onType={(key, text) => setTyped((was) => ({ ...was, [key]: text }))} />)}
+                      {own.map((row, i) => <Editable key={`${row.component.subsector} ${row.calculation.plant} ${row.calculation.gas}`} row={row} now={results.get(row)!} isOpen={isFirst && i === 0} year={passport.year} {...{ typed, valueOf, limitOf }} onType={(key, text) => setTyped((was) => ({ ...was, [key]: text }))} />)}
                     </div>
                   </details>
                 );
@@ -115,10 +122,11 @@ const Moved = ({ now, was, scope }: { now: number; was: number; scope: Scope }) 
 
 const SIGNS = { x: "×", "/": "÷", "+": "+", "-": "−", min: "≤" };
 
-type EditableProps = { row: Row; now: number; isOpen: boolean; year: number; typed: Record<string, string>; valueOf: (input: Input) => number; onType: (key: string, text: string) => void };
+type EditableProps = { row: Row; now: number; isOpen: boolean; year: number; typed: Record<string, string>; valueOf: (input: Input) => number; limitOf: (input: Input) => [min: number, max: number]; onType: (key: string, text: string) => void };
 
 /** One row of the calculation: its numbers in order, each in a field, with its source. */
-function Editable({ row, now, isOpen, year, typed, valueOf, onType }: EditableProps) {
+function Editable({ row, now, isOpen, year, typed, valueOf, limitOf, onType }: EditableProps) {
+  const id = useId();
   const { component, calculation, amount, rate, warming, share } = row;
   const { plant, gas, shared_by } = calculation;
   const title = `${componentName(component.subsector)}${plant ? `, ${plantName(plant)}` : ""}`;
@@ -126,13 +134,19 @@ function Editable({ row, now, isOpen, year, typed, valueOf, onType }: EditablePr
     const [name, cites] = wordsOf(input, row);
     const { key, value, unit, isFixed, op } = input;
     const when = input.year === year ? "" : t(`за ${input.year} год`, `for ${input.year}`);
+    const text = typed[key] || shown(value);
+    const [min, max] = limitOf(input);
+    const isWrong = text !== shown(value) && !(typedNumber(text) >= min && typedNumber(text) <= max);
+    const hint = `${id} ${key}${op}`.replace(/\s/g, "-");
     return (
       <div key={key + op}>
         <dt><Named name={name} cites={cites} />{when && <small>{when}</small>}{input.name === "kiln_gas" || input.name === "plant_electricity" ? <small>{t("из строк заводов, за правками там не следует", "from the plants’ rows, does not follow changes there")}</small> : null}</dt>
         <dd>
           <i>{isFirst && i === 0 ? "" : SIGNS[op]}</i>
-          {isFixed ? <b>{exact(value)}</b> : <input inputMode="decimal" autoComplete="off" aria-label={[`${title} ${gasName(gas)}`, name, when].filter(Boolean).join(", ")} placeholder={shown(value)} value={typed[key] ?? shown(value)} data-changed={valueOf(input) !== value || undefined} onChange={(e) => { const text = e.target.value.replace(/\s/g, ""); if (isTypable(text)) onType(key, text); }} />}
+          {isFixed ? <b>{exact(value)}</b> : <input inputMode="decimal" autoComplete="off" aria-label={[`${title} ${gasName(gas)}`, name, when].filter(Boolean).join(", ")} placeholder={shown(value)} value={typed[key] ?? shown(value)} data-changed={valueOf(input) !== value || undefined} aria-invalid={isWrong} aria-describedby={isWrong ? hint : undefined}
+            onChange={(e) => onType(key, e.target.value.replace(/\s/g, ""))} onBlur={() => isWrong && onType(key, shown(valueOf(input)))} />}
           <small>{unitName(unit)}</small>
+          {isWrong && <em id={hint}>{t(`От ${told(min)} до ${told(max)}`, `From ${told(min)} to ${told(max)}`)}</em>}
         </dd>
       </div>
     );

@@ -89,7 +89,7 @@ export function Story({ areas, area, plants, grid, metric, year, pinned, isDraft
 
         <section id="electricity">
           <Heading icon={Zap} title={t("Электричество", "Electricity")}>{mass(electricity)}</Heading>
-          <p>{t("Не входит в сумму. Диапазон", "Not in the total. Range")} {range(now.gross_scope2_tco2e)}.</p>
+          <p>{t("Диапазон", "Range")} {range(now.gross_scope2_tco2e)}.</p>
           <PartList parts={biggestFirst(now, "scope_2")} components={components} year={year} />
         </section>
 
@@ -103,7 +103,6 @@ export function Story({ areas, area, plants, grid, metric, year, pinned, isDraft
 
         {!window.SNAPSHOT && <section id="check">
           <Heading icon={FileSpreadsheet} title={t("Проверьте расчёт", "Check the calculation")} />
-          <p>{t("Меняйте числа прямо в браузере или скачайте Excel со всеми районами и годами.", "Change the numbers in your browser, or download every district and year in Excel.")}</p>
           <div className="buttons">
             <a className="button" href={`?view=recalculate&area=${area.unit.code}&year=${year}&lang=${LANG}`}><SlidersHorizontal size={16} aria-hidden /> {t("Пересчитать в браузере", "Recalculate in the browser")}</a>
             <a className="button" href={`/api/v1/workbook.xlsx?lang=${LANG}`} download><Download size={16} aria-hidden /> {t("Скачать Excel, 0,5 МБ", "Download Excel, 0.5 MB")}</a>

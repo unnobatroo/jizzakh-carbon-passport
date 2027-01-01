@@ -8,7 +8,7 @@ import { names } from "./words";
 export const Method = () => (
   <section id="method">
     <Heading icon={Sigma} title={t("Формулы", "Formulas")} />
-    <p>{t("Основа: руководство МГЭИК 2006 года. Наши собственные шаги отмечены.", "Based on the 2006 IPCC Guidelines. Steps of our own are marked.")}</p>
+    <p>{t("Основа: руководство МГЭИК 2006 года.", "Based on the 2006 IPCC Guidelines.")}</p>
     <div className="method">
       {names.method.map(({ part, name, formula, basis, own }) => {
         const { icon: Icon = Sigma, ink } = PARTS[part] ?? {};

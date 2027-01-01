@@ -56,6 +56,10 @@ class Sheet:
         self.row += 1
         return self.row - 1
 
+    def limit(self, row: int, column: int, low: float | str, high: float | str, told: str) -> None:
+        """Excel refuses a typed number beyond these, each a number or a formula. `told` is what it says then."""
+        self.sheet.data_validation(row, column, row, column, {"validate": "decimal", "criteria": "between", "minimum": low, "maximum": high, "ignore_blank": False, "error_message": told})
+
     def ref(self, row: int, column: int) -> str:
         return f"'{self.name}'!{xl_rowcol_to_cell(row, column, row_abs=True, col_abs=True)}"
 
@@ -94,6 +98,8 @@ def build(conn: psycopg.Connection, run: dict, lang: Lang = "ru") -> bytes:
 
     def sheet(name, columns, number=number): return Sheet(book, name, columns, bold, number, text)
     unit = t(", т CO₂-экв.", ", t CO₂e")
+    too_far = t("Число от нуля до десятикратного значения паспорта. Доля не больше целого, часть не больше того, из чего её вычитают.",
+                "A number from zero to ten times the passport’s. A share is at most the whole, a part at most what it is taken from.")
     formulas = sheet(t("Формулы", "Formulas"), {t("Тема", "Subject"): 26, t("Формула", "Formula"): 66, t("Стандарт", "Standard"): 90, t("Наш шаг", "Own step"): 110})
     for m in names["method"]:
         formulas.add(m["name"], m["formula"], m["basis"], m["own"])
@@ -136,16 +142,20 @@ def build(conn: psycopg.Connection, run: dict, lang: Lang = "ru") -> bytes:
                 share = cells[column - 2] / sum(v[column - 2] for v in columns.values())
                 share_cells.append((f"{letter}{row}/SUM({letter}${first + 1}:{letter}${first + len(codes)})", share))
                 share_at[SHARE[rule][1], year, c] = (shares.ref(shares.row, 10 + i), share)
+            for i, value in enumerate(cells[:6], 2):
+                shares.limit(shares.row, i, 0, 100 if i == 3 else 10 * value, too_far)
             shares.add(year, area[c], *map(float, cells[:6]), (f"C{row}*D{row}/100", cells[6]), (f"C{row}*(100-D{row})/100", cells[7]), *share_cells)
 
     # ---------------------------------------------------------------- factors and warming potentials
     rate_at = {}
     for (activity, gas), f in sorted({f["id"]: (key, f) for of_year in factors.values() for key, f in of_year.items()}.values(), key=lambda x: x[1]["id"]):
         rate_at[f["id"]] = (rates.ref(rates.add(names["factors"][activity], gases.get(gas, ""), float(f["value"]), names["units"][f["unit"]], f["valid_from"], t("да", "yes") if f["is_placeholder_default"] else "", citation(f["source_ref"], lang)), 2), f["value"])
+        rates.limit(rates.row - 1, 2, 0, 1 if f["unit"] == "share" else 10 * float(f["value"]), too_far)
     warming_at = {}
     for g in cur.execute("SELECT gas, gwp100 FROM gwp_values WHERE gwp_ar_version = %s ORDER BY gas", [run["gwp_ar_version"]]).fetchall():
         warming_at[g["gas"]] = (rates.ref(rates.add(t("Потенциал глобального потепления, 100 лет", "Global warming potential, 100 years"), gases[g["gas"]], float(g["gwp100"]),
                                                       t("раз сильнее CO₂", "times CO₂"), None, "", f"{t('МГЭИК', 'IPCC')}, {run['gwp_ar_version']}"), 2), g["gwp100"])
+        rates.limit(rates.row - 1, 2, 0, 10 * float(g["gwp100"]), too_far)
 
     # ---------------------------------------------------------------- the steps, once for every total
     step_at = {}
@@ -156,6 +166,12 @@ def build(conn: psycopg.Connection, run: dict, lang: Lang = "ru") -> bytes:
         if key not in step_at:
             for i, s in enumerate(items):
                 row, value = steps.row + 1, workings.result(items[: i + 1])
+                low, high = workings.limits(items, i)
+                if workings.is_part(items, i):
+                    high = f"=L{row - 1}"
+                if workings.is_part(items, i + 1):
+                    low = f"=H{row + 1}"
+                steps.limit(steps.row, 7, low, high, too_far)
                 formula = f"H{row}" if i == 0 else FORMULAS[s.op].format(f"L{row - 1}", f"H{row}")
                 steps.add(names["components"][subsector], gases[gas], year, where.replace(BUILDER, ""), part, OPS[s.op] if i else "", names["steps"][s.name], float(s.value),
                           names["units"][s.unit], s.year, file_title(s.file, lang) if s.file else citation(s.source_ref, lang) if s.source_ref else t("посчитано из других строк", "calculated from other rows"), (formula, value))
@@ -191,6 +207,8 @@ def build(conn: psycopg.Connection, run: dict, lang: Lang = "ru") -> bytes:
         here = value["amount"] * value["share"]
         if not isclose(here * value["rate"] * value["gwp"], r["tonnes"] * r["gwp"], rel_tol=1e-6, abs_tol=1e-3):
             raise OutdatedRun(run["version_tag"])
+        if isinstance(amount, float):
+            calc.limit(calc.row, 5, 0, 10 * amount, too_far)
         calc.add(year, area[r["code"]], names["components"][subsector] + (f", {r['plant'].replace(BUILDER, '')}" if r["plant"] else ""), gases[gas], scopes[r["scope"]], amount, share,
                  (f"F{row}*G{row}", here), names["units"][unit], rate, gwp, (f"H{row}*J{row}*K{row}", here * value["rate"] * value["gwp"]))
 
