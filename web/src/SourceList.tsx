@@ -23,7 +23,10 @@ export function SourceList({ passport }: { passport: Passport }) {
               {cites.length > 0 && (
                 <details>
                   <summary>{t("Что взято", "What was taken")} <ChevronDown size={16} aria-hidden className="chevron" /></summary>
-                  {parts.length > 0 && <ul className="chips" aria-label={t("Где использован", "Where it is used")}>{parts.map((p) => <li key={p}><i style={{ background: PARTS[p]!.colour }} />{PARTS[p]!.name}</li>)}</ul>}
+                  {parts.length > 0 && <ul className="chips" aria-label={t("Где использован", "Where it is used")}>{parts.map((p) => {
+                    const { name, icon: PartIcon, ink } = PARTS[p]!;
+                    return <li key={p}><PartIcon size={16} color={ink} aria-hidden />{name}</li>;
+                  })}</ul>}
                   <Places cites={cites} />
                 </details>
               )}
