@@ -196,11 +196,11 @@ def _(after, mo, passport, rows, t):
 
 @app.cell(hide_code=True)
 def _(after, boxes, escape, key, mass, mo, names, rows, t):
-    PARTS = {  # the names and colours of web/src/parts.ts
-        "cement": (t("Цемент", "Cement"), "#3a3f47"), "afolu": (t("Скот и поля", "Livestock and fields"), "#c98a4b"),
-        "stationary_energy": (t("Газ", "Gas"), "#fcb92f"), "transportation": (t("Транспорт", "Transport"), "#cc3a57"),
-        "waste": (t("Отходы и стоки", "Waste and wastewater"), "#3f97b0"),
-        "lulucf": (t("Поглощение", "Uptake"), "#29a383"), "scope_2": (t("Электричество", "Electricity"), "#6e56cf"),
+    PARTS = {  # the names, icons and icon colours of web/src/parts.ts
+        "cement": (t("Цемент", "Cement"), "factory", "#3a3f47"), "afolu": (t("Скот и поля", "Livestock and fields"), "sprout", "#8a5a2b"),
+        "stationary_energy": (t("Газ", "Gas"), "flame", "#9a6700"), "transportation": (t("Транспорт", "Transport"), "car", "#a92c47"),
+        "waste": (t("Отходы и стоки", "Waste and wastewater"), "trash-2", "#26718a"),
+        "lulucf": (t("Поглощение", "Uptake"), "tree-pine", "#208368"), "scope_2": (t("Электричество", "Electricity"), "zap", "#6550b9"),
     }
     SIGNS = {"x": "×", "/": "÷", "+": "+", "-": "−", "min": "≤"}
 
@@ -227,12 +227,12 @@ def _(after, boxes, escape, key, mass, mo, names, rows, t):
                 f'{chain(row["amount"], "")}{share}{chain(row["factor"], "×")}{chain(row["warming"], "×")}</details>')
 
     def card(part):
-        title, colour = PARTS[part]
+        title, icon, colour = PARTS[part]
         mine_ = sorted(((row, now) for row, now in zip(rows, after) if row["part"] == part), key=lambda x: -abs(x[0]["before"]))
         if not mine_:
             return ""
         whole = mass(sum(now for _, now in mine_), sum(row["before"] for row, _ in mine_))
-        return f'<section class="part"><h2><i style="background:{colour}"></i>{title}<b>{whole}</b></h2>{"".join(details(*x) for x in mine_)}</section>'
+        return f'<section class="part"><h2><i style="background:{colour};mask-image:url(https://cdn.jsdelivr.net/npm/lucide-static@1.96.0/icons/{icon}.svg)"></i>{title}<b>{whole}</b></h2>{"".join(details(*x) for x in mine_)}</section>'
 
     mo.Html("".join(map(card, PARTS)))
 
