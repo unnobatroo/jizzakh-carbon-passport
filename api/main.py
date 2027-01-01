@@ -54,8 +54,13 @@ def tidy(value: float) -> float:
 
 
 Conn = Annotated[psycopg.Connection, Depends(connection)]
-Code = Annotated[str, Path(description="SOATO code: 1708 for the region, seven digits for a district")]
-RunTag = Annotated[str, Query(description="A run's version tag, or 'latest'. Check is_published in the answer.")]
+Code = Annotated[
+    str, Path(pattern=r"^\d{4,10}$", description="SOATO code: 1708 for the region, seven digits for a district")
+]
+Year = Annotated[int, Query(ge=1, le=9999)]
+RunTag = Annotated[
+    str, Query(pattern=r"^[\w.-]+$", description="A run's version tag, or 'latest'. Check is_published in the answer.")
+]
 
 
 def add_steps(calculation: dict, factors: workings.Factors, subsector: str, year: int, district: str | None) -> None:
@@ -70,7 +75,7 @@ def add_steps(calculation: dict, factors: workings.Factors, subsector: str, year
 
 
 @app.get("/api/v1/passports/{code}")
-def passport(conn: Conn, code: Code, year: int = 2025, run: RunTag = "latest") -> Passport:
+def passport(conn: Conn, code: Code, year: Year = 2025, run: RunTag = "latest") -> Passport:
     unit, found, [row] = load(conn, code, run, year)
     components = conn.execute(
         COMPONENTS, {"ar": found["gwp_ar_version"], "run": found["id"], "year": year, "unit": unit["id"]}

@@ -55,6 +55,21 @@ def result(steps: Iterable[Step]) -> float:
     return total
 
 
+SHARES = {"share_of_year", "young_share", "clinker_ratio"}
+
+
+def is_part(steps: list[Step], i: int) -> bool:
+    """Whether step i is taken away from a whole. Carbon may be lost faster than it grows, but there are no fewer than zero animals or hectares."""
+    return i < len(steps) and steps[i].op == "-" and not steps[i].unit.startswith("tC")
+
+
+def limits(steps: list[Step], i: int) -> tuple[float, float]:
+    """What a reader may change a step to: ten times the number at most, a share up to the whole, and never a division by zero. The site has the same in web/src/rows.ts."""
+    s = steps[i]
+    low, high = sorted((s.value / 10 if s.op == "/" else 0, 1 if s.name in SHARES else 10 * s.value))
+    return low, high
+
+
 def still_give(
     w: Working, subsector: str, activity: float, region_activity: float | None, tco2e: float, gwp: float | None
 ) -> bool:
