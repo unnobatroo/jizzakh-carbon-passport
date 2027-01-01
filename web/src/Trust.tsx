@@ -54,8 +54,13 @@ export function Trust({ passport, now, plants }: { passport?: Passport; now: Are
         </More>
       )}
       {/* The figures are checked by test_the_open_question_about_kiln_gas in tests/test_run.py. */}
-      <More title={t("Открытый вопрос: газ завода AMMC", "Open question: the AMMC plant’s gas")}>
-        <p>{t("Мы считаем, что Jizzakh Cement Plant, построенный AMMC, покупал газ у областного поставщика. Поэтому газ его печи вычтен из остального газа области. Если завод получал газ напрямую, выбросы области занижены: в 2015–2023 годах на 148–190 тыс. т в год, в 2024 году на 87 тыс. т. На 2025 год это не влияет: печь уже не работала.", "We assume that Jizzakh Cement Plant, built by AMMC, bought its gas from the regional supplier. So the gas of its kiln is taken out of the region’s other gas. If the plant got its gas directly, the region’s emissions are too low: by 148–190 kt a year in 2015–2023, and by 87 kt in 2024. This does not affect 2025: the kiln had already stopped.")}</p>
+      <More title={t("Открытый вопрос: газ цементных заводов", "Open question: gas of the cement plants")}>
+        <p>{t("Мы считаем, что заводы Jizzakh Cement Plant, построенный AMMC, и Huaxin покупали газ у областного поставщика. Поэтому газ их печей вычтен из остального газа области. Если завод получал газ напрямую, выбросы области занижены:", "We assume that two plants, Huaxin and the AMMC-built Jizzakh Cement Plant, bought their gas from the regional supplier. So the gas of their kilns is taken out of the region’s other gas. If a plant got its gas directly, the region’s emissions are too low:")}</p>
+        <ul>
+          <li>{t("AMMC: на 148–190 тыс. т в год в 2015–2023 годах, на 87 тыс. т в 2024 году;", "AMMC: by 148–190 kt a year in 2015–2023, and by 87 kt in 2024;")}</li>
+          <li>{t("Huaxin: на 72 тыс. т в 2020 году, на 190 тыс. т в 2021 году.", "Huaxin: by 72 kt in 2020, and by 190 kt in 2021.")}</li>
+        </ul>
+        <p>{t("На 2025 год это не влияет: печи на газе уже не работали.", "This does not affect 2025: no kiln burned gas by then.")}</p>
       </More>
     </section>
   );

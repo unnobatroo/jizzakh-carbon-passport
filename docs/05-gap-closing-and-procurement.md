@@ -297,7 +297,7 @@ Plain conclusion: none of the commercial data products beats a free source or an
 - The same decree ends written consumption reports from businesses. The automatic system becomes the only record.
 - Meters miss theft and losses. Electricity losses were 17.2%, and above 25% in eleven named places. One is called Yangiabad (Yangiobod); the report does not say whether it is Jizzakh's district. Gas losses were [7.6%, or 797 million m³](https://www.gazeta.uz/ru/2026/07/21/energy-losses/), in the first half of 2026.
 
-**Also ask: did the AMMC-built cement plant buy its gas from the regional supplier?** The model assumes so and takes the gas of its kiln out of the regional total, so that it is not counted twice. If the plant was supplied directly, regional emissions are too low by 148 to 190 kt CO2e a year in 2015 to 2023 and by 87 kt in 2024. 2025 does not change. The same question stands for Huaxin, whose kiln burned gas in 2020 and 2021.
+**Also ask: did the AMMC-built cement plant and Huaxin buy their gas from the regional supplier?** The model assumes so and takes the gas of their kilns out of the regional total, so that it is not counted twice. If the AMMC-built plant was supplied directly, regional emissions are too low by 148 to 190 kt CO2e a year in 2015 to 2023 and by 87 kt in 2024. 2025 does not change. For Huaxin, whose kiln burned gas only in 2020 and 2021, the gap would be 72 and 190 kt.
 
 **Why gas losses matter.** Jizzakh's network gas is about 756 million m³ a year. If 7.6% were lost and all of it leaked, that would be roughly 1,000 kt CO2e, against 38 kt in the model. Much of the loss is theft and meter error, which burns and is not a leak. The split between the two is worth more than any new satellite.
 
