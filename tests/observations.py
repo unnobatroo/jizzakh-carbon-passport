@@ -29,7 +29,7 @@ def observe(conn, run, mass, *, district=None, plant=None, scope="scope_1", sect
         "(%s, %s, (SELECT id FROM point_sources WHERE name = %s), %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'measured', "
         "%s, %s, %s, %s, %s, %s, 'test')",
         [run, district and unit(conn, district), plant, year, month, sector, subsector, scope, gas, mass, co2e and co2e[0],
-         co2e and co2e[1], missing, tier, low, high, share, share and "test", output, output])
+         co2e and co2e[1], missing, tier, low, high, share, share and "test", *(output if isinstance(output, tuple) else (output, output))])
 
 
 def add_kilns(conn, run):

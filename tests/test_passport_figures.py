@@ -40,8 +40,10 @@ def test_a_plants_rows_share_its_output_range_and_other_plants_do_not(conn):
     assert passport(conn, run, "1708")["scope1_low_tco2e"] == pytest.approx(600 - hypot(200 * own, 400 * own, 300 * 0.4, 300 * 0.4))
     with refused(conn, "output_range_is_a_plants"):
         observe(conn, run, 100, district="1708218", u=50, output=40)
-    with refused(conn, "output_low_pct"):
+    with refused(conn, "output_range_is_part_of_the_range"):
         observe(conn, run, 100, plant=HUAXIN, u=30, output=40)
+    observe(conn, run, 100, plant=HUAXIN, year=2024, u=50, output=(40, 0))
+    assert passport(conn, run, "1708225", 2024)["scope1_low_tco2e"] == pytest.approx(50)
 
 
 def test_net_range_is_in_tonnes_even_when_net_is_near_zero(conn):

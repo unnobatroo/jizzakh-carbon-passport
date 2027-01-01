@@ -3,10 +3,11 @@
 
 ALTER TABLE activity_observations
     -- The part of uncertainty_low_pct and uncertainty_high_pct that comes from the plant's output. Null: nothing is shared.
-    ADD COLUMN output_low_pct   double precision CHECK (output_low_pct BETWEEN 0 AND uncertainty_low_pct),
-    ADD COLUMN output_high_pct  double precision CHECK (output_high_pct BETWEEN 0 AND uncertainty_high_pct),
-    ADD CONSTRAINT output_range_is_a_plants CHECK (num_nonnulls(output_low_pct, output_high_pct) = 0
-                                                   OR (num_nonnulls(output_low_pct, output_high_pct) = 2 AND point_source_id IS NOT NULL));
+    ADD COLUMN output_low_pct   double precision CHECK (output_low_pct >= 0),
+    ADD COLUMN output_high_pct  double precision CHECK (output_high_pct >= 0),
+    ADD CONSTRAINT output_range_is_a_plants CHECK (num_nonnulls(output_low_pct, output_high_pct) = 0 OR (
+        num_nonnulls(output_low_pct, output_high_pct) = 2 AND point_source_id IS NOT NULL AND missing_reason IS NULL)),
+    ADD CONSTRAINT output_range_is_part_of_the_range CHECK (output_low_pct <= uncertainty_low_pct AND output_high_pct <= uncertainty_high_pct);
 
 CREATE OR REPLACE VIEW passport_values AS
 WITH members AS (
@@ -32,7 +33,7 @@ WITH members AS (
     FROM obs GROUP BY 1, 2, 3, 4, 5, 6
     UNION ALL
     SELECT inventory_run_id, unit_id, year, scope, NULL, NULL, 0, sum(abs(e) * out_low), sum(abs(e) * out_high)
-    FROM obs WHERE out_high > 0 GROUP BY 1, 2, 3, 4, point_source_id
+    FROM obs WHERE out_low > 0 OR out_high > 0 GROUP BY 1, 2, 3, 4, point_source_id
 ), totals AS (
     SELECT inventory_run_id, unit_id, year,
            sum(e) FILTER (WHERE scope = 'scope_1') AS s1,

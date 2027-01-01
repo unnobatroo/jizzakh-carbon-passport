@@ -108,6 +108,7 @@ GROUP BY h.scope, h.gpc_sector, h.subsector, c.calculations ORDER BY h.scope, ab
 
 # Ranges are added as in the view passport_values: linearly within a subsector, in quadrature between them, and a plant's output
 # range linearly over the plant's rows. to_jsonb, because the site can be deployed before migration 002 has added the columns.
+# shortcut: a plant's output range is added within one part only, until a plant other than a cement plant has one.
 PARTS = """
 WITH by_subsector AS (
 SELECT m.unit_id, o.year, o.scope, CASE WHEN o.subsector LIKE 'cement%%' THEN 'cement' WHEN o.scope = 'scope_1' THEN o.gpc_sector ELSE o.subsector END AS part,
@@ -121,7 +122,7 @@ CROSS JOIN LATERAL (SELECT sqrt(o.uncertainty_low_pct ^ 2 + m.share_pct ^ 2) AS 
                            coalesce((to_jsonb(o) ->> 'output_low_pct')::float, 0) AS out_low, coalesce((to_jsonb(o) ->> 'output_high_pct')::float, 0) AS out_high) r
 CROSS JOIN LATERAL (
     SELECT NULL::bigint AS output_of, sqrt(CASE WHEN o.scope = 'lulucf' THEN r.low ELSE least(r.low, 100) END ^ 2 - r.out_low ^ 2) AS low, sqrt(r.high ^ 2 - r.out_high ^ 2) AS high
-    UNION ALL SELECT o.point_source_id, r.out_low, r.out_high WHERE r.out_high > 0
+    UNION ALL SELECT o.point_source_id, r.out_low, r.out_high WHERE r.out_low > 0 OR r.out_high > 0
 ) x
 WHERE o.inventory_run_id = %(run)s AND o.missing_reason IS NULL
 GROUP BY m.unit_id, o.year, o.scope, part, x.output_of, CASE WHEN x.output_of IS NULL THEN o.gpc_sector END, CASE WHEN x.output_of IS NULL THEN o.subsector END
